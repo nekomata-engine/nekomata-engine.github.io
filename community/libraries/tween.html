@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Tween · Nekomata</title>
+<meta name="description" content="Changes a number in a table over time. It has eleven easings and can call a function at the end.">
+<meta property="og:title" content="Tween · Nekomata">
+<meta property="og:description" content="Changes a number in a table over time. It has eleven easings and can call a function at the end.">
+<link rel="icon" href="../../images/icon.png">
+<link rel="preload" href="../../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<script type="module" src="../../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../../index.html"><img src="../../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../../manual/index.html">Manual</a><a href="../../play/index.html">Examples</a><a href="../../community/index.html" aria-current="page">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="../index.html">Community</a> / Libraries</p>
+  <h1>Tween</h1>
+  <p class="lead">Changes a number in a table over time. It has eleven easings and can call a function at the end.</p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../../games/community-libraries-tween.neko" data-player="../../engine/player.html" data-title="Tween">
+    <img src="../../shots/community-libraries-tween.png" alt="Tween, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- The easings of tween.lua, side by side. J plays them again.</span>
+
+Tween = require(<span class="t-s">"tween"</span>)
+
+<span class="t-k">local</span> NAMES = {}
+<span class="t-k">for</span> name <span class="t-k">in</span> pairs(Tween.EASES) <span class="t-k">do</span>
+  table.insert(NAMES, name)
+<span class="t-k">end</span>
+table.sort(NAMES)
+
+<span class="t-k">local</span> LEFT, RIGHT = <span class="t-n">96</span>, <span class="t-n">300</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> play()
+  <span class="t-k">for</span> _, dot <span class="t-k">in</span> ipairs(State.dots) <span class="t-k">do</span>
+    <span class="t-k">local</span> goal = State.right <span class="t-k">and</span> LEFT <span class="t-k">or</span> RIGHT
+    Tween.to(State.tweens, dot, <span class="t-n">1.2</span>, { x = goal }, { ease = dot.name })
+  <span class="t-k">end</span>
+  State.right = <span class="t-k">not</span> State.right
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { tweens = {}, dots = {}, right = <span class="t-k">false</span>, wait = <span class="t-n">0</span> }
+  <span class="t-k">for</span> i, name <span class="t-k">in</span> ipairs(NAMES) <span class="t-k">do</span>
+    State.dots[i] = { name = name, x = LEFT, y = <span class="t-n">6</span> + i * <span class="t-n">14</span> }
+  <span class="t-k">end</span>
+  play()
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  Tween.update(State.tweens, dt)
+  State.wait = #State.tweens == <span class="t-n">0</span> <span class="t-k">and</span> State.wait + dt <span class="t-k">or</span> <span class="t-n">0</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">or</span> State.wait &gt; <span class="t-n">0.8</span> <span class="t-k">then</span> play() <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-k">for</span> i, dot <span class="t-k">in</span> ipairs(State.dots) <span class="t-k">do</span>
+    <span class="t-k">local</span> color = i % <span class="t-n">2</span> == <span class="t-n">0</span> <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_PEACH <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_PINK
+    <span class="t-e">gfx</span>.text(dot.name, <span class="t-n">6</span>, dot.y - <span class="t-n">7</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+    <span class="t-e">gfx</span>.line(LEFT, dot.y, RIGHT, dot.y, <span class="t-e">gfx</span>.COLOR_INDIGO)
+    <span class="t-e">gfx</span>.circ_fill(dot.x, dot.y, <span class="t-n">4</span>, color)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div><div class="about">
+    <h2>Use it</h2><p>Copy <code>tween.lua</code> into your project, then <code>require</code> it.</p>
+    <p><a class="button" href="../../community/libraries/tween.zip" download>Download .zip</a></p>
+    <dl class="facts">
+      <dt>By</dt><dd>Nekomata</dd>
+      <dt>License</dt><dd><a href="https://opensource.org/license/mit">MIT</a></dd>
+      <dt>Tags</dt><dd>animation, easing, ui</dd>
+      <dt>Files</dt><dd><a href="https://github.com/nekomata-engine/nekomata/tree/main/site/community/libraries/tween">On GitHub</a></dd>
+    </dl>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../../manual/index.html">Manual</a></li>
+      <li><a href="../../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

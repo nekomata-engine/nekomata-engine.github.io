@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Input · Nekomata</title>
+<meta name="description" content="Keyboard, gamepad, mouse and touch.">
+<meta property="og:title" content="Input · Nekomata">
+<meta property="og:description" content="Keyboard, gamepad, mouse and touch.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html" aria-current="page">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="input">Input</h1>
+    <p class="lead">Keyboard, gamepad, mouse and touch.</p>
+    <nav class="toc" aria-label="On this page"><a href="#control-glyphs-source-aware">Control glyphs (source-aware)</a><a href="#analog-sticks-and-triggers">Analog sticks and triggers</a><a href="#several-players">Several players</a><a href="#mouse">Mouse</a><a href="#direct-keyboard-if-you-really-need-it">Direct keyboard (if you really need it)</a></nav>
+    <figure class="visual">
+    <div class="keys" role="img" aria-label="Keyboard: W A S D are the directions, J K L and semicolon are BTN1 to BTN4, U and O are L1 and R1, 7 and 9 are L2 and R2, Tab is SELECT">
+      <div><span class="key"><b>1</b></span><span class="key"><b>2</b></span><span class="key"><b>3</b></span><span class="key"><b>4</b></span><span class="key"><b>5</b></span><span class="key"><b>6</b></span><span class="key on"><b>7</b><i>L2</i></span><span class="key"><b>8</b></span><span class="key on"><b>9</b><i>R2</i></span><span class="key"><b>0</b></span></div><div><span class="key on"><b>Tab</b><i>SELECT</i></span><span class="key"><b>Q</b></span><span class="key on"><b>W</b><i>UP</i></span><span class="key"><b>E</b></span><span class="key"><b>R</b></span><span class="key"><b>T</b></span><span class="key"><b>Y</b></span><span class="key on"><b>U</b><i>L1</i></span><span class="key"><b>I</b></span><span class="key on"><b>O</b><i>R1</i></span><span class="key"><b>P</b></span></div><div><span class="key on"><b>A</b><i>LEFT</i></span><span class="key on"><b>S</b><i>DOWN</i></span><span class="key on"><b>D</b><i>RIGHT</i></span><span class="key"><b>F</b></span><span class="key"><b>G</b></span><span class="key"><b>H</b></span><span class="key on"><b>J</b><i>BTN1</i></span><span class="key on"><b>K</b><i>BTN2</i></span><span class="key on"><b>L</b><i>BTN3</i></span><span class="key on"><b>;</b><i>BTN4</i></span></div>
+    </div>
+    <figcaption>The default keys. On a gamepad, BTN1 to BTN4 are the face buttons and BTN1 is the bottom one. Players can remap them in the pause menu.</figcaption>
+  </figure>
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/input.html">
+  <img src="../shots/input.png" alt="" loading="lazy" width="320" height="180"><b>Actions</b><span>Moving with the keyboard or a gamepad.</span></a></li><li><a class="card" href="../play/mouse.html">
+  <img src="../shots/mouse.png" alt="" loading="lazy" width="320" height="180"><b>Mouse</b><span>Position, buttons and wheel.</span></a></li><li><a class="card" href="../play/mouse_physics.html">
+  <img src="../shots/mouse_physics.png" alt="" loading="lazy" width="320" height="180"><b>Mouse physics</b><span>Drag the boxes and they push each other.</span></a></li><li><a class="card" href="../play/touch.html">
+  <img src="../shots/touch.png" alt="" loading="lazy" width="320" height="180"><b>Touch</b><span>Touch points and on-screen buttons.</span></a></li></ul></aside>
+    <div class="prose"><p>Abstract input actions. Each action is a union over keyboard, gamepad buttons,
+and the left analog stick; any connected gamepad fires every action, so the
+Steam Deck&#39;s built-in pad and an external pad both work, and hot-swapping is
+transparent. For a game two or more people play on one machine, see
+<a href="input.html#several-players">Several players</a>.</p>
+<ul>
+<li><code>input.pressed(action)</code> — true only the frame the action first went down. Use
+for one-shot actions (fire, jump, menu select).</li>
+<li><code>input.held(action)</code> — true while the action is held. Use for movement,
+charging meters, &quot;hold to skip&quot; prompts.</li>
+<li><code>input.released(action)</code> — true only the frame the action first went up. Use
+for charge-and-release mechanics (jump-on-release, slingshot pull-back).</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Keyboard</th>
+<th>Gamepad</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>LEFT</code></td>
+<td>A</td>
+<td>dpad left / left stick left</td>
+</tr>
+<tr>
+<td><code>RIGHT</code></td>
+<td>D</td>
+<td>dpad right / left stick right</td>
+</tr>
+<tr>
+<td><code>UP</code></td>
+<td>W</td>
+<td>dpad up / left stick up</td>
+</tr>
+<tr>
+<td><code>DOWN</code></td>
+<td>S</td>
+<td>dpad down / left stick down</td>
+</tr>
+<tr>
+<td><code>BTN1</code></td>
+<td>J</td>
+<td>south face (Xbox A, PS Cross)</td>
+</tr>
+<tr>
+<td><code>BTN2</code></td>
+<td>K</td>
+<td>east face (Xbox B, PS Circle)</td>
+</tr>
+<tr>
+<td><code>BTN3</code></td>
+<td>L</td>
+<td>north face (Xbox Y, PS Triangle, Switch X)</td>
+</tr>
+<tr>
+<td><code>BTN4</code></td>
+<td>;</td>
+<td>west face (Xbox X, PS Square, Switch Y)</td>
+</tr>
+<tr>
+<td><code>L1</code></td>
+<td>U</td>
+<td>left bumper (Xbox LB, PS L1, Switch L)</td>
+</tr>
+<tr>
+<td><code>L2</code></td>
+<td>7</td>
+<td>left trigger (Xbox LT, PS L2, Switch ZL)</td>
+</tr>
+<tr>
+<td><code>R1</code></td>
+<td>O</td>
+<td>right bumper (Xbox RB, PS R1, Switch R)</td>
+</tr>
+<tr>
+<td><code>R2</code></td>
+<td>9</td>
+<td>right trigger (Xbox RT, PS R2, Switch ZR)</td>
+</tr>
+<tr>
+<td><code>SELECT</code></td>
+<td>Tab</td>
+<td>Select (Xbox View, PS Share, Switch -)</td>
+</tr>
+</tbody></table>
+</div><p><code>BTN1</code>–<code>BTN4</code> are abstract action buttons: <code>BTN1</code> confirms and <code>BTN2</code> cancels on
+every controller family. Each key and each gamepad button fires exactly one
+action, and each action has one default key. Start opens the pause menu and is
+never an action; Guide and the stick clicks fire nothing. The arrow keys fire no
+action either: on keyboard they are stick 2 (see <code>input.stick</code> below), and they
+also move through the pause menu.</p>
+<p><strong>Nintendo Switch face-button swap.</strong> When a Switch pad is connected, BTN1 fires
+from the A button (east face) and BTN2 from the B button (south face), matching
+Nintendo&#39;s &quot;A confirms, B cancels&quot; convention. BTN3, BTN4 and the shoulder
+buttons are unchanged. The swap is automatic via <code>GetGamepadName</code>; from your game&#39;s
+perspective <code>input.pressed(input.BTN1)</code> still means &quot;primary action.&quot;</p>
+<p><code>input.pressed</code> and <code>input.released</code> are edge-detected across keyboard, gamepad
+buttons, and analog sticks. Tilting the stick past the deadzone fires a single
+press the frame it crosses; releasing fires the frame it falls back inside.
+<code>L2</code> and <code>R2</code> work the same way on an analog trigger: they go down once it is
+pulled halfway (0.5) and up when it falls back under, except on a platform
+without an analog trigger axis (see <code>input.trigger</code> below).</p>
+<h2 id="control-glyphs-source-aware"><a href="#control-glyphs-source-aware">Control glyphs (source-aware)</a></h2><p>For UI prompts that adapt to the device the player is using:</p>
+<ul>
+<li><code>input.mapping_for(action)</code>: string label of the active source&#39;s primary
+binding for <code>action</code> (e.g. <code>&quot;J&quot;</code> on keyboard, <code>&quot;A&quot;</code> on Xbox, <code>&quot;Cross&quot;</code> on
+PlayStation, <code>&quot;A&quot;</code> on Switch since Nintendo swaps BTN1 to its A button).
+Gamepad family is auto-detected via <code>GetGamepadName</code>. Honors any keymap remap
+the player has set via the pause menu&#39;s Configure Keys flow. Returns <code>nil</code> if
+<code>action</code> is unknown or the active source has no binding for it (rare; only
+after exotic remaps).</li>
+<li><code>input.last_source()</code>: string <code>&quot;keyboard&quot;</code> or <code>&quot;gamepad&quot;</code>, the source that
+most recently fired any bound action. Switches only when a <em>bound</em> input
+fires, so menu keys (Esc/Enter) and idle activity don&#39;t flip it. Holding an
+arrow key (stick 2 on keyboard) counts as keyboard input.</li>
+<li><code>input.SOURCE_KEYBOARD</code>, <code>input.SOURCE_GAMEPAD</code>: the corresponding string
+constants for comparing against <code>last_source()</code>.</li>
+</ul>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> btn = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN1) <span class="t-k">or</span> <span class="t-s">"?"</span>
+<span class="t-e">gfx</span>.text(<span class="t-s">"Press "</span> .. btn .. <span class="t-s">" to jump"</span>, <span class="t-n">10</span>, <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_WHITE)</code></pre></div><h2 id="analog-sticks-and-triggers"><a href="#analog-sticks-and-triggers">Analog sticks and triggers</a></h2><ul>
+<li><code>input.stick(n)</code> — returns <code>x, y</code> in <code>-1..1</code> for stick <code>n</code> (1 = left, 2 =
+right; y grows down). A radial deadzone makes a resting stick read exactly
+<code>0, 0</code>, and the range past it is rescaled so small tilts start from zero. It
+reads the most recently active pad, the one that drives the glyphs. When the
+last source isn&#39;t a pad, stick 1 reads the held direction actions (WASD or the
+touch d-pad) and stick 2 the held arrow keys, each as ±1 per axis with
+diagonals normalised to length 1. On touch, stick 2 reads the overlay&#39;s
+touch stick when the game sets <code>touch_stick = true</code> in <code>_config()</code>, and
+<code>0, 0</code> otherwise; a finger on that stick drives stick 2 whatever the last
+source. An arrow key the player binds to an action in the pause menu stops
+feeding stick 2. Check <code>input.last_source() == input.SOURCE_GAMEPAD</code> to tell a
+real pad apart.
+Any <code>n</code> other than 1 or 2 is an argument error.</li>
+<li><code>input.trigger(n)</code> — returns trigger <code>n</code> (1 = left/L2, 2 = right/R2) as a
+number in <code>0..1</code>, from released to fully pulled. A game that only wants
+buttons never needs it: <code>input.held(input.L2)</code> fires from half pulled. Pads
+that report their triggers as buttons read <code>0</code> or <code>1</code>, and so does every pad
+where the platform reports no analog trigger axis (web browsers, Android
+before the pad&#39;s first motion event); there <code>L2</code>/<code>R2</code> fire at the platform&#39;s
+own press point rather than at half pull. It reads the most recently active
+pad; when the last source isn&#39;t a pad, it reads <code>1</code> while the <code>L2</code>/<code>R2</code> action
+is held (keyboard or touch) and <code>0</code> otherwise. Any <code>n</code> other than 1 or 2 is an
+argument error.</li>
+</ul>
+<h2 id="several-players"><a href="#several-players">Several players</a></h2><p><code>pressed</code>, <code>held</code>, <code>released</code>, <code>mapping_for</code>, <code>last_source</code>, <code>stick</code> and
+<code>trigger</code> take an optional <strong>player</strong> as their last argument, 1 to 4. With it
+they read only that player&#39;s device; without it, or with <code>nil</code>, they read
+anyone&#39;s.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">for</span> player = <span class="t-n">1</span>, <span class="t-n">2</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> fighter = State.fighters[player]
+    <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT, player) <span class="t-k">then</span> fighter:walk(-<span class="t-n">1</span>, dt) <span class="t-k">end</span>
+    <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1, player) <span class="t-k">then</span> fighter:punch() <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span></code></pre></div><p>The keyboard, the touch overlay and each gamepad are one device each. A device
+that belongs to nobody <strong>joins</strong> the first time it presses an action: it becomes
+the lowest free player number, and that press already counts as the player&#39;s. A
+gamepad nobody touches never takes a number.</p>
+<ul>
+<li><code>input.joined(player)</code> — true while that player has a device.</li>
+<li><code>input.clear_players()</code> — frees every number. Call it as a join screen opens,
+or whoever worked your title screen keeps a number the match needs. Each device
+joins again on its next press; a button already held doesn&#39;t count.</li>
+</ul>
+<p>A player who hasn&#39;t joined holds nothing: buttons read <code>false</code>, sticks and
+triggers <code>0</code>, <code>mapping_for</code> and <code>last_source</code> <code>nil</code>. A player number that isn&#39;t a
+whole number from 1 to 4 is an argument error.</p>
+<ul>
+<li><strong>Leave the player out in single-player code.</strong> Someone who starts on the
+keyboard and picks up a gamepad becomes player 2. A character that keeps its
+number in a field can serve both: <code>input.held(input.LEFT, self.player)</code> reads
+anyone while <code>self.player</code> is <code>nil</code>.</li>
+<li><strong>A gamepad that disconnects frees its number</strong>, and the next device to join
+takes the lowest free one, so a player who reconnects gets their number back on
+their first press. If several drop at once, they get numbers in the order they
+press. The game keeps running: check <code>input.joined</code> to pause it.</li>
+<li>Presses in the pause menu join nobody, a reset frees every number, and live
+reload keeps them.</li>
+<li>Key and gamepad remaps are shared by all players.</li>
+<li>The arrow keys, the right stick and the touch stick fire no action, so a device
+can&#39;t join with them.</li>
+<li>A player on the touch overlay reads as <code>input.SOURCE_KEYBOARD</code>.</li>
+<li>On Android every connected gamepad counts as the same device, and it keeps its
+player number when it disconnects.</li>
+<li>Two people on one keyboard need <a href="input.html#direct-keyboard-if-you-really-need-it">raw keys</a>.</li>
+</ul>
+<p><a href="https://github.com/nekomata-engine/nekomata/blob/main/examples/versus.lua"><code>examples/versus.lua</code></a>
+is a two-player game with a join screen.</p>
+<h2 id="mouse"><a href="#mouse">Mouse</a></h2><ul>
+<li><p><code>input.mouse()</code> — returns <code>x, y</code> for the cursor in game-space pixels (so the
+values line up with <code>gfx.*</code> coords regardless of window size or pixel-perfect
+scaling). When the cursor sits over the letterbox bars the values fall outside
+<code>0..neko.GAME_W</code> / <code>0..neko.GAME_H</code>, so a bounds check is the idiomatic way
+to detect &quot;cursor is off the play area.&quot; See
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/examples/mouse/main.lua"><code>examples/mouse</code></a>.</p>
+</li>
+<li><p><code>input.mouse_over(x, y, w, h)</code> — true when the cursor is inside the window and
+over the rectangle at <code>x, y</code> sized <code>w</code> x <code>h</code>, in game-space pixels. The
+left/top edges are inside and the right/bottom edges (<code>x + w</code>, <code>y + h</code>) are
+outside. <code>input.mouse_over(0, 0, neko.GAME_W, neko.GAME_H)</code> is true only when
+the cursor is over the play area (not the letterbox bars or outside the
+window). Handy for hover checks on buttons.</p>
+</li>
+<li><p><code>input.mouse_held(button)</code> — true while <code>button</code> is held.</p>
+</li>
+<li><p><code>input.mouse_pressed(button)</code> — true the frame <code>button</code> first went down.</p>
+</li>
+<li><p><code>input.mouse_released(button)</code> — true the frame <code>button</code> first went up.</p>
+</li>
+<li><p><code>input.mouse_scroll()</code> — per-frame vertical scroll delta. Returns a number:
+positive when scrolled up this frame, negative when down, <code>0</code> when no scroll.
+Works the same on a mouse wheel and on a trackpad two-finger swipe. Match on
+<code>&gt; 0</code> / <code>&lt; 0</code> rather than <code>== 1</code> since trackpads emit fractional values:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> s = <span class="t-e">input</span>.mouse_scroll()
+<span class="t-k">if</span> s &gt; <span class="t-n">0</span> <span class="t-k">then</span> slot = math.max(<span class="t-n">1</span>, slot - <span class="t-n">1</span>) <span class="t-k">end</span>
+<span class="t-k">if</span> s &lt; <span class="t-n">0</span> <span class="t-k">then</span> slot = math.min(N, slot + <span class="t-n">1</span>) <span class="t-k">end</span></code></pre></div></li>
+<li><p><code>input.MOUSE_LEFT</code>, <code>input.MOUSE_RIGHT</code>, <code>input.MOUSE_MIDDLE</code> — the supported
+buttons.</p>
+</li>
+<li><p><code>input.set_mouse_visible(visible)</code> — show or hide the OS cursor over the game
+window. Callable from <code>_init</code> to hide the cursor before the first frame draws
+(handy for games that render their own cursor sprite).</p>
+</li>
+<li><p><code>input.mouse_visible()</code> — true when the OS cursor is currently shown. Reflects
+the latest <code>set_mouse_visible</code> call synchronously, so toggling reads
+consistently: <code>input.set_mouse_visible(not input.mouse_visible())</code>.</p>
+</li>
+</ul>
+<h2 id="direct-keyboard-if-you-really-need-it"><a href="#direct-keyboard-if-you-really-need-it">Direct keyboard (if you really need it)</a></h2><p>For dev hotkeys (toggling debug overlays, screenshotting, F-key shortcuts) and
+for keyboard-and-mouse-only games, you can read raw keyboard state by key:</p>
+<ul>
+<li><code>input.key_pressed(key)</code> — true the frame <code>key</code> first went down.</li>
+<li><code>input.key_held(key)</code> — true while <code>key</code> is held.</li>
+<li><code>input.key_released(key)</code> — true the frame <code>key</code> first went up.</li>
+</ul>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">if</span> <span class="t-e">neko</span>.IS_DEV <span class="t-k">and</span> <span class="t-e">input</span>.key_pressed(<span class="t-e">input</span>.KEY_F1) <span class="t-k">then</span>
+  State.show_debug = <span class="t-k">not</span> State.show_debug
+<span class="t-k">end</span></code></pre></div><p><strong>Use sparingly for gameplay.</strong> These bypass the action/keymap system on
+purpose, meaning they don&#39;t honor the player&#39;s pause-menu key remaps and they
+don&#39;t fire from a gamepad. Anything a player should be able to remap, or that a
+controller player needs to reach, belongs on <code>input.held</code> / <code>input.pressed</code> /
+<code>input.released</code> with an abstract action.</p>
+<p>Available constants (all <code>input.KEY_*</code>): letters <code>A</code>–<code>Z</code>, digits <code>0</code>–<code>9</code>,
+function keys <code>F1</code>–<code>F12</code>, <code>SPACE</code>, <code>ENTER</code>, <code>ESCAPE</code>, <code>TAB</code>, <code>BACKSPACE</code>,
+<code>DELETE</code>, arrows (<code>LEFT</code>, <code>RIGHT</code>, <code>UP</code>, <code>DOWN</code>), modifiers (<code>LSHIFT</code>, <code>RSHIFT</code>,
+<code>LCTRL</code>, <code>RCTRL</code>, <code>LALT</code>, <code>RALT</code>), and punctuation (<code>BACKTICK</code>, <code>MINUS</code>,
+<code>EQUAL</code>, <code>LBRACKET</code>, <code>RBRACKET</code>, <code>BACKSLASH</code>, <code>SEMICOLON</code>, <code>APOSTROPHE</code>,
+<code>COMMA</code>, <code>PERIOD</code>, <code>SLASH</code>). Numpad and the navigation cluster
+(Insert/Home/End/PgUp/PgDn) aren&#39;t exposed.
+<a href="https://github.com/nekomata-engine/nekomata/issues/new">Open an issue</a> or submit a PR
+if you need them.</p>
+<p>Raw gamepad reads (individual face buttons by index) are intentionally not
+exposed; the sticks and triggers come through <code>input.stick</code> and
+<code>input.trigger</code>. The abstract <code>input.held(input.BTN1)</code> family
+covers gamepad input; if you need finer-grained control than that, you&#39;ve likely
+outgrown Nekomata. Fork the engine or use Love2D!</p>
+</div>
+    <p class="next"><a class="button" href="util.html">Next: Helpers</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

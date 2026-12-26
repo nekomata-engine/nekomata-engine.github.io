@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Catmark · Nekomata</title>
+<meta name="description" content="A benchmark: add cats until it slows down.">
+<meta property="og:title" content="Catmark · Nekomata">
+<meta property="og:description" content="A benchmark: add cats until it slows down.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Catmark</h1>
+  <p class="lead">A benchmark: add cats until it slows down. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/catmark.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/catmark.neko" data-player="../engine/player.html" data-title="Catmark">
+    <img src="../shots/catmark.png" alt="Catmark, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"><button type="button" tabindex="-1" class="key-left" data-key="65">◀</button><button type="button" tabindex="-1" class="key-down" data-key="83">▼</button><button type="button" tabindex="-1" class="key-right" data-key="68">▶</button></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button><button type="button" tabindex="-1" class="key-btn2" data-key="75">K</button><button type="button" tabindex="-1" class="key-btn3" data-key="76">L</button><button type="button" tabindex="-1" class="key-btn4" data-key="59">;</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- catmark: a bunnymark for sprite throughput. Spawn batches of cats</span>
+<span class="t-c">-- (sprite 1 from sprites.png) that fall and bounce, and watch the frame</span>
+<span class="t-c">-- time climb. By default every cat is one plain gfx.spr call: the</span>
+<span class="t-c">-- comparable number across releases. Batched mode draws them all with</span>
+<span class="t-c">-- one gfx.spr_batch call (a sprite batch), with the same physics.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Controls:</span>
+<span class="t-c">--   left/right       move the spawner crosshair</span>
+<span class="t-c">--   btn1 (J / pad-A) add 10,000 cats</span>
+<span class="t-c">--   btn2 (K / pad-B) add 500 cats</span>
+<span class="t-c">--   down             remove 10,000 cats</span>
+<span class="t-c">--   btn3 (L / pad-Y) switch between plain and batched drawing</span>
+<span class="t-c">--   ` (backtick)     debug overlay: Lua VM, cat count and smoothed frame</span>
+<span class="t-c">--                    time (dev mode only: `just example catmark`)</span>
+<span class="t-c">--   btn4 (; / pad-X) benchmark ramp: add 10,000 cats every 3 seconds,</span>
+<span class="t-c">--                    printing each new count to the log, up to 500,000</span>
+<span class="t-c">--                    cats or until frames average four times the 60 Hz</span>
+<span class="t-c">--                    budget; press again to stop (also "Benchmark ramp"</span>
+<span class="t-c">--                    in the pause menu)</span>
+<span class="t-c">--</span>
+<span class="t-c">-- To compare the Lua VMs (ADR 0012), `just catmark` runs it on lua55</span>
+<span class="t-c">-- and `just catmark luajit` on nekomata-jit: release builds with the</span>
+<span class="t-c">-- verbose per-second frame stats described below. Press btn4 to start</span>
+<span class="t-c">-- the benchmark ramp, and read each "[catmark] N cats" line against the</span>
+<span class="t-c">-- stats lines that follow it.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Baseline, 2026-12-08, release builds, 60 Hz budget (16.7 ms), with</span>
+<span class="t-c">-- the generated per-binding argument validators (#60).</span>
+<span class="t-c">-- Stats come from the verbose log (NEKOMATA_VERBOSE=1 natively,</span>
+<span class="t-c">-- ?verbose on the web), one line per 1-second window (~60 frames):</span>
+<span class="t-c">-- average, p99 and how many frames went over 16.7 ms. A script added</span>
+<span class="t-c">-- cats in steps (native 1,000, web 500) every 3 seconds, ignoring the</span>
+<span class="t-c">-- first window after each step; each target was run twice. Two</span>
+<span class="t-c">-- criteria, side by side:</span>
+<span class="t-c">--   p99: the highest count before every later step has more than 3</span>
+<span class="t-c">--     late frames a second</span>
+<span class="t-c">--   avg: the highest count before every later step has a window</span>
+<span class="t-c">--     averaging over 16.75 ms (vsync pins it at 16.67 ms until frames</span>
+<span class="t-c">--     are late)</span>
+<span class="t-c">-- Machine: AMD Ryzen AI 9 HX 370, Radeon 890M, Arch Linux (Wayland).</span>
+<span class="t-c">--   native (`nekomata run`, on a headless 1920x1080@60 output):</span>
+<span class="t-c">--     p99: on budget at 76,000 in both runs; from 66,000 up, a few</span>
+<span class="t-c">--       windows had 4-12 late frames and there were one-off hitches;</span>
+<span class="t-c">--       over from 77,000 (8-37 of 60 frames late); nearly every frame</span>
+<span class="t-c">--       late by 80,000-82,000</span>
+<span class="t-c">--     avg: on budget at 76,000 / 79,000; over at 77,000-81,000</span>
+<span class="t-c">--       (16.8-17.5 ms); 18-19 ms at 83,000-85,000</span>
+<span class="t-c">--     Before #60, on the same output: p99 30,000 / 29,000, avg</span>
+<span class="t-c">--       36,000 / 33,000.</span>
+<span class="t-c">--   web (Chromium 155 headless, GPU via ANGLE/Vulkan on the 890M):</span>
+<span class="t-c">--     browser frame timing jitters around 16.7 ms, so even at 500 cats</span>
+<span class="t-c">--     ~40% of frames read 16.8 ms and p99 is 18-25 ms. Judged against</span>
+<span class="t-c">--     that floor (20-30 of 60 frames late):</span>
+<span class="t-c">--     p99: on budget at 27,000 / 28,500; over at 27,500 / 29,000 (55-57</span>
+<span class="t-c">--       of 60 frames late)</span>
+<span class="t-c">--     avg: on budget at 26,500 / 28,000; over at 27,000 / 28,500</span>
+<span class="t-c">--       (17.0-17.5 ms); ~20 ms at 31,500-32,000</span>
+<span class="t-c">--     Before #60: 12,000 on both criteria.</span>
+<span class="t-c">-- Batched mode (btn3), 2026-12-08, same method, same machine; plain was</span>
+<span class="t-c">-- re-measured alongside in the same sessions:</span>
+<span class="t-c">--   native: p99 96,000 / 98,000, avg 96,000 / 101,000 (plain: p99</span>
+<span class="t-c">--     72,000 / 74,000, avg 75,000 / 74,000). Both runs had a burst of</span>
+<span class="t-c">--     late frames at 84,000-86,000, then settled; over from 99,000-101,000</span>
+<span class="t-c">--   web: p99 50,000 / 50,000, avg 49,500 / 50,000 (plain: p99 27,500 /</span>
+<span class="t-c">--     27,500, avg 27,500 / 27,000); over from 50,500 (43-57 of 60 late)</span>
+<span class="t-c">-- Lua VMs (ADR 0012), batched mode, 2026-12-13, Linux, release builds</span>
+<span class="t-c">-- (`just catmark` / `just catmark luajit`), cats added by hand with</span>
+<span class="t-c">-- btn1/btn2 until frames first dipped below 60 fps (a rougher method</span>
+<span class="t-c">-- than the stepped one above):</span>
+<span class="t-c">--   lua55: 93,500    luajit: 140,000 (about 1.5x)</span>
+<span class="t-c">-- The on-screen "frame ms" is a smoothed average of _update's dt (see</span>
+<span class="t-c">-- FRAME_SMOOTHING), not the 1-second windows above.</span>
+
+<span class="t-k">local</span> SPAWN_Y = <span class="t-n">16</span>
+<span class="t-k">local</span> SPAWNER_SPEED = <span class="t-n">240</span> <span class="t-c">-- px/s, dpad slide rate</span>
+<span class="t-k">local</span> BIG_STEP = <span class="t-n">10000</span> <span class="t-c">-- cats per btn1 / down press</span>
+<span class="t-k">local</span> SMALL_STEP = <span class="t-n">500</span> <span class="t-c">-- cats per btn2 press, and the starting count</span>
+<span class="t-c">-- Benchmark ramp: the stepped method the baselines below were taken with.</span>
+<span class="t-k">local</span> RAMP_STEP = <span class="t-n">10000</span> <span class="t-c">-- cats per step</span>
+<span class="t-k">local</span> RAMP_INTERVAL = <span class="t-n">3</span> <span class="t-c">-- seconds per step</span>
+<span class="t-k">local</span> RAMP_MAX = <span class="t-n">500000</span> <span class="t-c">-- cats that end the ramp</span>
+<span class="t-c">-- Smoothed frame time that ends the ramp early: past ~15 fps there's</span>
+<span class="t-c">-- nothing left to measure. (The readout tops out at 100 ms; see below.)</span>
+<span class="t-k">local</span> RAMP_STOP_MS = <span class="t-n">4000</span> / <span class="t-n">60</span>
+<span class="t-c">-- Weight of the newest frame in the on-screen frame-time average. It</span>
+<span class="t-c">-- reads _update's dt, which the engine caps at 0.1 s, so the readout</span>
+<span class="t-c">-- tops out at 100 ms however slow a frame really is.</span>
+<span class="t-k">local</span> FRAME_SMOOTHING = <span class="t-n">0.05</span>
+
+<span class="t-c">-- Physics: per-second units; original Playdate code was per-frame at 60fps.</span>
+<span class="t-k">local</span> GRAVITY = <span class="t-n">1800</span>
+<span class="t-k">local</span> DAMPING = <span class="t-n">0.85</span>
+<span class="t-k">local</span> MIN_SPEED = <span class="t-n">30</span>
+<span class="t-k">local</span> INITIAL_VX_RANGE = <span class="t-n">600</span> <span class="t-c">-- px/s, +/- this around 0</span>
+<span class="t-k">local</span> INITIAL_VY_RANGE = <span class="t-n">600</span> <span class="t-c">-- px/s, biased upward (see spawn)</span>
+<span class="t-k">local</span> BOUNCE_KICK_MIN = <span class="t-n">180</span> <span class="t-c">-- px/s upward impulse on floor bounce</span>
+<span class="t-k">local</span> BOUNCE_KICK_RANGE = <span class="t-n">240</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> spawn(n)
+  <span class="t-k">local</span> x, y = State.spawner_x, SPAWN_Y
+  <span class="t-k">for</span> _ = <span class="t-n">1</span>, n <span class="t-k">do</span>
+    State.count = State.count + <span class="t-n">1</span>
+    State.cats[State.count] = {
+      x = x,
+      y = y,
+      vx = (math.random() - <span class="t-n">0.5</span>) * INITIAL_VX_RANGE,
+      vy = (math.random() - <span class="t-n">0.8</span>) * INITIAL_VY_RANGE,
+    }
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> despawn(n)
+  <span class="t-k">local</span> keep = math.max(State.count - n, <span class="t-n">0</span>)
+  <span class="t-k">for</span> i = State.count, keep + <span class="t-n">1</span>, -<span class="t-n">1</span> <span class="t-k">do</span>
+    State.cats[i] = <span class="t-k">nil</span>
+  <span class="t-k">end</span>
+  State.count = keep
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> mode_name()
+  <span class="t-k">return</span> State.batched <span class="t-k">and</span> <span class="t-s">"batched"</span> <span class="t-k">or</span> <span class="t-s">"plain"</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> toggle_ramp()
+  State.ramp = <span class="t-k">not</span> State.ramp
+  State.ramp_timer = RAMP_INTERVAL
+  <span class="t-k">if</span> State.ramp <span class="t-k">then</span>
+    print(string.format(<span class="t-s">"[catmark] ramp on %s: +%d cats every %ds from %d cats"</span>,
+      _VERSION, RAMP_STEP, RAMP_INTERVAL, State.count))
+  <span class="t-k">else</span>
+    print(string.format(<span class="t-s">"[catmark] ramp off at %d cats"</span>, State.count))
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- One step of the benchmark ramp, every RAMP_INTERVAL seconds.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> step_ramp(dt)
+  State.ramp_timer = State.ramp_timer - dt
+  <span class="t-k">if</span> State.ramp_timer &gt; <span class="t-n">0</span> <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-k">end</span>
+  State.ramp_timer = RAMP_INTERVAL
+  <span class="t-k">if</span> State.frame_ms &gt; RAMP_STOP_MS <span class="t-k">or</span> State.count &gt;= RAMP_MAX <span class="t-k">then</span>
+    State.ramp = <span class="t-k">false</span>
+    print(string.format(<span class="t-s">"[catmark] ramp done at %d cats %s (%.1f ms/frame)"</span>,
+      State.count, mode_name(), State.frame_ms))
+    <span class="t-k">return</span>
+  <span class="t-k">end</span>
+  spawn(RAMP_STEP)
+  print(string.format(<span class="t-s">"[catmark] %d cats %s"</span>, State.count, mode_name()))
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> {
+    name = <span class="t-s">"catmark"</span>,
+    game_id = <span class="t-s">"com.neko.catmark"</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    cats = {},
+    count = <span class="t-n">0</span>,
+    spawner_x = <span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span>,
+    frame_ms = <span class="t-n">1000</span> / <span class="t-n">60</span>,
+    bound_r = <span class="t-e">neko</span>.GAME_W - <span class="t-e">neko</span>.SPRITE_SIZE,
+    bound_b = <span class="t-e">neko</span>.GAME_H - <span class="t-e">neko</span>.SPRITE_SIZE,
+    batched = <span class="t-k">false</span>,
+    <span class="t-c">-- Batched mode's positions {x1, y1, x2, y2, ...}, reused every frame.</span>
+    positions = {},
+    ramp = <span class="t-k">false</span>,
+    ramp_timer = <span class="t-n">0</span>,
+  }
+  spawn(SMALL_STEP)
+  <span class="t-e">neko</span>.menu_item(<span class="t-s">"Benchmark ramp"</span>, toggle_ramp)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.frame_ms = State.frame_ms + (dt * <span class="t-n">1000</span> - State.frame_ms) * FRAME_SMOOTHING
+
+  <span class="t-c">-- Slide spawner with left/right.</span>
+  <span class="t-k">local</span> dx = <span class="t-n">0</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span> dx = dx - SPAWNER_SPEED * dt <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span> dx = dx + SPAWNER_SPEED * dt <span class="t-k">end</span>
+  <span class="t-k">if</span> dx ~= <span class="t-n">0</span> <span class="t-k">then</span>
+    State.spawner_x = <span class="t-e">util</span>.clamp(State.spawner_x + dx, <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_W)
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN3) <span class="t-k">then</span> State.batched = <span class="t-k">not</span> State.batched <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN4) <span class="t-k">then</span> toggle_ramp() <span class="t-k">end</span>
+  <span class="t-k">if</span> State.ramp <span class="t-k">then</span> step_ramp(dt) <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    spawn(BIG_STEP)
+  <span class="t-k">elseif</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN2) <span class="t-k">then</span>
+    spawn(SMALL_STEP)
+  <span class="t-k">elseif</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.DOWN) <span class="t-k">then</span>
+    despawn(BIG_STEP)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Localize for the hot loop.</span>
+  <span class="t-k">local</span> g = GRAVITY * dt
+  <span class="t-k">local</span> br, bb = State.bound_r, State.bound_b
+  <span class="t-k">local</span> dmp = DAMPING
+  <span class="t-k">local</span> ms = MIN_SPEED
+  <span class="t-k">local</span> abs = math.abs
+  <span class="t-k">local</span> rnd = math.random
+  <span class="t-k">local</span> bs = State.cats
+
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, State.count <span class="t-k">do</span>
+    <span class="t-k">local</span> b = bs[i]
+    <span class="t-k">local</span> vx = b.vx
+    <span class="t-k">local</span> vy = b.vy + g
+    <span class="t-k">local</span> x = b.x + vx * dt
+    <span class="t-k">local</span> y = b.y + vy * dt
+
+    <span class="t-k">if</span> x &lt; <span class="t-n">0</span> <span class="t-k">then</span>
+      x = <span class="t-n">0</span>
+      vx = abs(vx) * dmp
+      <span class="t-k">if</span> vx &lt; ms <span class="t-k">then</span> vx = ms <span class="t-k">end</span>
+    <span class="t-k">elseif</span> x &gt; br <span class="t-k">then</span>
+      x = br
+      vx = -(abs(vx) * dmp)
+      <span class="t-k">if</span> vx &gt; -ms <span class="t-k">then</span> vx = -ms <span class="t-k">end</span>
+    <span class="t-k">end</span>
+
+    <span class="t-k">if</span> y &lt; <span class="t-n">0</span> <span class="t-k">then</span>
+      y = <span class="t-n">0</span>
+      vy = abs(vy) * dmp
+      <span class="t-k">if</span> vy &lt; ms <span class="t-k">then</span> vy = ms <span class="t-k">end</span>
+    <span class="t-k">elseif</span> y &gt; bb <span class="t-k">then</span>
+      y = bb
+      vy = -(abs(vy) * dmp)
+      <span class="t-k">if</span> rnd() &lt; <span class="t-n">0.5</span> <span class="t-k">then</span>
+        vy = vy - (BOUNCE_KICK_MIN + rnd() * BOUNCE_KICK_RANGE)
+      <span class="t-k">end</span>
+    <span class="t-k">end</span>
+
+    b.vx = vx
+    b.vy = vy
+    b.x = x
+    b.y = y
+  <span class="t-k">end</span>
+
+  <span class="t-e">neko</span>.debug.set(<span class="t-s">"lua"</span>, _VERSION)
+  <span class="t-e">neko</span>.debug.set(<span class="t-s">"cats"</span>, State.count)
+  <span class="t-e">neko</span>.debug.set(<span class="t-s">"frame ms"</span>, string.format(<span class="t-s">"%.1f"</span>, State.frame_ms))
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+
+  <span class="t-k">local</span> bs = State.cats
+  <span class="t-k">local</span> floor = math.floor
+  <span class="t-k">if</span> State.batched <span class="t-k">then</span>
+    <span class="t-c">-- Same pixels as plain mode: floor here, as plain mode does.</span>
+    <span class="t-k">local</span> pos = State.positions
+    <span class="t-k">for</span> i = <span class="t-n">1</span>, State.count <span class="t-k">do</span>
+      <span class="t-k">local</span> b = bs[i]
+      pos[<span class="t-n">2</span> * i - <span class="t-n">1</span>] = floor(b.x)
+      pos[<span class="t-n">2</span> * i] = floor(b.y)
+    <span class="t-k">end</span>
+    <span class="t-k">for</span> i = #pos, <span class="t-n">2</span> * State.count + <span class="t-n">1</span>, -<span class="t-n">1</span> <span class="t-k">do</span>
+      pos[i] = <span class="t-k">nil</span>
+    <span class="t-k">end</span>
+    <span class="t-e">gfx</span>.spr_batch(<span class="t-n">1</span>, pos)
+  <span class="t-k">else</span>
+    <span class="t-k">local</span> spr = <span class="t-e">gfx</span>.spr
+    <span class="t-k">for</span> i = <span class="t-n">1</span>, State.count <span class="t-k">do</span>
+      <span class="t-k">local</span> b = bs[i]
+      spr(<span class="t-n">1</span>, floor(b.x), floor(b.y))
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Spawner crosshair on the horizontal track.</span>
+  <span class="t-k">local</span> sx = math.floor(State.spawner_x)
+  <span class="t-e">gfx</span>.line(sx - <span class="t-n">5</span>, SPAWN_Y, sx + <span class="t-n">5</span>, SPAWN_Y, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.line(sx, SPAWN_Y - <span class="t-n">5</span>, sx, SPAWN_Y + <span class="t-n">5</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+  <span class="t-c">-- The overlay is dev-only, so the count stays on screen for release runs.</span>
+  <span class="t-k">local</span> label = <span class="t-s">"Cats: "</span> .. State.count .. <span class="t-s">" "</span> .. mode_name() .. (State.ramp <span class="t-k">and</span> <span class="t-s">" ramp"</span> <span class="t-k">or</span> <span class="t-s">""</span>)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">14</span>, <span class="t-n">160</span>, <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(label, <span class="t-n">4</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-c">-- Control hints name each action's current binding (keyboard or pad).</span>
+  <span class="t-k">local</span> <span class="t-k">function</span> key(action) <span class="t-k">return</span> <span class="t-e">input</span>.mapping_for(action) <span class="t-k">or</span> <span class="t-s">"?"</span> <span class="t-k">end</span>
+  <span class="t-e">gfx</span>.text(key(<span class="t-e">input</span>.BTN4) .. (State.ramp <span class="t-k">and</span> <span class="t-s">": stop ramp"</span> <span class="t-k">or</span> <span class="t-s">": benchmark ramp"</span>), <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(string.format(<span class="t-s">"%s: +10k  %s: +500  %s: -10k  %s: plain/batched"</span>,
+    key(<span class="t-e">input</span>.BTN1), key(<span class="t-e">input</span>.BTN2), key(<span class="t-e">input</span>.DOWN), key(<span class="t-e">input</span>.BTN3)), <span class="t-n">4</span>, <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

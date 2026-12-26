@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Pico-8 shim · Nekomata</title>
+<meta name="description" content="Using Pico-8 function names like cls, spr and btn.">
+<meta property="og:title" content="Pico-8 shim · Nekomata">
+<meta property="og:description" content="Using Pico-8 function names like cls, spr and btn.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Pico-8 shim</h1>
+  <p class="lead">Using Pico-8 function names like cls, spr and btn. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/pico8">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/pico8.neko" data-player="../engine/player.html" data-title="Pico-8 shim">
+    <img src="../shots/pico8.png" alt="Pico-8 shim, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"><button type="button" tabindex="-1" class="key-left" data-key="65">◀</button><button type="button" tabindex="-1" class="key-up" data-key="87">▲</button><button type="button" tabindex="-1" class="key-down" data-key="83">▼</button><button type="button" tabindex="-1" class="key-right" data-key="68">▶</button></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button><button type="button" tabindex="-1" class="key-btn2" data-key="75">K</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Pico-8-flavored demo: requires the local `pico8` module to install</span>
+<span class="t-c">-- bare globals (cls, spr, btn, btnp, print, ...), then writes the rest</span>
+<span class="t-c">-- of the game in Pico-8 style. See pico8.lua for what's covered and</span>
+<span class="t-c">-- what's intentionally missing.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- The world is three screens wide. `camera(x, y)` follows the ship and,</span>
+<span class="t-c">-- as in Pico-8, stays set until changed; `camera()` puts it back at the</span>
+<span class="t-c">-- origin for the HUD.</span>
+
+require <span class="t-s">"pico8"</span>
+
+<span class="t-k">local</span> SPR = {
+  CAT = <span class="t-n">0</span>,
+  SHIP = <span class="t-n">1</span>,
+  BULLET_LG = <span class="t-n">2</span>,
+  BULLET_SM = <span class="t-n">3</span>,
+}
+
+<span class="t-c">-- Warm palette cycle for the ship's exhaust trail. Pico-8 color indices</span>
+<span class="t-c">-- (0-15) — the shim adds 1 when forwarding to nekomata's gfx layer.</span>
+<span class="t-k">local</span> EXHAUST_COLORS = { <span class="t-n">10</span>, <span class="t-n">9</span>, <span class="t-n">8</span>, <span class="t-n">4</span> } <span class="t-c">-- yellow, orange, red, brown</span>
+
+<span class="t-k">local</span> WORLD_W = <span class="t-e">neko</span>.GAME_W * <span class="t-n">3</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Pico-8 flavor"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    p = { x = <span class="t-n">50</span>, y = <span class="t-n">80</span>, spd = <span class="t-n">200</span>, face_left = <span class="t-k">false</span> },
+    count = <span class="t-n">0</span>,
+    spin = <span class="t-n">0</span>,
+    sparks = {},
+    cam_x = <span class="t-n">0</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> emit_spark()
+  <span class="t-c">-- Ship is 16×16 and points up (top-down view), so the exhaust</span>
+  <span class="t-c">-- spawns at the bottom edge and trails downward.</span>
+  <span class="t-k">local</span> tail_x = State.p.x + <span class="t-n">6</span> + flr(rnd(<span class="t-n">4</span>))
+  <span class="t-k">local</span> tail_y = State.p.y + <span class="t-n">16</span>
+  State.sparks[#State.sparks + <span class="t-n">1</span>] = {
+    x = tail_x,
+    y = tail_y,
+    vx = rnd(<span class="t-n">20</span>) - <span class="t-n">10</span>,
+    vy = <span class="t-n">40</span> + rnd(<span class="t-n">40</span>),
+    life = <span class="t-n">0.4</span> + rnd(<span class="t-n">0.3</span>),
+    color = EXHAUST_COLORS[<span class="t-n">1</span> + flr(rnd(#EXHAUST_COLORS))],
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> btn(<span class="t-n">0</span>) <span class="t-k">then</span>
+    State.p.x = State.p.x - State.p.spd * dt
+    State.p.face_left = <span class="t-k">true</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> btn(<span class="t-n">1</span>) <span class="t-k">then</span>
+    State.p.x = State.p.x + State.p.spd * dt
+    State.p.face_left = <span class="t-k">false</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> btn(<span class="t-n">2</span>) <span class="t-k">then</span>
+    State.p.y = State.p.y - State.p.spd * dt
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> btn(<span class="t-n">3</span>) <span class="t-k">then</span>
+    State.p.y = State.p.y + State.p.spd * dt
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> btnp(<span class="t-n">4</span>) <span class="t-k">then</span>
+    State.count += <span class="t-n">1</span>
+  <span class="t-k">end</span>
+
+  State.p.x = mid(<span class="t-n">0</span>, State.p.x, WORLD_W - <span class="t-n">16</span>)
+  State.p.y = mid(<span class="t-n">0</span>, State.p.y, <span class="t-e">neko</span>.GAME_H - <span class="t-n">16</span>)
+  State.spin = State.spin + dt * <span class="t-n">0.25</span>
+
+  <span class="t-c">-- Centre the 16-wide ship, but never show past the world's edges.</span>
+  State.cam_x = mid(<span class="t-n">0</span>, State.p.x + <span class="t-n">8</span> - <span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span>, WORLD_W - <span class="t-e">neko</span>.GAME_W)
+
+  <span class="t-c">-- Two sparks per frame, then update positions and drop dead ones.</span>
+  emit_spark()
+  emit_spark()
+  <span class="t-k">for</span> i = #State.sparks, <span class="t-n">1</span>, -<span class="t-n">1</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> s = State.sparks[i]
+    s.x = s.x + s.vx * dt
+    s.y = s.y + s.vy * dt
+    s.life = s.life - dt
+    <span class="t-k">if</span> s.life &lt;= <span class="t-n">0</span> <span class="t-k">then</span>
+      table.remove(State.sparks, i)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-c">-- Pico-8 color literals (0-15) throughout — the shim adds 1 to map</span>
+  <span class="t-c">-- to nekomata's 1-based slots. This is the idiom a real Pico-8 cart</span>
+  <span class="t-c">-- would use, which is the whole point of the shim.</span>
+  cls(<span class="t-n">1</span>) <span class="t-c">-- dark blue</span>
+
+  <span class="t-c">-- Everything up to the HUD is drawn in world coordinates.</span>
+  camera(State.cam_x, <span class="t-n">0</span>)
+
+  <span class="t-c">-- Distance posts every 40 pixels, so the scroll is visible.</span>
+  <span class="t-k">for</span> x = <span class="t-n">0</span>, WORLD_W, <span class="t-n">40</span> <span class="t-k">do</span>
+    line(x, <span class="t-e">neko</span>.GAME_H - <span class="t-n">30</span>, x, <span class="t-e">neko</span>.GAME_H - <span class="t-n">22</span>, <span class="t-n">13</span>) <span class="t-c">-- lavender</span>
+    print(x, x + <span class="t-n">2</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">30</span>, <span class="t-n">13</span>)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Sprite from the spr example. Pico-8 is 0-based; pico8.lua adds 1.</span>
+  <span class="t-c">-- The flip args route through gfx.spr_ex when face_left is true.</span>
+  spr(SPR.CAT, <span class="t-n">20</span>, <span class="t-n">30</span>)
+  spr(SPR.SHIP, State.p.x, State.p.y, <span class="t-k">nil</span>, <span class="t-k">nil</span>, State.p.face_left, <span class="t-k">false</span>)
+  spr(SPR.BULLET_SM, <span class="t-n">20</span>, <span class="t-n">50</span>)
+  spr(SPR.BULLET_LG, <span class="t-n">50</span>, <span class="t-n">50</span>)
+
+  <span class="t-c">-- Ship exhaust particle emitter. Each spark is one pixel via `pset`,</span>
+  <span class="t-c">-- Pico-8's single-pixel draw. The shim forwards pset to gfx.px.</span>
+  <span class="t-k">for</span> _, s <span class="t-k">in</span> ipairs(State.sparks) <span class="t-k">do</span>
+    pset(s.x, s.y, s.color)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Orbiting circle with a `line` crosshair through it. cos/sin take</span>
+  <span class="t-c">-- turns and sin is negated, exactly like Pico-8.</span>
+  <span class="t-k">local</span> cx, cy = <span class="t-n">280</span>, <span class="t-n">100</span>
+  line(cx - <span class="t-n">22</span>, cy, cx + <span class="t-n">22</span>, cy, <span class="t-n">5</span>)                  <span class="t-c">-- dark gray</span>
+  line(cx, cy - <span class="t-n">22</span>, cx, cy + <span class="t-n">22</span>, <span class="t-n">5</span>)
+  circ(cx, cy, <span class="t-n">18</span>, <span class="t-n">5</span>)
+  <span class="t-k">local</span> px = cx + cos(State.spin) * <span class="t-n">18</span>
+  <span class="t-k">local</span> py = cy + sin(State.spin) * <span class="t-n">18</span>
+  circfill(px, py, <span class="t-n">3</span>, <span class="t-n">14</span>)                            <span class="t-c">-- pink</span>
+
+  <span class="t-c">-- HUD in screen coordinates: rectfill (inclusive corners, Pico-8</span>
+  <span class="t-c">-- style) and a horizontal `line` separator below it.</span>
+  camera()
+  rectfill(<span class="t-n">0</span>, <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_W - <span class="t-n">1</span>, <span class="t-n">13</span>, <span class="t-n">0</span>)            <span class="t-c">-- black</span>
+  line(<span class="t-n">0</span>, <span class="t-n">14</span>, <span class="t-e">neko</span>.GAME_W - <span class="t-n">1</span>, <span class="t-n">14</span>, <span class="t-n">5</span>)               <span class="t-c">-- dark gray</span>
+  print(<span class="t-s">"pico-8 flavor"</span>, <span class="t-n">2</span>, <span class="t-n">1</span>, <span class="t-n">15</span>)                   <span class="t-c">-- peach</span>
+  print(<span class="t-s">"count: "</span> .. State.count, <span class="t-n">200</span>, <span class="t-n">1</span>, <span class="t-n">10</span>)        <span class="t-c">-- yellow</span>
+  print(<span class="t-s">"wasd move, j fires"</span>, <span class="t-n">2</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">12</span>, <span class="t-n">6</span>) <span class="t-c">-- light gray</span>
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Level from JSON · Nekomata</title>
+<meta name="description" content="Loading tile maps from JSON files.">
+<meta property="og:title" content="Level from JSON · Nekomata">
+<meta property="og:description" content="Loading tile maps from JSON files.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Level from JSON</h1>
+  <p class="lead">Loading tile maps from JSON files. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/level_from_json">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/level_from_json.neko" data-player="../engine/player.html" data-title="Level from JSON">
+    <img src="../shots/level_from_json.png" alt="Level from JSON, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Loads tile grids from a JSON file under `data/`. The same call works</span>
+<span class="t-c">-- in dev (reads `examples/level_from_json/data/levels.json`) and in</span>
+<span class="t-c">-- exported builds (reads it out of the bundle).</span>
+<span class="t-c">--</span>
+<span class="t-c">-- `neko.read_json` is called at the top of the chunk so live reload</span>
+<span class="t-c">-- picks up edits to `data/levels.json` without F5. Try opening</span>
+<span class="t-c">-- `data/levels.json` while this is running, swap a `.` for a `2`, and</span>
+<span class="t-c">-- save. The new wall shows up immediately.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Level from JSON"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> LEVELS = <span class="t-e">neko</span>.read_json(<span class="t-s">"levels.json"</span>).levels
+
+<span class="t-c">-- Map the JSON-side palette names back to gfx.COLOR_* constants.</span>
+<span class="t-c">-- Strings in JSON, integers in gfx; one lookup table bridges them.</span>
+<span class="t-k">local</span> COLOR = {
+  GREEN      = <span class="t-e">gfx</span>.COLOR_GREEN,
+  BROWN      = <span class="t-e">gfx</span>.COLOR_BROWN,
+  DARK_BLUE  = <span class="t-e">gfx</span>.COLOR_DARK_BLUE,
+  YELLOW     = <span class="t-e">gfx</span>.COLOR_YELLOW,
+  DARK_GRAY  = <span class="t-e">gfx</span>.COLOR_DARK_GRAY,
+  LIGHT_GRAY = <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY,
+  INDIGO     = <span class="t-e">gfx</span>.COLOR_INDIGO,
+  PEACH      = <span class="t-e">gfx</span>.COLOR_PEACH,
+}
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { level_idx = <span class="t-n">1</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(_dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    State.level_idx = (State.level_idx % #LEVELS) + <span class="t-n">1</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-k">local</span> level = LEVELS[State.level_idx]
+  <span class="t-k">local</span> size  = level.tile_size
+  <span class="t-k">local</span> offx  = (<span class="t-e">neko</span>.GAME_W - size * #level.tiles[<span class="t-n">1</span>]) / <span class="t-n">2</span>
+  <span class="t-k">local</span> offy  = (<span class="t-e">neko</span>.GAME_H - size * #level.tiles) / <span class="t-n">2</span> + <span class="t-n">6</span>
+
+  <span class="t-k">for</span> row, line <span class="t-k">in</span> ipairs(level.tiles) <span class="t-k">do</span>
+    <span class="t-k">for</span> col = <span class="t-n">1</span>, #line <span class="t-k">do</span>
+      <span class="t-k">local</span> ch = line:sub(col, col)
+      <span class="t-k">if</span> ch ~= <span class="t-s">"."</span> <span class="t-k">then</span>
+        <span class="t-k">local</span> color = COLOR[level.palette[ch]] <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_PINK
+        <span class="t-e">gfx</span>.rect_fill(offx + (col - <span class="t-n">1</span>) * size, offy + (row - <span class="t-n">1</span>) * size, size, size, color)
+      <span class="t-k">end</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"level: "</span> .. level.name, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"BTN1: next level"</span>, <span class="t-n">4</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

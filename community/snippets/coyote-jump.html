@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Coyote jump · Nekomata</title>
+<meta name="description" content="A platformer jump with coyote time and jump buffering.">
+<meta property="og:title" content="Coyote jump · Nekomata">
+<meta property="og:description" content="A platformer jump with coyote time and jump buffering.">
+<link rel="icon" href="../../images/icon.png">
+<link rel="preload" href="../../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<script type="module" src="../../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../../index.html"><img src="../../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../../manual/index.html">Manual</a><a href="../../play/index.html">Examples</a><a href="../../community/index.html" aria-current="page">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="../index.html">Community</a> / Snippets</p>
+  <h1>Coyote jump</h1>
+  <p class="lead">A platformer jump with coyote time and jump buffering.</p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../../games/community-snippets-coyote-jump.neko" data-player="../../engine/player.html" data-title="Coyote jump">
+    <img src="../../shots/community-snippets-coyote-jump.png" alt="Coyote jump, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"><button type="button" tabindex="-1" class="key-left" data-key="65">◀</button><button type="button" tabindex="-1" class="key-right" data-key="68">▶</button></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Two short timers make a jump feel fair:</span>
+<span class="t-c">--   coyote: you can still jump for a moment after walking off a ledge</span>
+<span class="t-c">--   buffer: a press just before landing jumps as soon as you land</span>
+<span class="t-c">--</span>
+<span class="t-c">--   A / D: walk    J: jump</span>
+
+<span class="t-k">local</span> COYOTE = <span class="t-n">0.1</span>
+<span class="t-k">local</span> BUFFER = <span class="t-n">0.12</span>
+<span class="t-k">local</span> GRAVITY = <span class="t-n">700</span>
+<span class="t-k">local</span> JUMP = <span class="t-n">230</span>
+<span class="t-k">local</span> WALK = <span class="t-n">95</span>
+<span class="t-k">local</span> SIZE = <span class="t-n">12</span>
+
+<span class="t-k">local</span> PLATFORMS = {
+  { x = <span class="t-n">0</span>, y = <span class="t-n">150</span>, w = <span class="t-n">110</span>, h = <span class="t-n">30</span> },
+  { x = <span class="t-n">145</span>, y = <span class="t-n">124</span>, w = <span class="t-n">60</span>, h = <span class="t-n">8</span> },
+  { x = <span class="t-n">235</span>, y = <span class="t-n">150</span>, w = <span class="t-n">85</span>, h = <span class="t-n">30</span> },
+}
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { x = <span class="t-n">40</span>, y = <span class="t-n">100</span>, vy = <span class="t-n">0</span>, coyote = <span class="t-n">0</span>, buffer = <span class="t-n">0</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">local</span> s = State
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span> s.x = s.x - WALK * dt <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span> s.x = s.x + WALK * dt <span class="t-k">end</span>
+  s.x = <span class="t-e">util</span>.clamp(s.x, <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_W - SIZE)
+
+  s.coyote = s.coyote - dt
+  s.buffer = s.buffer - dt
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span> s.buffer = BUFFER <span class="t-k">end</span>
+
+  <span class="t-k">local</span> before = s.y
+  s.vy = s.vy + GRAVITY * dt
+  s.y = s.y + s.vy * dt
+  <span class="t-k">for</span> _, p <span class="t-k">in</span> ipairs(PLATFORMS) <span class="t-k">do</span>
+    <span class="t-k">local</span> over = s.x + SIZE &gt; p.x <span class="t-k">and</span> s.x &lt; p.x + p.w
+    <span class="t-k">if</span> over <span class="t-k">and</span> s.vy &gt;= <span class="t-n">0</span> <span class="t-k">and</span> before + SIZE &lt;= p.y <span class="t-k">and</span> s.y + SIZE &gt;= p.y <span class="t-k">then</span>
+      s.y, s.vy = p.y - SIZE, <span class="t-n">0</span>
+      s.coyote = COYOTE
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> s.buffer &gt; <span class="t-n">0</span> <span class="t-k">and</span> s.coyote &gt; <span class="t-n">0</span> <span class="t-k">then</span>
+    s.vy = -JUMP
+    s.buffer, s.coyote = <span class="t-n">0</span>, <span class="t-n">0</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> s.y &gt; <span class="t-e">neko</span>.GAME_H <span class="t-k">then</span> <span class="t-f">_init</span>() <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-k">for</span> _, p <span class="t-k">in</span> ipairs(PLATFORMS) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.rect_fill(p.x, p.y, p.w, p.h, <span class="t-e">gfx</span>.COLOR_INDIGO)
+    <span class="t-e">gfx</span>.rect_fill(p.x, p.y, p.w, <span class="t-n">3</span>, <span class="t-e">gfx</span>.COLOR_PINK)
+  <span class="t-k">end</span>
+  <span class="t-c">-- Yellow while a jump would still work.</span>
+  <span class="t-k">local</span> color = State.coyote &gt; <span class="t-n">0</span> <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_YELLOW <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_PEACH
+  <span class="t-e">gfx</span>.rect_fill(State.x, State.y, SIZE, SIZE, color)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"A / D walk, J jump"</span>, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div><div class="about">
+    <h2>Use it</h2><p>Copy the parts you need into your game.</p>
+    <p><a class="button" href="../../community/snippets/coyote-jump.zip" download>Download .zip</a></p>
+    <dl class="facts">
+      <dt>By</dt><dd>Nekomata</dd>
+      <dt>License</dt><dd><a href="https://opensource.org/license/mit">MIT</a></dd>
+      <dt>Tags</dt><dd>platformer, movement</dd>
+      <dt>Files</dt><dd><a href="https://github.com/nekomata-engine/nekomata/tree/main/site/community/snippets/coyote-jump">On GitHub</a></dd>
+    </dl>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../../manual/index.html">Manual</a></li>
+      <li><a href="../../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

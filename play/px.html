@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Reading pixels · Nekomata</title>
+<meta name="description" content="Reading colors from the screen and the sprite sheet.">
+<meta property="og:title" content="Reading pixels · Nekomata">
+<meta property="og:description" content="Reading colors from the screen and the sprite sheet.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Reading pixels</h1>
+  <p class="lead">Reading colors from the screen and the sprite sheet. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/px.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/px.neko" data-player="../engine/player.html" data-title="Reading pixels">
+    <img src="../shots/px.png" alt="Reading pixels, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"><button type="button" tabindex="-1" class="key-left" data-key="65">◀</button><button type="button" tabindex="-1" class="key-up" data-key="87">▲</button><button type="button" tabindex="-1" class="key-down" data-key="83">▼</button><button type="button" tabindex="-1" class="key-right" data-key="68">▶</button></div>
+    <div class="letters"></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Demo of `gfx.get_px` (screen pixel read) and `gfx.get_spr_px`</span>
+<span class="t-c">-- (sprite sheet pixel read).</span>
+<span class="t-c">--</span>
+<span class="t-c">-- The walls are drawn into the framebuffer in a specific palette</span>
+<span class="t-c">-- color. Movement consults `gfx.get_px` on the proposed destination</span>
+<span class="t-c">-- pixels and blocks the move when any of them is wall-colored. The</span>
+<span class="t-c">-- painted screen IS the collision data, which is the classic</span>
+<span class="t-c">-- fantasy-console trick: no tilemap, no separate collision layer.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Note that `gfx.get_px` reads the previous frame's finished image,</span>
+<span class="t-c">-- so mid-`_draw` reads don't see what the current frame has drawn</span>
+<span class="t-c">-- yet. For collision logic in `_update` that doesn't matter; the</span>
+<span class="t-c">-- previous frame's walls are exactly what you want to consult</span>
+<span class="t-c">-- before moving.</span>
+
+<span class="t-k">local</span> WALL_COLOR   = <span class="t-e">gfx</span>.COLOR_RED
+<span class="t-k">local</span> FLOOR_COLOR  = <span class="t-e">gfx</span>.COLOR_DARK_BLUE
+<span class="t-k">local</span> PLAYER_COLOR = <span class="t-e">gfx</span>.COLOR_YELLOW
+
+<span class="t-k">local</span> PLAYER_SIZE  = <span class="t-n">3</span>
+
+<span class="t-k">local</span> player       = { x = <span class="t-n">20</span>, y = <span class="t-n">100</span> }
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Pixel Reads"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_walls()
+  <span class="t-c">-- Outer frame.</span>
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">0</span>, <span class="t-n">0</span>, <span class="t-n">200</span>, <span class="t-n">4</span>, WALL_COLOR)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">0</span>, <span class="t-n">0</span>, <span class="t-n">4</span>, <span class="t-n">180</span>, WALL_COLOR)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">0</span>, <span class="t-n">176</span>, <span class="t-n">200</span>, <span class="t-n">4</span>, WALL_COLOR)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">196</span>, <span class="t-n">0</span>, <span class="t-n">4</span>, <span class="t-n">180</span>, WALL_COLOR)
+  <span class="t-c">-- A few interior walls to bump into.</span>
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">40</span>, <span class="t-n">32</span>, <span class="t-n">80</span>, <span class="t-n">4</span>, WALL_COLOR)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">80</span>, <span class="t-n">36</span>, <span class="t-n">4</span>, <span class="t-n">80</span>, WALL_COLOR)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">40</span>, <span class="t-n">116</span>, <span class="t-n">60</span>, <span class="t-n">4</span>, WALL_COLOR)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">140</span>, <span class="t-n">40</span>, <span class="t-n">4</span>, <span class="t-n">100</span>, WALL_COLOR)
+<span class="t-k">end</span>
+
+<span class="t-c">-- Returns true if any pixel of the proposed player rectangle is</span>
+<span class="t-c">-- wall-colored.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> blocked_at(x, y)
+  <span class="t-k">for</span> dy = <span class="t-n">0</span>, PLAYER_SIZE - <span class="t-n">1</span> <span class="t-k">do</span>
+    <span class="t-k">for</span> dx = <span class="t-n">0</span>, PLAYER_SIZE - <span class="t-n">1</span> <span class="t-k">do</span>
+      <span class="t-k">local</span> _, _, _, slot = <span class="t-e">gfx</span>.get_px(x + dx, y + dy)
+      <span class="t-k">if</span> slot == WALL_COLOR <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-k">true</span> <span class="t-k">end</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> <span class="t-k">false</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(_dt)
+  <span class="t-k">local</span> dx, dy = <span class="t-n">0</span>, <span class="t-n">0</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span> dx = dx - <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span> dx = dx + <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.UP) <span class="t-k">then</span> dy = dy - <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.DOWN) <span class="t-k">then</span> dy = dy + <span class="t-n">1</span> <span class="t-k">end</span>
+
+  <span class="t-c">-- Step each axis independently so the player can slide along a wall</span>
+  <span class="t-c">-- instead of stopping dead when one axis is blocked.</span>
+  <span class="t-k">if</span> dx ~= <span class="t-n">0</span> <span class="t-k">and</span> <span class="t-k">not</span> blocked_at(player.x + dx, player.y) <span class="t-k">then</span>
+    player.x = player.x + dx
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> dy ~= <span class="t-n">0</span> <span class="t-k">and</span> <span class="t-k">not</span> blocked_at(player.x, player.y + dy) <span class="t-k">then</span>
+    player.y = player.y + dy
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- Re-renders the first sprite cell pixel-by-pixel by scanning the</span>
+<span class="t-c">-- sheet with `gfx.get_spr_px`. Should be visually identical to the</span>
+<span class="t-c">-- plain `gfx.spr(1, ...)` next to it.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> draw_spr_px_scan(dx, dy)
+  <span class="t-k">local</span> size = <span class="t-e">neko</span>.SPRITE_SIZE
+  <span class="t-k">for</span> y = <span class="t-n">0</span>, size - <span class="t-n">1</span> <span class="t-k">do</span>
+    <span class="t-k">for</span> x = <span class="t-n">0</span>, size - <span class="t-n">1</span> <span class="t-k">do</span>
+      <span class="t-k">local</span> _, _, _, slot = <span class="t-e">gfx</span>.get_spr_px(<span class="t-n">1</span>, x, y)
+      <span class="t-k">if</span> slot <span class="t-k">then</span>
+        <span class="t-e">gfx</span>.px(dx + x, dy + y, slot)
+      <span class="t-k">end</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(FLOOR_COLOR)
+  draw_walls()
+  <span class="t-e">gfx</span>.rect_fill(player.x, player.y, PLAYER_SIZE, PLAYER_SIZE, PLAYER_COLOR)
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"gfx.get_px example"</span>, <span class="t-n">4</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+  <span class="t-c">-- Right panel: sprite-sheet read demo. Original via `gfx.spr`,</span>
+  <span class="t-c">-- then re-rendered by `gfx.get_spr_px` scanning, to show the same</span>
+  <span class="t-c">-- data is reachable as pixels.</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"gfx.get_spr_px scan"</span>, <span class="t-n">204</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.spr(<span class="t-n">1</span>, <span class="t-n">224</span>, <span class="t-n">20</span>)
+  draw_spr_px_scan(<span class="t-n">264</span>, <span class="t-n">20</span>)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"spr"</span>, <span class="t-n">218</span>, <span class="t-n">40</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"get_spr_px"</span>, <span class="t-n">248</span>, <span class="t-n">40</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+
+  <span class="t-e">gfx</span>.px(<span class="t-n">218</span>, <span class="t-n">80</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.px(<span class="t-n">220</span>, <span class="t-n">80</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.px(<span class="t-n">222</span>, <span class="t-n">80</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.px(<span class="t-n">224</span>, <span class="t-n">80</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"px"</span>, <span class="t-n">218</span>, <span class="t-n">84</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

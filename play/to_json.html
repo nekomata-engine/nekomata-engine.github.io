@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>To JSON · Nekomata</title>
+<meta name="description" content="Converting a Lua table to JSON.">
+<meta property="og:title" content="To JSON · Nekomata">
+<meta property="og:description" content="Converting a Lua table to JSON.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>To JSON</h1>
+  <p class="lead">Converting a Lua table to JSON. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/to_json.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/to_json.neko" data-player="../engine/player.html" data-title="To JSON">
+    <img src="../shots/to_json.png" alt="To JSON, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button><button type="button" tabindex="-1" class="key-btn2" data-key="75">K</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- neko.to_json demo: serialize a Lua table to a pretty-printed JSON</span>
+<span class="t-c">-- string. Same shape rules as `neko.save` (keys are all strings or a</span>
+<span class="t-c">-- dense 1..n integer array; no cycles, NaN, functions, or userdata).</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Useful for devtools overlays, structured stdout logs, and any other</span>
+<span class="t-c">-- place you want JSON without writing to the save file. Reach for</span>
+<span class="t-c">-- `neko.dump` instead when you want a forgiving pretty-print that</span>
+<span class="t-c">-- tolerates cycles and mixed-key tables.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Controls:</span>
+<span class="t-c">--   BTN1 (J / pad-A): print the current state as JSON to stdout</span>
+<span class="t-c">--   BTN2 (K / pad-B): bump the score</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"to_json demo"</span>, game_id = <span class="t-s">"com.neko.tojsondemo"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    score = <span class="t-n">0</span>,
+    started_at = math.floor(<span class="t-e">neko</span>.elapsed),
+    run = {
+      seed = <span class="t-n">42</span>,
+      deaths = <span class="t-n">0</span>,
+      tags = { <span class="t-s">"rabbit"</span>, <span class="t-s">"carrot"</span>, <span class="t-s">"moon"</span> },
+    },
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    <span class="t-k">local</span> file = assert(io.open(<span class="t-s">"foo.json"</span>, <span class="t-s">"w"</span>))
+    file:write(<span class="t-e">neko</span>.to_json(State))
+    file:close()
+
+    print(<span class="t-e">neko</span>.to_json(State))
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN2) <span class="t-k">then</span>
+    State.score = State.score + <span class="t-n">10</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"neko.to_json"</span>, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"score: "</span> .. State.score, <span class="t-n">8</span>, <span class="t-n">28</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"seed:  "</span> .. State.run.seed, <span class="t-n">8</span>, <span class="t-n">40</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"tags:  "</span> .. State.run.tags[<span class="t-n">1</span>] .. <span class="t-s">", "</span>
+    .. State.run.tags[<span class="t-n">2</span>] .. <span class="t-s">", "</span>
+    .. State.run.tags[<span class="t-n">3</span>], <span class="t-n">8</span>, <span class="t-n">52</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-k">local</span> b1 = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN1) <span class="t-k">or</span> <span class="t-s">"BTN1"</span>
+  <span class="t-k">local</span> b2 = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN2) <span class="t-k">or</span> <span class="t-s">"BTN2"</span>
+  <span class="t-e">gfx</span>.text(b1 .. <span class="t-s">" print json"</span>, <span class="t-n">8</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">30</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(b2 .. <span class="t-s">" score +10"</span>, <span class="t-n">8</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">18</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

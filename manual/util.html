@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Helpers · Nekomata</title>
+<meta name="description" content="Math, vectors, collisions and timers.">
+<meta property="og:title" content="Helpers · Nekomata">
+<meta property="og:description" content="Math, vectors, collisions and timers.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html" aria-current="page">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="util">Helpers</h1>
+    <p class="lead">Math, vectors, collisions and timers.</p>
+    
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/util.html">
+  <img src="../shots/util.png" alt="" loading="lazy" width="320" height="180"><b>Shooter</b><span>A small shooter that uses the util functions.</span></a></li><li><a class="card" href="../play/catmark.html">
+  <img src="../shots/catmark.png" alt="" loading="lazy" width="320" height="180"><b>Catmark</b><span>A benchmark: add cats until it slows down.</span></a></li><li><a class="card" href="../play/waypoint.html">
+  <img src="../shots/waypoint.png" alt="" loading="lazy" width="320" height="180"><b>Waypoint</b><span>Click to add waypoints and a unit walks to them.</span></a></li><li><a class="card" href="../play/state_machine.html">
+  <img src="../shots/state_machine.png" alt="" loading="lazy" width="320" height="180"><b>State machine</b><span>A player with a state machine.</span></a></li></ul></aside>
+    <div class="prose"><p>Drop-in math and geometry helpers. Pure Lua, no engine state, available as a
+global <code>util</code> table.</p>
+<p>Functions taking shaped tables (vectors <code>{x, y}</code>, rects <code>{x, y, w, h}</code>, circles
+<code>{x, y, r}</code>) check their args and raise an error pointing at <em>your</em> call site
+when a field is missing, so a typo like <code>util.rect_overlap({x=0, y=0, w=10})</code>
+fails with <code>util.rect_overlap: arg 1 table missing or non-numeric field &#39;h&#39;</code>
+instead of a confusing nil-arithmetic explosion deep inside the helper.</p>
+<p><strong>Scalar math:</strong></p>
+<ul>
+<li><code>util.clamp(v, lo, hi)</code> — clamps <code>v</code> into <code>[lo, hi]</code>.</li>
+<li><code>util.sign(v)</code> — returns <code>-1</code>, <code>0</code>, or <code>1</code>. Lua doesn&#39;t have this built-in.</li>
+<li><code>util.round(v)</code> — half-up rounding to nearest integer. Pixel-snap world
+positions on draw to keep sprites crisp.</li>
+<li><code>util.approach(current, target, max_delta)</code> — moves <code>current</code> toward <code>target</code>
+by at most <code>max_delta</code>. Pass a delta scaled by <code>dt</code> for frame-rate
+independence (<code>util.approach(p.vx, target, accel * dt)</code>).</li>
+<li><code>util.lerp(a, b, t)</code> — linear interpolation; <code>t = 0</code> → <code>a</code>, <code>t = 1</code> → <code>b</code>,
+values outside <code>[0, 1]</code> extrapolate.</li>
+<li><code>util.wrap(v, lo, hi)</code> — wraps <code>v</code> into <code>[lo, hi)</code>. Cycle-safe for negatives.</li>
+<li><code>util.flash(t, hz)</code> — boolean from time, toggles <code>hz</code> times per second.</li>
+<li><code>util.remap(v, start_a, end_a, start_b, end_b)</code> — maps <code>v</code> from
+<code>[start_a, end_a]</code> to <code>[start_b, end_b]</code>.</li>
+</ul>
+<p><strong>Vectors:</strong></p>
+<ul>
+<li><code>util.vec_normalize({x, y})</code> — returns a new unit-length vector. Zero in →
+zero out (no divide-by-zero).</li>
+<li><code>util.vec_dist(a, b)</code> — distance between two <code>{x, y}</code> points.</li>
+<li><code>util.vec_dist_sq(a, b)</code> — squared distance, for &quot;is X closer than Y?&quot; hot
+loops where you don&#39;t want the sqrt. Compare against <code>r * r</code>.</li>
+<li><code>util.vec_from_angle(angle, len?)</code> — vector at <code>angle</code> (radians) with
+magnitude <code>len</code> (default 1). Pair with <code>math.atan(dy, dx)</code> to convert any
+direction into a velocity.</li>
+</ul>
+<p><strong>Geometry overlap:</strong></p>
+<ul>
+<li><code>util.point_in_rect(p, r)</code> — point-in-rect hit test. Half-open <code>[x, x+w)</code> on
+each axis: top/left edges are inside, bottom/right edges are outside.</li>
+<li><code>util.point_in_circ(p, c)</code> — point-in-circle hit test. Boundary is outside
+(matches <code>circ_overlap</code> convention).</li>
+<li><code>util.rect_overlap(a, b)</code> — AABB overlap. Edge-adjacent rects don&#39;t overlap.</li>
+<li><code>util.circ_overlap(a, b)</code> — circle-vs-circle. Tangent circles don&#39;t overlap.</li>
+<li><code>util.circ_rect_overlap(c, r)</code> — circle-vs-rect via closest-point method.</li>
+</ul>
+<p><strong>Layout:</strong></p>
+<p>Pure arithmetic over rects for menus, panels and HUDs: each helper returns a
+list of new <code>{x, y, w, h}</code> tables and draws nothing. Hit-test the results with
+<code>util.point_in_rect</code>; <code>examples/mouse_ui</code> lays out its widgets this way.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> panel = { x = <span class="t-n">8</span>, y = <span class="t-n">8</span>, w = <span class="t-n">120</span>, h = <span class="t-n">100</span> }
+<span class="t-k">local</span> rows = <span class="t-e">util</span>.vstack(panel, { <span class="t-n">16</span>, <span class="t-n">60</span> }, { gap = <span class="t-n">6</span> })      <span class="t-c">-- button row, swatches</span>
+<span class="t-k">local</span> buttons = <span class="t-e">util</span>.hstack(rows[<span class="t-n">1</span>], { <span class="t-n">57</span>, <span class="t-n">57</span> }, { gap = <span class="t-n">6</span> }) <span class="t-c">-- two buttons</span>
+<span class="t-k">local</span> swatches = <span class="t-e">util</span>.grid(rows[<span class="t-n">2</span>], <span class="t-n">4</span>, <span class="t-n">3</span>, { gap = <span class="t-n">2</span> })        <span class="t-c">-- 12 cells</span></code></pre></div><ul>
+<li><code>util.grid(bounds, cols, rows, opts?)</code> splits <code>bounds</code> into <code>cols × rows</code>
+cells, returned row-major: cell <code>(col, row)</code> is at index
+<code>(row - 1) * cols + col</code>. <code>opts.gap</code> spaces both axes; <code>gap_x</code> and <code>gap_y</code>
+override it per axis. The cells fill <code>bounds</code> exactly: space that doesn&#39;t
+divide evenly goes one pixel at a time, so cells differ by at most a pixel.
+Gaps that leave the cells no room raise an error.</li>
+<li><code>util.vstack(bounds, sizes, opts?)</code> stacks items top to bottom,
+<code>opts.gap</code> apart; <code>util.hstack</code> stacks them left to right. Each entry of
+<code>sizes</code> is a <code>{w, h}</code> table, or a bare number: its length along the stack,
+filling <code>bounds</code> across it (a full-width row in a <code>vstack</code>, a full-height
+column in an <code>hstack</code>). Sizes must be <code>0</code> or more.</li>
+<li><code>opts.align</code> places each item across the stack and <code>opts.justify</code> places the
+whole stack along <code>bounds</code>, each <code>&quot;start&quot;</code> (default), <code>&quot;center&quot;</code> or <code>&quot;end&quot;</code>.
+Centring rounds down, so whole-pixel input gives whole-pixel rects. A stack
+longer than <code>bounds</code> overflows it.</li>
+<li>Full flexbox (growing, shrinking, wrapping) is out of scope: nest stacks
+and grids instead.</li>
+<li>A bad argument raises an error at your call site, such as
+<code>util.grid: cols must be a whole number above 0, got 0</code>.</li>
+</ul>
+<p><strong>Camera follow:</strong></p>
+<p><code>util.camera_follow{...}</code> returns a <strong>Camera follow</strong>: a plain table that moves
+a camera position toward a target, for passing to <code>gfx.camera</code>. Keep it in
+<code>State</code>, so it survives live reload, and advance it in <code>_update</code>, whose <code>dt</code>
+slows with <code>effect.slow_mo</code> and stops during hitstop and the pause menu:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { player = { x = <span class="t-n">40</span>, y = <span class="t-n">40</span> } }
+  State.cam = <span class="t-e">util</span>.camera_follow{
+    deadzone_w = <span class="t-n">48</span>, deadzone_h = <span class="t-n">32</span>, <span class="t-c">-- pixels the player moves freely in</span>
+    half_life = <span class="t-n">0.15</span>,                 <span class="t-c">-- seconds to close half the gap</span>
+    bounds = { x = <span class="t-n">0</span>, y = <span class="t-n">0</span>, w = LEVEL_W, h = LEVEL_H },
+  }
+  State.cam:snap(State.player.x, State.player.y) <span class="t-c">-- start on the player</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-c">-- ... move the player ...</span>
+  State.cam:update(State.player.x, State.player.y, dt)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.camera(State.cam.x, State.cam.y)
+  <span class="t-c">-- ... world, then gfx.camera() and the HUD ...</span>
+<span class="t-k">end</span></code></pre></div><ul>
+<li>Every option is optional. <code>deadzone_w, deadzone_h</code> default to <code>0</code> (always
+centre on the target); <code>half_life</code> of <code>0</code> or <code>nil</code> means no smoothing;
+without <code>bounds</code> the view goes anywhere; <code>w, h</code> default to <code>neko.GAME_W, neko.GAME_H</code>.</li>
+<li><code>cf:update(tx, ty, dt)</code> holds still while the target is inside a
+<code>deadzone_w × deadzone_h</code> deadzone centred on the screen, otherwise heads for the nearest position
+that puts it back inside. With <code>half_life</code>, it closes half the gap every
+<code>half_life</code> seconds, the same at any frame rate. The result is clamped to
+<code>bounds</code>.</li>
+<li><code>cf:snap(tx, ty)</code> centres on the target at once, ignoring the deadzone and
+smoothing but not the bounds. Use it on spawn and teleport.</li>
+<li>On an axis where the level is smaller than the screen, the level is centred
+on screen and the view doesn&#39;t move on that axis.</li>
+<li><code>cf.x, cf.y</code> stay floats; <code>gfx.camera</code> rounds them to whole pixels. The
+options are plain fields too: assign <code>cf.bounds</code> on a room change and the
+next <code>update</code> or <code>snap</code> uses it.</li>
+<li>With smoothing, the camera trails its target by a fraction of a pixel that
+changes every frame, so rounding the target and the camera separately makes
+the target flicker by a pixel on screen. Draw the followed object at its
+whole-pixel distance from the camera instead:<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> cx, cy = <span class="t-e">util</span>.round(cf.x), <span class="t-e">util</span>.round(cf.y)
+<span class="t-e">gfx</span>.camera(cx, cy)
+<span class="t-c">-- ...the world...</span>
+<span class="t-e">gfx</span>.spr(PLAYER, cx + <span class="t-e">util</span>.round(p.x - cf.x), cy + <span class="t-e">util</span>.round(p.y - cf.y))</code></pre></div></li>
+<li><code>half_life</code> and <code>dt</code> must be <code>0</code> or more, and <code>w, h</code> above <code>0</code>.</li>
+<li>A bad option or argument raises an error at your call site, such as
+<code>util.camera_follow: half_life must be a number, got string</code> or
+<code>util.camera_follow:update: dt must be 0 or more, got -0.1</code>.</li>
+</ul>
+<p><strong>Timers and cooldowns:</strong></p>
+<p><code>util.timer(duration)</code> returns a <strong>Timer</strong>: a countdown of <code>duration</code> seconds,
+already running, whose <code>update</code> returns <code>true</code> on the one call where it runs
+out. <code>util.cooldown(duration)</code> returns a <strong>Cooldown</strong>: ready until you <code>reset</code>
+it, then ready again <code>duration</code> seconds later. Both are plain tables: keep them
+in <code>State</code>, so they survive live reload, and advance them in <code>_update</code> with its
+<code>dt</code>, so they slow with <code>effect.slow_mo</code> and stop during hitstop and the pause
+menu.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    spawn = <span class="t-e">util</span>.timer(<span class="t-n">2</span>),      <span class="t-c">-- next wave in 2 s</span>
+    gun = <span class="t-e">util</span>.cooldown(<span class="t-n">0.25</span>),  <span class="t-c">-- at most 4 shots a second</span>
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> State.spawn:update(dt) <span class="t-k">then</span>
+    spawn_wave()
+    State.spawn:reset()         <span class="t-c">-- and again 2 s later</span>
+  <span class="t-k">end</span>
+
+  State.gun:update(dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.BTN1) <span class="t-k">and</span> State.gun:ready() <span class="t-k">then</span>
+    shoot()
+    State.gun:reset()
+  <span class="t-k">end</span>
+<span class="t-k">end</span></code></pre></div><ul>
+<li>Neither stores a callback: a function kept in <code>State</code> would keep running
+its old code after a live reload. <code>update</code> reports what happened and your
+code acts on it, as an animation player&#39;s <code>update</code> returns its events.</li>
+<li>A <code>dt</code> past the end isn&#39;t carried over: a timer fires once and a cooldown&#39;s
+next <code>reset</code> is a full one. Steps that add up to the duration (ten steps of
+<code>0.1</code> for <code>1</code>) fire on the last one despite float rounding.</li>
+<li><code>t:reset(duration)</code> and <code>cd:reset(duration)</code> set a new duration before
+starting over; with no argument they reuse the last one.</li>
+<li><code>t.left</code> and <code>cd.left</code> are the seconds left, for drawing a bar or a flash
+(<code>util.flash(cd.left, 8)</code>); <code>duration</code> is the full length.</li>
+<li><code>duration</code> and <code>dt</code> must be <code>0</code> or more. A bad argument raises an error at
+your call site, such as <code>util.timer: duration must be 0 or more, got -1</code>.</li>
+</ul>
+<p><strong>State machines:</strong></p>
+<p><code>util.state_machine(states)</code> returns a <strong>state machine</strong> (ADR 0034): a table of
+<strong>states</strong> by name that every object running it shares. Each object, its
+<em>owner</em>, keeps only the name of the state it&#39;s in, in <code>owner.state</code>. A state is
+a table of optional callbacks, each given the owner first:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- player.lua</span>
+<span class="t-k">local</span> Player = {}
+Player.__index = Player
+
+<span class="t-k">local</span> machine = <span class="t-e">util</span>.state_machine({
+  grounded = {
+    update = <span class="t-k">function</span>(p, dt)
+      <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span> p.vy = -<span class="t-n">250</span> <span class="t-k">end</span>
+      <span class="t-k">if</span> p.vy &lt; <span class="t-n">0</span> <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-s">"airborne"</span> <span class="t-k">end</span> <span class="t-c">-- a returned name changes state</span>
+    <span class="t-k">end</span>,
+  },
+  airborne = {
+    enter = <span class="t-k">function</span>(p, from) p.jumps = p.jumps + <span class="t-n">1</span> <span class="t-k">end</span>,
+    update = <span class="t-k">function</span>(p, dt)
+      p.vy = p.vy + <span class="t-n">600</span> * dt
+      p.y = p.y + p.vy * dt
+      <span class="t-k">if</span> p.y &gt;= <span class="t-n">100</span> <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-s">"grounded"</span> <span class="t-k">end</span>
+    <span class="t-k">end</span>,
+    exit = <span class="t-k">function</span>(p, to) p.y, p.vy = <span class="t-n">100</span>, <span class="t-n">0</span> <span class="t-k">end</span>,
+  },
+})
+
+<span class="t-k">function</span> Player.new()
+  <span class="t-k">local</span> p = setmetatable({ y = <span class="t-n">100</span>, vy = <span class="t-n">0</span>, jumps = <span class="t-n">0</span> }, Player)
+  machine:change(p, <span class="t-s">"grounded"</span>)
+  <span class="t-k">return</span> p
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> Player:update(dt) machine:update(self, dt) <span class="t-k">end</span>
+<span class="t-k">function</span> Player:bounce() <span class="t-c">-- a change from outside, too</span>
+  self.vy = -<span class="t-n">150</span>
+  machine:change(self, <span class="t-s">"airborne"</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">return</span> Player</code></pre></div><ul>
+<li><strong>Build the machine in module code</strong>, as above, never in <code>_init</code> or <code>State</code>.
+A save rebuilds it with the edited states; the player in <code>State</code> still
+names its state, so the edited <code>update</code> runs on the next frame (see
+<a href="live-reload.html#closures-stored-in-state-go-stale">Closures stored in <code>State</code> go stale</a>).</li>
+<li><code>machine:change(owner, name, ...)</code> runs the old state&#39;s <code>exit(owner, to)</code>,
+sets the owner&#39;s field, then runs the new state&#39;s <code>enter(owner, from, ...)</code>
+with the extra arguments. <code>from</code> is <code>nil</code> on the owner&#39;s first change.
+Changing to the state the owner is in does nothing, so a change on every
+frame is safe.</li>
+<li><code>machine:update(owner, ...)</code> and <code>machine:draw(owner, ...)</code> run the state&#39;s
+<code>update</code> and <code>draw</code> with the owner and every extra argument, usually <code>dt</code>.
+A state name <code>update</code> returns changes state; so does one <code>enter</code> returns,
+which lets a state pick another on entry (<code>return p.vx == 0 and &quot;idle&quot; or &quot;walk&quot;</code>). More than 16 changes in a row raise, so a cycle of <code>enter</code>s shows
+an error instead of hanging.</li>
+<li><code>machine:current(owner)</code> is the owner&#39;s state name, or <code>nil</code> before its first
+change. Read it instead of spelling the field.</li>
+<li><code>util.state_machine(states, { field = &quot;move&quot; })</code> keeps the state in
+<code>owner.move</code>. Give two machines on one owner different fields, and each gets
+the owner itself: a <code>move</code> machine (idle, run, airborne) and a <code>life</code> machine
+(alive, hurt, dying) on the same player.</li>
+<li>A state holds behaviour only: a key other than <code>enter</code>, <code>exit</code>, <code>update</code> or
+<code>draw</code> raises, so a misspelled <code>udpate</code> is caught at once. Put data per state
+in a table of your own keyed by name (<code>ANIM_FOR[machine:current(p)]</code>).</li>
+<li>Mistakes raise at your call site, naming the state: an unknown name (<code>no state named &quot;jump&quot; (have: airborne, grounded)</code>), a returned value that isn&#39;t
+one, <code>update</code> or <code>draw</code> before the owner&#39;s first <code>change</code>, and a <code>change</code> of
+the same owner from inside an <code>exit</code>. A save that renames the state an owner
+is in raises on the next frame; press F5 to start over.</li>
+<li><a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/state_machine"><code>examples/state_machine/</code></a>
+runs a player on two machines;
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/scene_switching"><code>examples/scene_switching/</code></a>
+switches scenes with one.</li>
+</ul>
+</div>
+    <p class="next"><a class="button" href="saves-and-menu.html">Next: Saves and menu</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

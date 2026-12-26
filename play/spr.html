@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sprites · Nekomata</title>
+<meta name="description" content="Drawing sprites with flip, tint, rotation and scale.">
+<meta property="og:title" content="Sprites · Nekomata">
+<meta property="og:description" content="Drawing sprites with flip, tint, rotation and scale.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Sprites</h1>
+  <p class="lead">Drawing sprites with flip, tint, rotation and scale. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/spr">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/spr.neko" data-player="../engine/player.html" data-title="Sprites">
+    <img src="../shots/spr.png" alt="Sprites, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"><button type="button" tabindex="-1" class="key-left" data-key="65">◀</button><button type="button" tabindex="-1" class="key-up" data-key="87">▲</button><button type="button" tabindex="-1" class="key-down" data-key="83">▼</button><button type="button" tabindex="-1" class="key-right" data-key="68">▶</button></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-k">local</span> SPR = {
+  CAT = <span class="t-n">1</span>,
+  SHIP = <span class="t-n">2</span>,
+  BULLET_LG = <span class="t-n">3</span>,
+  BULLET_SM = <span class="t-n">4</span>,
+}
+
+<span class="t-c">-- Warm palette cycle for the ship's exhaust trail.</span>
+<span class="t-k">local</span> EXHAUST_COLORS = {
+  <span class="t-e">gfx</span>.COLOR_YELLOW,
+  <span class="t-e">gfx</span>.COLOR_ORANGE,
+  <span class="t-e">gfx</span>.COLOR_RED,
+  <span class="t-e">gfx</span>.COLOR_BROWN,
+}
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Sprites"</span>, icon = <span class="t-n">1</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> clamp(value, min, max)
+  <span class="t-k">if</span> value &gt; max <span class="t-k">then</span>
+    <span class="t-k">return</span> max
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> value &lt; min <span class="t-k">then</span>
+    <span class="t-k">return</span> min
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> value
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    p = {
+      x = <span class="t-n">50</span>,
+      y = <span class="t-n">20</span>,
+      spd = <span class="t-n">200</span>,
+      face_left = <span class="t-k">false</span>,
+    },
+    sparks = {},
+    <span class="t-c">-- Seconds remaining on the "got hit" tint flash; BTN1 retriggers it.</span>
+    hit_flash = <span class="t-n">0</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> emit_spark()
+  <span class="t-c">-- Ship is 16×16 and points up (top-down view), so the exhaust</span>
+  <span class="t-c">-- spawns at the bottom edge and trails downward.</span>
+  <span class="t-k">local</span> tail_x = State.p.x + <span class="t-n">6</span> + math.floor(math.random() * <span class="t-n">4</span>)
+  <span class="t-k">local</span> tail_y = State.p.y + <span class="t-n">16</span>
+  State.sparks[#State.sparks + <span class="t-n">1</span>] = {
+    x = tail_x,
+    y = tail_y,
+    vx = math.random() * <span class="t-n">20</span> - <span class="t-n">10</span>,
+    vy = <span class="t-n">40</span> + math.random() * <span class="t-n">40</span>,
+    life = <span class="t-n">0.4</span> + math.random() * <span class="t-n">0.3</span>,
+    color = EXHAUST_COLORS[<span class="t-n">1</span> + math.floor(math.random() * #EXHAUST_COLORS)],
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span>
+    State.p.x = State.p.x - State.p.spd * dt
+    State.p.face_left = <span class="t-k">true</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span>
+    State.p.x = State.p.x + State.p.spd * dt
+    State.p.face_left = <span class="t-k">false</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.DOWN) <span class="t-k">then</span>
+    State.p.y = State.p.y + State.p.spd * dt
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.UP) <span class="t-k">then</span>
+    State.p.y = State.p.y - State.p.spd * dt
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    State.hit_flash = <span class="t-n">0.2</span>
+  <span class="t-k">end</span>
+  State.hit_flash = math.max(<span class="t-n">0</span>, State.hit_flash - dt)
+
+  State.p.x = clamp(State.p.x, <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_W)
+  State.p.y = clamp(State.p.y, <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_H)
+
+  <span class="t-c">-- Two sparks per frame, then update positions and drop dead ones.</span>
+  emit_spark()
+  emit_spark()
+  <span class="t-k">for</span> i = #State.sparks, <span class="t-n">1</span>, -<span class="t-n">1</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> s = State.sparks[i]
+    s.x = s.x + s.vx * dt
+    s.y = s.y + s.vy * dt
+    s.life = s.life - dt
+    <span class="t-k">if</span> s.life &lt;= <span class="t-n">0</span> <span class="t-k">then</span>
+      table.remove(State.sparks, i)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLUE)
+
+  <span class="t-c">-- gfx.spr is the simple 3-arg form. Use it for static, native-size,</span>
+  <span class="t-c">-- never-rotated, never-tinted sprites.</span>
+  <span class="t-e">gfx</span>.spr(SPR.BULLET_SM, <span class="t-n">20</span>, <span class="t-n">40</span>)
+  <span class="t-c">-- Plain spr / sspr take an optional trailing alpha (0..1) too: a</span>
+  <span class="t-c">-- half-transparent ghost of the cat, no _ex signature needed.</span>
+  <span class="t-e">gfx</span>.spr(SPR.CAT, <span class="t-n">36</span>, <span class="t-n">20</span>, <span class="t-n">0.5</span>)
+
+  <span class="t-c">-- gfx.spr_ex: full power. Required params: flip_x, flip_y, rotation</span>
+  <span class="t-c">-- (radians; use math.rad(deg) for literal-degree values), tint</span>
+  <span class="t-c">-- (gfx.COLOR_TRUE_WHITE = no recolor; gfx.COLOR_WHITE is the Pico-8</span>
+  <span class="t-c">-- white and will shift colors slightly), alpha (0..1; 1 = opaque).</span>
+  <span class="t-c">--</span>
+  <span class="t-c">-- Spinning cat: rotation is the elapsed time scaled to ~1 turn/sec.</span>
+  <span class="t-e">gfx</span>.spr_ex(SPR.CAT, <span class="t-n">20</span>, <span class="t-n">20</span>, <span class="t-k">false</span>, <span class="t-k">false</span>, <span class="t-e">neko</span>.elapsed * <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_TRUE_WHITE, <span class="t-n">1.0</span>)
+  <span class="t-c">-- Ship tints red briefly after a BTN1 press to show the tint param.</span>
+  <span class="t-k">local</span> ship_tint = State.hit_flash &gt; <span class="t-n">0</span> <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_RED <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_TRUE_WHITE
+  <span class="t-e">gfx</span>.spr_ex(SPR.SHIP, State.p.x, State.p.y, State.p.face_left, <span class="t-k">false</span>, <span class="t-n">0</span>, ship_tint, <span class="t-n">1.0</span>)
+  <span class="t-c">-- Pulsing alpha on the big bullet: sin wave between 0.2 and 1.0.</span>
+  <span class="t-k">local</span> pulse = <span class="t-n">0.6</span> + <span class="t-n">0.4</span> * math.sin(<span class="t-e">neko</span>.elapsed * <span class="t-n">4</span>)
+  <span class="t-e">gfx</span>.spr_ex(SPR.BULLET_LG, <span class="t-n">50</span>, <span class="t-n">40</span>, <span class="t-k">false</span>, <span class="t-k">false</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_TRUE_WHITE, pulse)
+
+  <span class="t-c">-- gfx.sspr_ex: extended source-rect draw with flipping + rotation +</span>
+  <span class="t-c">-- tint + alpha. The new params trail the legacy ones: same identity</span>
+  <span class="t-c">-- values mean "draw it normally": 0 rotation, COLOR_TRUE_WHITE tint,</span>
+  <span class="t-c">-- 1.0 alpha.</span>
+  <span class="t-e">gfx</span>.sspr_ex(<span class="t-n">0</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">200</span>, <span class="t-n">20</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-k">false</span>, <span class="t-k">false</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_TRUE_WHITE, <span class="t-n">1.0</span>)
+  <span class="t-e">gfx</span>.sspr_ex(<span class="t-n">0</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">200</span>, <span class="t-n">62</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-k">true</span>, <span class="t-k">false</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_TRUE_WHITE, <span class="t-n">1.0</span>)
+  <span class="t-e">gfx</span>.sspr_ex(<span class="t-n">0</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">240</span>, <span class="t-n">62</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-k">true</span>, <span class="t-k">true</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_TRUE_WHITE, <span class="t-n">1.0</span>)
+  <span class="t-c">-- A rotating + tinted variant to show both at once.</span>
+  <span class="t-e">gfx</span>.sspr_ex(<span class="t-n">0</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">240</span>, <span class="t-n">20</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-k">false</span>, <span class="t-k">false</span>,
+              <span class="t-e">neko</span>.elapsed, <span class="t-e">gfx</span>.COLOR_PINK, <span class="t-n">1.0</span>)
+
+  <span class="t-c">-- gfx.sspr is the simple 1:1 form for repeated tile draws.</span>
+  <span class="t-e">gfx</span>.sspr(<span class="t-n">0</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">200</span>, <span class="t-n">100</span>)
+  <span class="t-e">gfx</span>.sspr(<span class="t-n">0</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">240</span>, <span class="t-n">100</span>)
+  <span class="t-e">gfx</span>.sspr(<span class="t-n">0</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">32</span>, <span class="t-n">280</span>, <span class="t-n">100</span>, <span class="t-n">0.5</span>)
+
+  <span class="t-c">-- Ship exhaust particle emitter: each spark is one pixel via</span>
+  <span class="t-c">-- gfx.px, the engine's single-pixel draw.</span>
+  <span class="t-k">for</span> _, s <span class="t-k">in</span> ipairs(State.sparks) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.px(s.x, s.y, s.color)
+  <span class="t-k">end</span>
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"LEFT/RIGHT to flip ship   BTN1 to flash tint"</span>, <span class="t-n">4</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

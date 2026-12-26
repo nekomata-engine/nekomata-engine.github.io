@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Demoscene · Nekomata</title>
+<meta name="description" content="A wireframe cube with a starfield.">
+<meta property="og:title" content="Demoscene · Nekomata">
+<meta property="og:description" content="A wireframe cube with a starfield.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Demoscene</h1>
+  <p class="lead">A wireframe cube with a starfield. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/demoscene.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/demoscene.neko" data-player="../engine/player.html" data-title="Demoscene">
+    <img src="../shots/demoscene.png" alt="Demoscene, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- NEKOMATA demoscene demo: a spinning 3D wireframe cube,</span>
+<span class="t-c">-- a 3D starfield streaming past the camera, a color-cycling</span>
+<span class="t-c">-- sine-wave title, and a classic rasterbar at the bottom.</span>
+
+<span class="t-k">local</span> W, H = <span class="t-e">neko</span>.GAME_W, <span class="t-e">neko</span>.GAME_H
+<span class="t-k">local</span> CX, CY = W / <span class="t-n">2</span>, H / <span class="t-n">2</span>
+
+<span class="t-k">local</span> FOV = <span class="t-n">150</span>
+<span class="t-k">local</span> CUBE_SCALE = <span class="t-n">0.95</span>
+
+<span class="t-k">local</span> CUBE_V = {
+  { -<span class="t-n">1</span>, -<span class="t-n">1</span>, -<span class="t-n">1</span> },
+  { <span class="t-n">1</span>,  -<span class="t-n">1</span>, -<span class="t-n">1</span> },
+  { <span class="t-n">1</span>,  <span class="t-n">1</span>,  -<span class="t-n">1</span> },
+  { -<span class="t-n">1</span>, <span class="t-n">1</span>,  -<span class="t-n">1</span> },
+  { -<span class="t-n">1</span>, -<span class="t-n">1</span>, <span class="t-n">1</span> },
+  { <span class="t-n">1</span>,  -<span class="t-n">1</span>, <span class="t-n">1</span> },
+  { <span class="t-n">1</span>,  <span class="t-n">1</span>,  <span class="t-n">1</span> },
+  { -<span class="t-n">1</span>, <span class="t-n">1</span>,  <span class="t-n">1</span> },
+}
+<span class="t-k">local</span> CUBE_E = {
+  { <span class="t-n">1</span>, <span class="t-n">2</span> },
+  { <span class="t-n">2</span>, <span class="t-n">3</span> },
+  { <span class="t-n">3</span>, <span class="t-n">4</span> },
+  { <span class="t-n">4</span>, <span class="t-n">1</span> },
+  { <span class="t-n">5</span>, <span class="t-n">6</span> },
+  { <span class="t-n">6</span>, <span class="t-n">7</span> },
+  { <span class="t-n">7</span>, <span class="t-n">8</span> },
+  { <span class="t-n">8</span>, <span class="t-n">5</span> },
+  { <span class="t-n">1</span>, <span class="t-n">5</span> },
+  { <span class="t-n">2</span>, <span class="t-n">6</span> },
+  { <span class="t-n">3</span>, <span class="t-n">7</span> },
+  { <span class="t-n">4</span>, <span class="t-n">8</span> },
+}
+
+<span class="t-k">local</span> PALETTE_CYCLE = {
+  <span class="t-e">gfx</span>.COLOR_RED,
+  <span class="t-e">gfx</span>.COLOR_ORANGE,
+  <span class="t-e">gfx</span>.COLOR_YELLOW,
+  <span class="t-e">gfx</span>.COLOR_GREEN,
+  <span class="t-e">gfx</span>.COLOR_BLUE,
+  <span class="t-e">gfx</span>.COLOR_INDIGO,
+  <span class="t-e">gfx</span>.COLOR_PINK,
+  <span class="t-e">gfx</span>.COLOR_PEACH,
+}
+
+<span class="t-k">local</span> TITLE = <span class="t-s">"NEKOMATA"</span>
+<span class="t-k">local</span> CHAR_W = <span class="t-n">4</span>
+
+<span class="t-k">local</span> NUM_STARS = <span class="t-n">90</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Nekomata Demo"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> spawn_star(z)
+  <span class="t-k">return</span> {
+    x = (math.random() - <span class="t-n">0.5</span>) * <span class="t-n">5</span>,
+    y = (math.random() - <span class="t-n">0.5</span>) * <span class="t-n">3</span>,
+    z = z <span class="t-k">or</span> (<span class="t-n">0.4</span> + math.random() * <span class="t-n">4.6</span>),
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { t = <span class="t-n">0</span>, stars = {} }
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, NUM_STARS <span class="t-k">do</span>
+    State.stars[i] = spawn_star()
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> rot_x(p, a)
+  <span class="t-k">local</span> s, c = math.sin(a), math.cos(a)
+  <span class="t-k">return</span> { p[<span class="t-n">1</span>], c * p[<span class="t-n">2</span>] - s * p[<span class="t-n">3</span>], s * p[<span class="t-n">2</span>] + c * p[<span class="t-n">3</span>] }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> rot_y(p, a)
+  <span class="t-k">local</span> s, c = math.sin(a), math.cos(a)
+  <span class="t-k">return</span> { c * p[<span class="t-n">1</span>] + s * p[<span class="t-n">3</span>], p[<span class="t-n">2</span>], -s * p[<span class="t-n">1</span>] + c * p[<span class="t-n">3</span>] }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> rot_z(p, a)
+  <span class="t-k">local</span> s, c = math.sin(a), math.cos(a)
+  <span class="t-k">return</span> { c * p[<span class="t-n">1</span>] - s * p[<span class="t-n">2</span>], s * p[<span class="t-n">1</span>] + c * p[<span class="t-n">2</span>], p[<span class="t-n">3</span>] }
+<span class="t-k">end</span>
+
+<span class="t-c">-- Camera sits at z = -3.5 looking down +z; smaller z = closer to viewer.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> project(x, y, z)
+  <span class="t-k">local</span> zc = z + <span class="t-n">3.5</span>
+  <span class="t-k">if</span> zc &lt; <span class="t-n">0.2</span> <span class="t-k">then</span>
+    zc = <span class="t-n">0.2</span>
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> f = FOV / zc
+  <span class="t-k">return</span> CX + x * f, CY + y * f, zc
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> star_color(z)
+  <span class="t-k">if</span> z &lt; <span class="t-n">1.2</span> <span class="t-k">then</span>
+    <span class="t-k">return</span> <span class="t-e">gfx</span>.COLOR_WHITE
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> z &lt; <span class="t-n">2.2</span> <span class="t-k">then</span>
+    <span class="t-k">return</span> <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> z &lt; <span class="t-n">3.2</span> <span class="t-k">then</span>
+    <span class="t-k">return</span> <span class="t-e">gfx</span>.COLOR_INDIGO
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> <span class="t-e">gfx</span>.COLOR_DARK_BLUE
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.t = State.t + dt
+  <span class="t-k">for</span> i, s <span class="t-k">in</span> ipairs(State.stars) <span class="t-k">do</span>
+    s.z = s.z - dt * <span class="t-n">1.8</span>
+    <span class="t-k">if</span> s.z &lt; <span class="t-n">0.1</span> <span class="t-k">then</span>
+      State.stars[i] = spawn_star(<span class="t-n">5.0</span>)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+
+  <span class="t-c">-- Starfield: closer State.stars are brighter and fatter. Distant State.stars get</span>
+  <span class="t-c">-- a single-pixel `gfx.px`; near State.stars upgrade to a 2x2 rect_fill.</span>
+  <span class="t-k">for</span> _, s <span class="t-k">in</span> ipairs(State.stars) <span class="t-k">do</span>
+    <span class="t-k">local</span> sx, sy, sz = project(s.x, s.y, s.z)
+    <span class="t-k">if</span> sx &gt;= -<span class="t-n">2</span> <span class="t-k">and</span> sx &lt; W + <span class="t-n">2</span> <span class="t-k">and</span> sy &gt;= -<span class="t-n">2</span> <span class="t-k">and</span> sy &lt; H + <span class="t-n">2</span> <span class="t-k">then</span>
+      <span class="t-k">if</span> sz &lt; <span class="t-n">1.4</span> <span class="t-k">then</span>
+        <span class="t-e">gfx</span>.rect_fill(sx, sy, <span class="t-n">2</span>, <span class="t-n">2</span>, star_color(sz))
+      <span class="t-k">else</span>
+        <span class="t-e">gfx</span>.px(sx, sy, star_color(sz))
+      <span class="t-k">end</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Tumbling wireframe cube with rainbow edges.</span>
+  <span class="t-k">local</span> rotated = {}
+  <span class="t-k">for</span> i, v <span class="t-k">in</span> ipairs(CUBE_V) <span class="t-k">do</span>
+    <span class="t-k">local</span> p = { v[<span class="t-n">1</span>] * CUBE_SCALE, v[<span class="t-n">2</span>] * CUBE_SCALE, v[<span class="t-n">3</span>] * CUBE_SCALE }
+    p = rot_x(p, State.t * <span class="t-n">0.7</span>)
+    p = rot_y(p, State.t * <span class="t-n">0.95</span>)
+    p = rot_z(p, State.t * <span class="t-n">0.4</span>)
+    rotated[i] = p
+  <span class="t-k">end</span>
+
+  <span class="t-k">for</span> i, e <span class="t-k">in</span> ipairs(CUBE_E) <span class="t-k">do</span>
+    <span class="t-k">local</span> a, b = rotated[e[<span class="t-n">1</span>]], rotated[e[<span class="t-n">2</span>]]
+    <span class="t-k">local</span> x1, y1 = project(a[<span class="t-n">1</span>], a[<span class="t-n">2</span>], a[<span class="t-n">3</span>])
+    <span class="t-k">local</span> x2, y2 = project(b[<span class="t-n">1</span>], b[<span class="t-n">2</span>], b[<span class="t-n">3</span>])
+    <span class="t-k">local</span> idx = (math.floor(State.t * <span class="t-n">4</span>) + i - <span class="t-n">1</span>) % #PALETTE_CYCLE + <span class="t-n">1</span>
+    <span class="t-e">gfx</span>.line(x1, y1, x2, y2, PALETTE_CYCLE[idx])
+  <span class="t-k">end</span>
+
+  <span class="t-k">for</span> _, p <span class="t-k">in</span> ipairs(rotated) <span class="t-k">do</span>
+    <span class="t-k">local</span> x, y = project(p[<span class="t-n">1</span>], p[<span class="t-n">2</span>], p[<span class="t-n">3</span>])
+    <span class="t-e">gfx</span>.circ_fill(x, y, <span class="t-n">1</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Orbiting bubbles, four phases offset around the cube.</span>
+  <span class="t-k">for</span> i = <span class="t-n">0</span>, <span class="t-n">3</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> angle = State.t * <span class="t-n">1.5</span> + i * math.pi / <span class="t-n">2</span>
+    <span class="t-k">local</span> ox = math.cos(angle) * <span class="t-n">1.7</span>
+    <span class="t-k">local</span> oz = math.sin(angle) * <span class="t-n">1.7</span>
+    <span class="t-k">local</span> oy = math.sin(angle * <span class="t-n">0.5</span> + i) * <span class="t-n">0.7</span>
+    <span class="t-k">local</span> sx, sy, sz = project(ox, oy, oz)
+    <span class="t-k">local</span> r = math.max(<span class="t-n">1</span>, math.floor(<span class="t-n">5</span> - sz))
+    <span class="t-k">local</span> idx = (i + math.floor(State.t * <span class="t-n">3</span>)) % #PALETTE_CYCLE + <span class="t-n">1</span>
+    <span class="t-e">gfx</span>.circ_fill(sx, sy, r, PALETTE_CYCLE[idx])
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Sine-wave, color-cycling title.</span>
+  <span class="t-k">local</span> base_x = CX - (#TITLE * CHAR_W) / <span class="t-n">2</span>
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, #TITLE <span class="t-k">do</span>
+    <span class="t-k">local</span> ch = string.sub(TITLE, i, i)
+    <span class="t-k">local</span> x = base_x + (i - <span class="t-n">1</span>) * CHAR_W
+    <span class="t-k">local</span> y = <span class="t-n">12</span> + math.sin(State.t * <span class="t-n">3</span> + i * <span class="t-n">0.7</span>) * <span class="t-n">4</span>
+    <span class="t-k">local</span> idx = (math.floor(State.t * <span class="t-n">8</span>) + i - <span class="t-n">1</span>) % #PALETTE_CYCLE + <span class="t-n">1</span>
+    <span class="t-e">gfx</span>.text(ch, x, y, PALETTE_CYCLE[idx])
+  <span class="t-k">end</span>
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"demo"</span>, CX - <span class="t-n">8</span>, <span class="t-n">28</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+
+  <span class="t-c">-- Bottom rasterbar for that demoscene flavor.</span>
+  <span class="t-k">for</span> y = <span class="t-n">0</span>, <span class="t-n">5</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> idx = (math.floor(State.t * <span class="t-n">12</span>) + y) % #PALETTE_CYCLE + <span class="t-n">1</span>
+    <span class="t-e">gfx</span>.rect_fill(<span class="t-n">0</span>, H - <span class="t-n">6</span> + y, W, <span class="t-n">1</span>, PALETTE_CYCLE[idx])
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

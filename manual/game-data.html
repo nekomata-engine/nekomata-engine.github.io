@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Game data · Nekomata</title>
+<meta name="description" content="Loading levels and dialogs from JSON and text files.">
+<meta property="og:title" content="Game data · Nekomata">
+<meta property="og:description" content="Loading levels and dialogs from JSON and text files.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html" aria-current="page">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="loading-game-data-json-and-text">Game data</h1>
+    <p class="lead">Loading levels and dialogs from JSON and text files.</p>
+    
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/level_from_json.html">
+  <img src="../shots/level_from_json.png" alt="" loading="lazy" width="320" height="180"><b>Level from JSON</b><span>Loading tile maps from JSON files.</span></a></li><li><a class="card" href="../play/level_from_csv.html">
+  <img src="../shots/level_from_csv.png" alt="" loading="lazy" width="320" height="180"><b>Level from CSV</b><span>Loading a simple level from a CSV file.</span></a></li><li><a class="card" href="../play/localization.html">
+  <img src="../shots/localization.png" alt="" loading="lazy" width="320" height="180"><b>Localization</b><span>Changing the language while the game runs.</span></a></li></ul></aside>
+    <div class="prose"><p>Drop arbitrary game data (levels, dialog, tunable configs) under a <code>data/</code>
+directory at your project root. <code>nekomata export</code> bundles the whole tree, so the
+same paths resolve identically in dev and in exported builds.</p>
+<ul>
+<li><code>neko.read_json(path)</code> — reads <code>data/&lt;path&gt;</code> as JSON and returns a Lua table.
+JSON arrays come back as 1-indexed Lua arrays; JSON objects come back as
+tables with string keys. Errors loudly on malformed JSON, missing file, or
+non-UTF-8 bytes.</li>
+<li><code>neko.read_text(path)</code> — reads <code>data/&lt;path&gt;</code> as a UTF-8 string. Use for
+hand-rolled formats: CSV grids, dialog scripts, anything you want to parse
+yourself in Lua.</li>
+</ul>
+<p>Paths are forward-slash relative to <code>data/</code>. Nested subdirs are fine
+(<code>data/levels/01.json</code> → <code>neko.read_json(&quot;levels/01.json&quot;)</code>). Backslashes,
+absolute paths, and <code>..</code> segments are rejected at the vfs boundary so a
+malicious or buggy path can&#39;t escape <code>data/</code>.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Tile Demo"</span> }
+<span class="t-k">end</span>
+
+<span class="t-c">-- Read at the top of the chunk so live reload picks up edits to the JSON</span>
+<span class="t-c">-- without needing F5.</span>
+<span class="t-k">local</span> levels = <span class="t-e">neko</span>.read_json(<span class="t-s">"levels.json"</span>)
+<span class="t-k">local</span> intro  = <span class="t-e">neko</span>.read_text(<span class="t-s">"dialog/intro.txt"</span>)
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.text(intro, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-c">-- ... iterate `levels` ...</span>
+<span class="t-k">end</span></code></pre></div><p>A save to a file under <code>data/</code> triggers the same
+<a href="live-reload.html#writing-reload-friendly-scripts">live reload</a> a <code>.lua</code> save does. Exported
+games have no live reload and read each file once from the bundle.</p>
+<p>For CSV, use <code>read_text</code> + Lua splitting. A 3-line <code>string.gmatch</code> covers the
+simple-grid case (see <code>examples/level_from_csv/</code>).</p>
+
+<h2 id="encoding-a-lua-table-as-json"><a href="#encoding-a-lua-table-as-json">Encoding a Lua table as JSON</a></h2><p><code>neko.to_json(t)</code> returns a pretty-printed JSON string for any Lua table. It
+shares the validator with <code>neko.save</code>, so the same shape rules apply: keys are
+all strings or a dense <code>1..n</code> integer array; functions, userdata, NaN, and
+cycles raise an error with a clear message.</p>
+<p>Useful when you want JSON without going through the save file: in-game devtools
+overlays, structured stdout logs, ad-hoc state inspection, or feeding data into
+another tool. Pair with <code>neko.read_json</code> if you ever want to round-trip; reach
+for <code>neko.dump</code> instead when you want a Lua table you could <code>require</code> or
+forgiving pretty-print that tolerates cycles and mixed-key tables.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> payload = { score = <span class="t-n">200</span>, run = { seed = <span class="t-n">42</span>, deaths = <span class="t-n">1</span> } }
+print(<span class="t-e">neko</span>.to_json(payload))
+<span class="t-c">-- {</span>
+<span class="t-c">--   "score": 200,</span>
+<span class="t-c">--   "run": { "seed": 42, "deaths": 1 }</span>
+<span class="t-c">-- }</span></code></pre></div><p>See <code>examples/to_json.lua</code> for a runnable demo.</p>
+</div>
+    <p class="next"><a class="button" href="synth.html">Next: Synth</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

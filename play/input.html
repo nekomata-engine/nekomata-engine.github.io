@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Actions · Nekomata</title>
+<meta name="description" content="Moving with the keyboard or a gamepad.">
+<meta property="og:title" content="Actions · Nekomata">
+<meta property="og:description" content="Moving with the keyboard or a gamepad.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Actions</h1>
+  <p class="lead">Moving with the keyboard or a gamepad. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/input.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/input.neko" data-player="../engine/player.html" data-title="Actions">
+    <img src="../shots/input.png" alt="Actions, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"><button type="button" tabindex="-1" class="key-left" data-key="65">◀</button><button type="button" tabindex="-1" class="key-up" data-key="87">▲</button><button type="button" tabindex="-1" class="key-down" data-key="83">▼</button><button type="button" tabindex="-1" class="key-right" data-key="68">▶</button></div>
+    <div class="letters"></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Live reload preserves globals but re-runs the chunk, so locals get</span>
+<span class="t-c">-- fresh nil bindings each save. Keep mutable game state in a</span>
+<span class="t-c">-- capitalized global (assigned only in _init); keep constants local.</span>
+<span class="t-c">-- F5 calls _init to reset.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Input"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    x = <span class="t-n">32</span>,
+    y = <span class="t-n">32</span>,
+    spd = <span class="t-n">200</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span>
+    State.x = State.x - State.spd * dt
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span>
+    State.x = State.x + State.spd * dt
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.DOWN) <span class="t-k">then</span>
+    State.y = State.y + State.spd * dt
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.UP) <span class="t-k">then</span>
+    State.y = State.y - State.spd * dt
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Move the square around"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+  <span class="t-e">gfx</span>.rect_fill(State.x, State.y, <span class="t-n">16</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

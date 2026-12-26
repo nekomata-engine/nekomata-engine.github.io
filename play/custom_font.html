@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Custom font · Nekomata</title>
+<meta name="description" content="Using your own font, with different scripts.">
+<meta property="og:title" content="Custom font · Nekomata">
+<meta property="og:description" content="Using your own font, with different scripts.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Custom font</h1>
+  <p class="lead">Using your own font, with different scripts. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/custom_font">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/custom_font.neko" data-player="../engine/player.html" data-title="Custom font">
+    <img src="../shots/custom_font.png" alt="Custom font, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Custom font demo. Drops `font.png` (baked from Silver.ttf via</span>
+<span class="t-c">-- `nekomata font bake`) next to main.lua; the engine loads it</span>
+<span class="t-c">-- automatically and uses it for gfx.text / gfx.text_ex. The pause</span>
+<span class="t-c">-- menu, FPS overlay, and error text keep the bundled monogram so</span>
+<span class="t-c">-- engine UI doesn't depend on the user font.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Silver is a 5x9-ish pixel font with broad European + partial CJK</span>
+<span class="t-c">-- coverage, by Poppy Works, licensed CC-BY-4.0:</span>
+<span class="t-c">-- https://poppyworks.itch.io/silver</span>
+<span class="t-c">--</span>
+<span class="t-c">-- To bake a font:</span>
+<span class="t-c">--   nekomata font bake Silver.ttf 18</span>
+<span class="t-c">--</span>
+<span class="t-c">-- The `nekomata export` bundler skips .ttf files, so shipping the source TTF here</span>
+<span class="t-c">-- doesn't bloat exported games.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Custom Font (Silver)"</span>, game_height = <span class="t-n">256</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Custom Font Demo"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Silver by Poppy Works (CC-BY-4.0)"</span>, <span class="t-n">4</span>, <span class="t-n">26</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+
+  <span class="t-c">-- Multi-script lines.</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Hello, world!"</span>, <span class="t-n">4</span>, <span class="t-n">56</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Здравствуй, мир!"</span>, <span class="t-n">4</span>, <span class="t-n">78</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Καλημέρα κόσμε"</span>, <span class="t-n">4</span>, <span class="t-n">100</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"こんにちは、世界！"</span>, <span class="t-n">4</span>, <span class="t-n">122</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"안녕하세요, 세계!"</span>, <span class="t-n">4</span>, <span class="t-n">144</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+  <span class="t-c">-- Symbol blocks: box drawing, arrows, geometric shapes, card suits,</span>
+  <span class="t-c">-- and math operators. Silver lacks the double-line box pieces (╔═╗).</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"┌──┬──┐ ├──┼──┤ └──┴──┘"</span>, <span class="t-n">4</span>, <span class="t-n">174</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"← ↑ → ↓  ● ○ ■ □ ▲ ▶ ▼ ◀ ◆ ★"</span>, <span class="t-n">4</span>, <span class="t-n">196</span>, <span class="t-e">gfx</span>.COLOR_ORANGE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"♥ ♦ ♣ ♠  × ÷ ≤ ≥ ≠ ± √ ∞"</span>, <span class="t-n">4</span>, <span class="t-n">218</span>, <span class="t-e">gfx</span>.COLOR_PINK)
+
+  <span class="t-c">-- Footer hint (rendered in Silver too, since gfx.text uses the user font).</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"press esc to pause"</span>, <span class="t-n">4</span>, <span class="t-n">240</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

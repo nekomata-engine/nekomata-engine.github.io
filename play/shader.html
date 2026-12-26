@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Shader · Nekomata</title>
+<meta name="description" content="Post-processing shaders.">
+<meta property="og:title" content="Shader · Nekomata">
+<meta property="og:description" content="Post-processing shaders.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Shader</h1>
+  <p class="lead">Post-processing shaders. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/shader">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/shader.neko" data-player="../engine/player.html" data-title="Shader">
+    <img src="../shots/shader.png" alt="Shader, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button><button type="button" tabindex="-1" class="key-btn2" data-key="75">K</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Demonstrates `gfx.shader_set` + `gfx.shader_uniform` for full-screen</span>
+<span class="t-c">-- post-processing.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- - BTN1: cycle to the next shader (off, CRT, gameboy)</span>
+<span class="t-c">-- - BTN2: cycle CRT scanline intensity (only matters for CRT)</span>
+
+<span class="t-k">local</span> SHADERS = { <span class="t-k">nil</span>, <span class="t-s">"crt"</span>, <span class="t-s">"gameboy"</span> }
+<span class="t-k">local</span> SHADER_COUNT = <span class="t-n">3</span>
+<span class="t-k">local</span> LABELS = { <span class="t-s">"off"</span>, <span class="t-s">"crt"</span>, <span class="t-s">"gameboy"</span> }
+<span class="t-k">local</span> SCANLINE_LEVELS = { <span class="t-n">0.0</span>, <span class="t-n">0.25</span>, <span class="t-n">0.5</span>, <span class="t-n">0.75</span> }
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Shader demo"</span>, pixel_perfect = <span class="t-k">false</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    shader_idx = <span class="t-n">2</span>,
+    scan_idx = <span class="t-n">3</span>,
+    t = <span class="t-n">0</span>,
+    cat_x = <span class="t-n">40</span>,
+    cat_dir = <span class="t-n">1</span>,
+  }
+  <span class="t-e">gfx</span>.shader_set(SHADERS[State.shader_idx])
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.t = State.t + dt
+
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    State.shader_idx = (State.shader_idx % SHADER_COUNT) + <span class="t-n">1</span>
+    <span class="t-e">gfx</span>.shader_set(SHADERS[State.shader_idx])
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN2) <span class="t-k">then</span>
+    State.scan_idx = (State.scan_idx % #SCANLINE_LEVELS) + <span class="t-n">1</span>
+  <span class="t-k">end</span>
+
+  State.cat_x = State.cat_x + State.cat_dir * <span class="t-n">40</span> * dt
+  <span class="t-k">if</span> State.cat_x &gt; <span class="t-e">neko</span>.GAME_W - <span class="t-n">30</span> <span class="t-k">then</span>
+    State.cat_dir = -<span class="t-n">1</span>
+  <span class="t-k">elseif</span> State.cat_x &lt; <span class="t-n">10</span> <span class="t-k">then</span>
+    State.cat_dir = <span class="t-n">1</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  <span class="t-c">-- Uniforms only matter for the CRT shader; gameboy ignores them.</span>
+  <span class="t-c">-- Setting them every frame is fine: shader_uniform on a uniform the</span>
+  <span class="t-c">-- active shader doesn't declare is a silent no-op.</span>
+  <span class="t-e">gfx</span>.shader_uniform(<span class="t-s">"u_time"</span>, State.t)
+  <span class="t-e">gfx</span>.shader_uniform(<span class="t-s">"u_scanline"</span>, SCANLINE_LEVELS[State.scan_idx])
+  <span class="t-e">gfx</span>.shader_uniform(<span class="t-s">"u_resolution"</span>, { <span class="t-e">neko</span>.GAME_W, <span class="t-e">neko</span>.GAME_H })
+
+  <span class="t-k">for</span> y = <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_H, <span class="t-n">20</span> <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.line(<span class="t-n">0</span>, y, <span class="t-e">neko</span>.GAME_W, y, <span class="t-e">gfx</span>.COLOR_DARK_PURPLE)
+  <span class="t-k">end</span>
+  <span class="t-k">for</span> x = <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_W, <span class="t-n">20</span> <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.line(x, <span class="t-n">0</span>, x, <span class="t-e">neko</span>.GAME_H, <span class="t-e">gfx</span>.COLOR_DARK_PURPLE)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Color swatches so palette-style shaders have something to chew on.</span>
+  <span class="t-k">local</span> sw_y = <span class="t-n">40</span>
+  <span class="t-k">local</span> colors = {
+    <span class="t-e">gfx</span>.COLOR_RED, <span class="t-e">gfx</span>.COLOR_ORANGE, <span class="t-e">gfx</span>.COLOR_YELLOW, <span class="t-e">gfx</span>.COLOR_GREEN,
+    <span class="t-e">gfx</span>.COLOR_BLUE, <span class="t-e">gfx</span>.COLOR_INDIGO, <span class="t-e">gfx</span>.COLOR_PINK, <span class="t-e">gfx</span>.COLOR_PEACH,
+  }
+  <span class="t-k">for</span> i, c <span class="t-k">in</span> ipairs(colors) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.rect_fill(<span class="t-n">40</span> + (i - <span class="t-n">1</span>) * <span class="t-n">30</span>, sw_y, <span class="t-n">24</span>, <span class="t-n">16</span>, c)
+  <span class="t-k">end</span>
+
+  <span class="t-e">gfx</span>.rect_fill(State.cat_x, <span class="t-n">100</span>, <span class="t-n">20</span>, <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.rect_fill(State.cat_x + <span class="t-n">4</span>, <span class="t-n">96</span>, <span class="t-n">4</span>, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.rect_fill(State.cat_x + <span class="t-n">12</span>, <span class="t-n">96</span>, <span class="t-n">4</span>, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.circ_fill(State.cat_x + <span class="t-n">7</span>, <span class="t-n">106</span>, <span class="t-n">1</span>, <span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.circ_fill(State.cat_x + <span class="t-n">13</span>, <span class="t-n">106</span>, <span class="t-n">1</span>, <span class="t-e">gfx</span>.COLOR_BLACK)
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"SHADER DEMO"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-k">local</span> b1 = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN1) <span class="t-k">or</span> <span class="t-s">"BTN1"</span>
+  <span class="t-k">local</span> b2 = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN2) <span class="t-k">or</span> <span class="t-s">"BTN2"</span>
+  <span class="t-e">gfx</span>.text(b1 .. <span class="t-s">": cycle  "</span> .. b2 .. <span class="t-s">": scanline"</span>, <span class="t-n">4</span>, <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"shader: "</span> .. LABELS[State.shader_idx], <span class="t-n">4</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">20</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"scanline: "</span> .. SCANLINE_LEVELS[State.scan_idx], <span class="t-n">4</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

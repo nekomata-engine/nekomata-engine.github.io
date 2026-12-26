@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Jumper · Nekomata</title>
+<meta name="description" content="A small platformer. All the sounds use the synth.">
+<meta property="og:title" content="Jumper · Nekomata">
+<meta property="og:description" content="A small platformer. All the sounds use the synth.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Jumper</h1>
+  <p class="lead">A small platformer. All the sounds use the synth. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/jumper.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/jumper.neko" data-player="../engine/player.html" data-title="Jumper">
+    <img src="../shots/jumper.png" alt="Jumper, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- A tiny platformer that shows the synth engine in actual gameplay: every</span>
+<span class="t-c">-- sound is generated on the audio thread (no .wav files), and the arcade</span>
+<span class="t-c">-- "blip" character comes from `slide` -- a per-sample pitch bend in</span>
+<span class="t-c">-- semitones (see synth.sfx in meta/nekomata.lua).</span>
+<span class="t-c">--</span>
+<span class="t-c">--   LEFT / RIGHT : walk</span>
+<span class="t-c">--   BTN1 (J / A) : jump</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Land on platforms, grab the coins. Every sound is synthesized live, each</span>
+<span class="t-c">-- an instrument: one or two parts, each playing a model (synth.VA set to a</span>
+<span class="t-c">-- square or a saw, synth.PARTICLE pinned high for noise):</span>
+<span class="t-c">--   jump  : a square that slides UP   -&gt; classic "boing"</span>
+<span class="t-c">--   land  : a square sliding DOWN with a noise burst -&gt; a short thud</span>
+<span class="t-c">--   coin  : two quick blips a fifth apart -&gt; pickup jingle</span>
+<span class="t-c">--   bass  : a step-sequenced square riff</span>
+<span class="t-c">--   pad   : a sustained saw chord progression (Am -&gt; Em)</span>
+
+<span class="t-k">local</span> GRAVITY = <span class="t-n">520</span>   <span class="t-c">-- px/s^2</span>
+<span class="t-k">local</span> MOVE_SPEED = <span class="t-n">90</span> <span class="t-c">-- px/s</span>
+<span class="t-k">local</span> JUMP_VEL = -<span class="t-n">250</span> <span class="t-c">-- px/s (negative = up)</span>
+
+<span class="t-c">-- Local string helpers: split a delimited string into trimmed tokens, join back.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> split(s, sep)
+  <span class="t-k">local</span> out = {}
+  <span class="t-k">for</span> tok <span class="t-k">in</span> s:gmatch(<span class="t-s">"[^"</span> .. sep .. <span class="t-s">"]+"</span>) <span class="t-k">do</span>
+    out[#out + <span class="t-n">1</span>] = tok:match(<span class="t-s">"^%s*(.-)%s*$"</span>) <span class="t-c">-- trim</span>
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> out
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> join(t, sep)
+  <span class="t-k">return</span> table.concat(t, sep)
+<span class="t-k">end</span>
+
+<span class="t-c">-- One-shot synth sfx, one instrument each; `slide` is what gives them their</span>
+<span class="t-c">-- arcade shape. synth.VA at `morph = 1` (and `harmonics` and `timbre` at</span>
+<span class="t-c">-- their 0.5 default) is a plain square.</span>
+<span class="t-k">local</span> JUMP = { model = <span class="t-e">synth</span>.VA, morph = <span class="t-n">1</span>, freq = <span class="t-n">220</span>, slide = <span class="t-n">18</span>, slide_ms = <span class="t-n">90</span>, decay = <span class="t-n">110</span> }
+
+<span class="t-c">-- Two parts sounding as one voice: the square's thud, and a burst of</span>
+<span class="t-c">-- noise pinned at 8.7 kHz whatever the note.</span>
+<span class="t-k">local</span> LAND = {
+  freq = <span class="t-n">100</span>,
+  parts = {
+    { model = <span class="t-e">synth</span>.VA, morph = <span class="t-n">1</span>, amp = <span class="t-n">0.8</span>, slide = -<span class="t-n">12</span>, slide_ms = <span class="t-n">70</span>, decay = <span class="t-n">80</span> },
+    { model = <span class="t-e">synth</span>.PARTICLE, harmonics = <span class="t-n">0</span>, timbre = <span class="t-n">1</span>, pin = <span class="t-n">8706</span>, amp = <span class="t-n">0.42</span> },
+  },
+}
+
+<span class="t-c">-- Two blips: the root, then a fifth up (7.02 semitones) starting 60 ms</span>
+<span class="t-c">-- later -&gt; a little jingle.</span>
+<span class="t-k">local</span> COIN = {
+  freq = <span class="t-n">880</span>,
+  parts = {
+    { model = <span class="t-e">synth</span>.VA, morph = <span class="t-n">1</span>, decay = <span class="t-n">70</span> },
+    { model = <span class="t-e">synth</span>.VA, morph = <span class="t-n">1</span>, transpose = <span class="t-n">7.02</span>, delay = <span class="t-n">60</span>, slide = <span class="t-n">7</span>, slide_ms = <span class="t-n">60</span>, decay = <span class="t-n">90</span> },
+  },
+}
+
+<span class="t-k">local</span> <span class="t-k">function</span> sfx_jump()
+  <span class="t-e">synth</span>.sfx(JUMP)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> sfx_land()
+  <span class="t-e">synth</span>.sfx(LAND)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> sfx_coin()
+  <span class="t-e">synth</span>.sfx(COIN)
+<span class="t-k">end</span>
+
+<span class="t-c">-- Per-instrument activity meters. Each one spikes to 1 when its instrument</span>
+<span class="t-c">-- sounds and decays back to 0, drawn as a pulsing bar (see draw_meters). The</span>
+<span class="t-c">-- order here is the draw order, top to bottom.</span>
+<span class="t-k">local</span> METERS = {
+  { key = <span class="t-s">"pad"</span>,  label = <span class="t-s">"PAD"</span>,  color = <span class="t-e">gfx</span>.COLOR_INDIGO },
+  { key = <span class="t-s">"bass"</span>, label = <span class="t-s">"BASS"</span>, color = <span class="t-e">gfx</span>.COLOR_ORANGE },
+  { key = <span class="t-s">"jump"</span>, label = <span class="t-s">"JUMP"</span>, color = <span class="t-e">gfx</span>.COLOR_GREEN },
+  { key = <span class="t-s">"land"</span>, label = <span class="t-s">"LAND"</span>, color = <span class="t-e">gfx</span>.COLOR_PEACH },
+  { key = <span class="t-s">"coin"</span>, label = <span class="t-s">"COIN"</span>, color = <span class="t-e">gfx</span>.COLOR_YELLOW },
+}
+<span class="t-k">local</span> METER_DECAY = <span class="t-n">3.5</span>       <span class="t-c">-- units/sec; how fast a meter falls back to 0</span>
+<span class="t-k">local</span> PAD_SUSTAIN_LEVEL = <span class="t-n">0.5</span> <span class="t-c">-- the pad is sustained, so its meter rests here</span>
+
+<span class="t-k">local</span> BASS_SEQ = <span class="t-s">"\
+  A2, -, A2, -, A2, C3, D3, -, \
+  A2, -, A2, -, C3, D3, E3, -, \
+  E2, -, E2, -, E3, D3, C3, -, \
+  E2, -, E2, -, D3, C3, B2, - \
+"</span>
+
+<span class="t-c">-- Indexable note array for the meter, derived from BASS_SEQ (one source).</span>
+<span class="t-k">local</span> BASS_NOTE_NAMES = split(BASS_SEQ, <span class="t-s">","</span>)
+
+<span class="t-k">local</span> PAD_CHORDS = { { <span class="t-s">"A3"</span>, <span class="t-s">"C4"</span>, <span class="t-s">"E4"</span> }, { <span class="t-s">"E3"</span>, <span class="t-s">"G3"</span>, <span class="t-s">"D4"</span> } }
+<span class="t-k">local</span> PAD_CHORD_STEPS = <span class="t-n">16</span> <span class="t-c">-- steps each chord is held</span>
+
+<span class="t-c">-- One pad voice: the v-th note of each chord, struck then held with ties.</span>
+<span class="t-c">-- Three voices (one per chord tone) make the pad polyphonic.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> pad_part(v)
+  <span class="t-k">local</span> steps = {}
+  <span class="t-k">for</span> _, chord <span class="t-k">in</span> ipairs(PAD_CHORDS) <span class="t-k">do</span>
+    steps[#steps + <span class="t-n">1</span>] = chord[v]
+    <span class="t-k">for</span> _ = <span class="t-n">2</span>, PAD_CHORD_STEPS <span class="t-k">do</span>
+      steps[#steps + <span class="t-n">1</span>] = <span class="t-s">"&amp;"</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> join(steps, <span class="t-s">", "</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> PAD_PARTS = { pad_part(<span class="t-n">1</span>), pad_part(<span class="t-n">2</span>), pad_part(<span class="t-n">3</span>) }
+
+<span class="t-c">-- Shared instrument for all three pad voices: synth.VA as a saw.</span>
+<span class="t-k">local</span> PAD = {
+  model = <span class="t-e">synth</span>.VA,
+  timbre = <span class="t-n">0</span>,
+  morph = <span class="t-n">0.48</span>,
+  volume = <span class="t-n">0.3</span>,
+  attack = <span class="t-n">400</span>,
+  decay = <span class="t-n">200</span>,
+  sustain = <span class="t-n">0.9</span>,
+  release = <span class="t-n">600</span>,
+  shape = <span class="t-e">synth</span>.ADSR,
+}
+
+<span class="t-c">-- Spike an instrument's meter to full (call when it sounds).</span>
+<span class="t-k">local</span> <span class="t-k">function</span> bump(key)
+  State.meters[key] = <span class="t-n">1</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> reset_player()
+  State.Player = {
+    x = <span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span> - <span class="t-n">8</span>,
+    y = <span class="t-e">neko</span>.GAME_H - <span class="t-n">26</span>,
+    w = <span class="t-n">12</span>,
+    h = <span class="t-n">16</span>,
+    vx = <span class="t-n">0</span>,
+    vy = <span class="t-n">0</span>,
+    sprite_index = <span class="t-n">1</span>,
+    land_frames = <span class="t-n">0</span>,
+    on_ground = <span class="t-k">false</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-c">-- A coin sits a few px above a platform's top edge, centered.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> coin_on(p)
+  <span class="t-k">return</span> { x = p.x + p.w / <span class="t-n">2</span>, y = p.y - <span class="t-n">10</span>, r = <span class="t-n">4</span>, taken = <span class="t-k">false</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> {
+    name = <span class="t-s">"Jumper -- synth sfx in gameplay"</span>,
+    touch_buttons = { <span class="t-e">input</span>.LEFT, <span class="t-e">input</span>.RIGHT, <span class="t-e">input</span>.BTN1 },
+  }
+<span class="t-k">end</span>
+
+<span class="t-c">-- The song's notes are top-level data, so edits apply on save. A live</span>
+<span class="t-c">-- reload or reset re-runs this file and stops every song, which leaves</span>
+<span class="t-c">-- the old handle dead; this flag asks `_update` to start the song again.</span>
+<span class="t-c">-- The handle lives in a global outside `State` because it only lasts until</span>
+<span class="t-c">-- the next live reload.</span>
+SongStale = <span class="t-k">true</span>
+
+<span class="t-c">-- One row of four tracks, each a chain of one phrase: the bass, then the</span>
+<span class="t-c">-- pad's three voices. Every phrase is 32 steps, so they loop together:</span>
+<span class="t-c">-- the row's loop back sends play back to it at its end.</span>
+<span class="t-k">local</span> SONG = {
+  bpm = <span class="t-n">167</span>,
+  instruments = {
+    bass = {
+      model = <span class="t-e">synth</span>.VA,
+      morph = <span class="t-n">1</span>,
+      attack = <span class="t-n">4</span>,
+      hold = <span class="t-n">40</span>,
+      decay = <span class="t-n">120</span>,
+    },
+    pad = PAD,
+  },
+  phrases = {
+    bass = { steps = BASS_SEQ, steps_per_beat = <span class="t-n">2</span>, instrument = <span class="t-s">"bass"</span> },
+    pad1 = { steps = PAD_PARTS[<span class="t-n">1</span>], steps_per_beat = <span class="t-n">2</span>, instrument = <span class="t-s">"pad"</span> },
+    pad2 = { steps = PAD_PARTS[<span class="t-n">2</span>], steps_per_beat = <span class="t-n">2</span>, instrument = <span class="t-s">"pad"</span> },
+    pad3 = { steps = PAD_PARTS[<span class="t-n">3</span>], steps_per_beat = <span class="t-n">2</span>, instrument = <span class="t-s">"pad"</span> },
+  },
+  chains = {
+    bass = { <span class="t-s">"bass"</span> },
+    pad1 = { <span class="t-s">"pad1"</span> },
+    pad2 = { <span class="t-s">"pad2"</span> },
+    pad3 = { <span class="t-s">"pad3"</span> },
+  },
+  rows = { { <span class="t-s">"bass"</span>, <span class="t-s">"pad1"</span>, <span class="t-s">"pad2"</span>, <span class="t-s">"pad3"</span>, loop_back = <span class="t-k">true</span> } },
+}
+
+<span class="t-k">local</span> <span class="t-k">function</span> start_song_if_stale()
+  <span class="t-k">if</span> <span class="t-k">not</span> SongStale <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> Song <span class="t-k">then</span> <span class="t-e">song</span>.stop(Song) <span class="t-k">end</span> <span class="t-c">-- a no-op if the handle is dead</span>
+  Song = <span class="t-e">song</span>.compile(SONG)
+  <span class="t-e">song</span>.play(Song)
+  SongStale = <span class="t-k">false</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- The song's current step (the bass track's, which the pad's keep pace</span>
+<span class="t-c">-- with), or 0 before it has started.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> song_step()
+  <span class="t-k">if</span> <span class="t-k">not</span> Song <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-n">0</span> <span class="t-k">end</span>
+  <span class="t-k">local</span> _, _, step = <span class="t-e">song</span>.position(Song, <span class="t-n">0</span>)
+  <span class="t-k">return</span> step <span class="t-k">or</span> <span class="t-n">0</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {}
+
+  State.Ground = { x = <span class="t-n">0</span>, y = <span class="t-e">neko</span>.GAME_H - <span class="t-n">10</span>, w = <span class="t-e">neko</span>.GAME_W, h = <span class="t-n">10</span> }
+  State.Platforms = {
+    { x = <span class="t-n">24</span>,                    y = <span class="t-e">neko</span>.GAME_H - <span class="t-n">44</span>, w = <span class="t-n">56</span>, h = <span class="t-n">6</span> },
+    { x = <span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span> - <span class="t-n">28</span>, y = <span class="t-e">neko</span>.GAME_H - <span class="t-n">80</span>, w = <span class="t-n">56</span>, h = <span class="t-n">6</span> },
+    { x = <span class="t-e">neko</span>.GAME_W - <span class="t-n">80</span>,     y = <span class="t-e">neko</span>.GAME_H - <span class="t-n">48</span>, w = <span class="t-n">56</span>, h = <span class="t-n">6</span> },
+  }
+
+  State.Coins = {}
+  <span class="t-k">for</span> _, p <span class="t-k">in</span> ipairs(State.Platforms) <span class="t-k">do</span>
+    table.insert(State.Coins, coin_on(p))
+  <span class="t-k">end</span>
+
+  State.Score = <span class="t-n">0</span>
+  reset_player()
+
+  <span class="t-c">-- Per-instrument activity meters, all idle to start.</span>
+  State.meters = {}
+  <span class="t-k">for</span> _, m <span class="t-k">in</span> ipairs(METERS) <span class="t-k">do</span>
+    State.meters[m.key] = <span class="t-n">0</span>
+  <span class="t-k">end</span>
+  State.last_step = <span class="t-n">0</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- True when player's box overlaps a rect.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> overlaps(px, py, pw, ph, r)
+  <span class="t-k">return</span> px &lt; r.x + r.w <span class="t-k">and</span> px + pw &gt; r.x <span class="t-k">and</span> py &lt; r.y + r.h <span class="t-k">and</span> py + ph &gt; r.y
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  start_song_if_stale()
+  <span class="t-k">local</span> step = song_step()
+  <span class="t-k">if</span> step ~= State.last_step <span class="t-k">then</span>
+    State.last_step = step
+    <span class="t-k">if</span> BASS_NOTE_NAMES[step % #BASS_NOTE_NAMES + <span class="t-n">1</span>] ~= <span class="t-s">"-"</span> <span class="t-k">then</span>
+      bump(<span class="t-s">"bass"</span>)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-c">-- Decay every meter toward 0.</span>
+  <span class="t-k">for</span> _, m <span class="t-k">in</span> ipairs(METERS) <span class="t-k">do</span>
+    State.meters[m.key] = math.max(<span class="t-n">0</span>, State.meters[m.key] - METER_DECAY * dt)
+  <span class="t-k">end</span>
+  <span class="t-c">-- The pad is a sustained voice, so its meter holds at a steady floor</span>
+  <span class="t-c">-- (it never decays to 0) and only flashes brighter on a chord change.</span>
+  State.meters.pad = math.max(State.meters.pad, PAD_SUSTAIN_LEVEL)
+
+  <span class="t-k">local</span> p = State.Player
+
+  <span class="t-c">-- Horizontal movement.</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span>
+    p.vx = -MOVE_SPEED
+  <span class="t-k">elseif</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span>
+    p.vx = MOVE_SPEED
+  <span class="t-k">else</span>
+    p.vx = <span class="t-n">0</span>
+  <span class="t-k">end</span>
+  p.x += p.vx * dt
+  p.x = math.max(<span class="t-n">0</span>, math.min(<span class="t-e">neko</span>.GAME_W - p.w, p.x))
+
+  <span class="t-c">-- Jump (only from the ground).</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">and</span> p.on_ground <span class="t-k">then</span>
+    p.vy = JUMP_VEL
+    p.on_ground = <span class="t-k">false</span>
+    sfx_jump()
+    bump(<span class="t-s">"jump"</span>)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Gravity + vertical integration. Remember where the feet were *before*</span>
+  <span class="t-c">-- moving: reconstructing it by subtracting (feet - vy*dt) drifts by a</span>
+  <span class="t-c">-- float ULP, which can leave a resting player a hair above the platform</span>
+  <span class="t-c">-- and drop them through a frame after landing.</span>
+  <span class="t-k">local</span> prev_feet = p.y + p.h
+  p.vy += GRAVITY * dt
+  <span class="t-k">local</span> was_airborne = <span class="t-k">not</span> p.on_ground
+  p.y += p.vy * dt
+  p.on_ground = <span class="t-k">false</span>
+
+  <span class="t-c">-- Land on the ground.</span>
+  <span class="t-k">local</span> g = State.Ground
+  <span class="t-k">if</span> p.y + p.h &gt;= g.y <span class="t-k">and</span> p.vy &gt;= <span class="t-n">0</span> <span class="t-k">then</span>
+    p.y = g.y - p.h
+    p.vy = <span class="t-n">0</span>
+    p.on_ground = <span class="t-k">true</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Land on platform tops (only when falling onto them).</span>
+  <span class="t-k">for</span> _, plat <span class="t-k">in</span> ipairs(State.Platforms) <span class="t-k">do</span>
+    <span class="t-k">if</span> p.vy &gt;= <span class="t-n">0</span> <span class="t-k">then</span>
+      <span class="t-k">local</span> feet = p.y + p.h
+      <span class="t-k">if</span> prev_feet &lt;= plat.y <span class="t-k">and</span> feet &gt;= plat.y
+          <span class="t-k">and</span> p.x + p.w &gt; plat.x <span class="t-k">and</span> p.x &lt; plat.x + plat.w <span class="t-k">then</span>
+        p.y = plat.y - p.h
+        p.vy = <span class="t-n">0</span>
+        p.on_ground = <span class="t-k">true</span>
+      <span class="t-k">end</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> p.on_ground <span class="t-k">and</span> was_airborne <span class="t-k">then</span>
+    sfx_land()
+    bump(<span class="t-s">"land"</span>)
+    p.land_frames = <span class="t-n">6</span> <span class="t-c">-- show the landing sprite for a few frames</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Landing sprite: index 2 briefly after a landing, else index 1.</span>
+  <span class="t-k">if</span> p.land_frames &gt; <span class="t-n">0</span> <span class="t-k">then</span>
+    p.land_frames -= <span class="t-n">1</span>
+    p.sprite_index = <span class="t-n">2</span>
+  <span class="t-k">else</span>
+    p.sprite_index = <span class="t-n">1</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Collect coins.</span>
+  <span class="t-k">for</span> _, c <span class="t-k">in</span> ipairs(State.Coins) <span class="t-k">do</span>
+    <span class="t-k">if</span> <span class="t-k">not</span> c.taken <span class="t-k">and</span> overlaps(p.x, p.y, p.w, p.h, { x = c.x - c.r, y = c.y - c.r, w = c.r * <span class="t-n">2</span>, h = c.r * <span class="t-n">2</span> }) <span class="t-k">then</span>
+      c.taken = <span class="t-k">true</span>
+      State.Score += <span class="t-n">1</span>
+      sfx_coin()
+      bump(<span class="t-s">"coin"</span>)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- A little mixer panel, top-right: one row per instrument. Each row is a</span>
+<span class="t-c">-- label, a pulsing dot, and a bar whose length tracks the meter's level.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> draw_meters()
+  <span class="t-k">local</span> bar_w = <span class="t-n">46</span>
+  <span class="t-k">local</span> x = <span class="t-e">neko</span>.GAME_W - bar_w - <span class="t-n">56</span>
+  <span class="t-k">local</span> y = <span class="t-n">6</span>
+  <span class="t-k">for</span> _, m <span class="t-k">in</span> ipairs(METERS) <span class="t-k">do</span>
+    <span class="t-k">local</span> level = State.meters[m.key]
+    <span class="t-k">local</span> lit = level &gt; <span class="t-n">0.05</span>
+    <span class="t-k">local</span> color = lit <span class="t-k">and</span> m.color <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_DARK_GRAY
+    <span class="t-c">-- Label (brightens when active), a dot that grows with the level, and a</span>
+    <span class="t-c">-- track with a fill proportional to the level.</span>
+    <span class="t-e">gfx</span>.text(m.label, x - <span class="t-n">32</span>, y - <span class="t-n">4</span>, color)
+    <span class="t-e">gfx</span>.circ_fill(x - <span class="t-n">4</span>, y + <span class="t-n">2</span>, <span class="t-n">1</span> + level * <span class="t-n">2</span>, color)
+    <span class="t-e">gfx</span>.rect(x, y, bar_w, <span class="t-n">5</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+    <span class="t-k">if</span> lit <span class="t-k">then</span>
+      <span class="t-e">gfx</span>.rect_fill(x, y, math.floor(bar_w * level), <span class="t-n">5</span>, m.color)
+    <span class="t-k">end</span>
+    <span class="t-c">-- Notes sounding now, shown after the bar: pad shows its chord, bass its note.</span>
+    <span class="t-k">local</span> row_notes
+    <span class="t-k">if</span> m.key == <span class="t-s">"pad"</span> <span class="t-k">then</span>
+      <span class="t-k">local</span> pad_steps = #PAD_CHORDS * PAD_CHORD_STEPS
+      row_notes = PAD_CHORDS[math.floor((song_step() % pad_steps) / PAD_CHORD_STEPS) + <span class="t-n">1</span>]
+    <span class="t-k">elseif</span> m.key == <span class="t-s">"bass"</span> <span class="t-k">then</span>
+      row_notes = { BASS_NOTE_NAMES[song_step() % #BASS_NOTE_NAMES + <span class="t-n">1</span>] }
+    <span class="t-k">end</span>
+    <span class="t-k">if</span> row_notes <span class="t-k">then</span>
+      <span class="t-e">gfx</span>.text(join(row_notes, <span class="t-s">" "</span>), x + bar_w + <span class="t-n">6</span>, y - <span class="t-n">4</span>, color)
+    <span class="t-k">end</span>
+    y += <span class="t-n">11</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  <span class="t-k">local</span> g = State.Ground
+  <span class="t-e">gfx</span>.rect_fill(g.x, g.y, g.w, g.h, <span class="t-e">gfx</span>.COLOR_BROWN)
+
+  <span class="t-k">for</span> _, plat <span class="t-k">in</span> ipairs(State.Platforms) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.rect_fill(plat.x, plat.y, plat.w, plat.h, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-k">end</span>
+
+  <span class="t-k">for</span> _, c <span class="t-k">in</span> ipairs(State.Coins) <span class="t-k">do</span>
+    <span class="t-k">if</span> <span class="t-k">not</span> c.taken <span class="t-k">then</span>
+      <span class="t-e">gfx</span>.circ_fill(c.x, c.y, c.r, <span class="t-e">gfx</span>.COLOR_YELLOW)
+      <span class="t-e">gfx</span>.circ(c.x, c.y, c.r, <span class="t-e">gfx</span>.COLOR_ORANGE)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">local</span> p = State.Player
+  <span class="t-e">gfx</span>.spr(p.sprite_index, p.x, p.y)
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"score: "</span> .. State.Score, <span class="t-n">6</span>, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"WASD: move   J: jump"</span>, <span class="t-n">6</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+  draw_meters()
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

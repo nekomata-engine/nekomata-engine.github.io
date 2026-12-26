@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Shaders · Nekomata</title>
+<meta name="description" content="Post-processing with GLSL.">
+<meta property="og:title" content="Shaders · Nekomata">
+<meta property="og:description" content="Post-processing with GLSL.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html" aria-current="page">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="shaders-advanced">Shaders</h1>
+    <p class="lead">Post-processing with GLSL.</p>
+    
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/shader.html">
+  <img src="../shots/shader.png" alt="" loading="lazy" width="320" height="180"><b>Shader</b><span>Post-processing shaders.</span></a></li><li><a class="card" href="../play/playdate.html">
+  <img src="../shots/playdate.png" alt="" loading="lazy" width="320" height="180"><b>One-bit screen</b><span>A Playdate-like screen made with a shader.</span></a></li></ul></aside>
+    <div class="prose"><p>Post-process GLSL fragment shaders run as the final pass when the game&#39;s render
+target is blitted to the window. Use them for CRT effects, palette swaps,
+vignettes, color grading, and so on.</p>
+<p>Captures have a known limitation (see below).</p>
+<p>API:</p>
+<ul>
+<li><code>gfx.shader_set(&quot;name&quot;)</code>: activate <code>shaders/&lt;name&gt;.fs</code> (and an optional
+<code>shaders/&lt;name&gt;.vs</code>).</li>
+<li><code>gfx.shader_set(nil)</code>: clear the active shader.</li>
+<li><code>gfx.shader_uniform(&quot;u_name&quot;, v)</code>: queue a uniform write. <code>v</code> may be a number
+(float) or a 2/3/4-length numeric table (vec2/vec3/vec4). Call this every
+frame inside <code>_update</code> or <code>_draw</code> for animated values.</li>
+</ul>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>() <span class="t-e">gfx</span>.shader_set(<span class="t-s">"crt"</span>) <span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.shader_uniform(<span class="t-s">"u_time"</span>, <span class="t-e">neko</span>.elapsed)
+  <span class="t-e">gfx</span>.shader_uniform(<span class="t-s">"u_resolution"</span>, { <span class="t-e">neko</span>.GAME_W, <span class="t-e">neko</span>.GAME_H })
+  <span class="t-c">-- ... your normal gfx.* calls ...</span>
+<span class="t-k">end</span></code></pre></div><p><strong>Cross-platform shader files.</strong> Desktop GL targets compile GLSL <code>#version 330</code>.
+GLES targets, the web, Android and Linux ARM (Raspberry Pi) builds, use GLSL ES
+<code>#version 100</code> (WebGL 1 / GLES 2). Include two files alongside each other to
+support both:</p>
+<ul>
+<li><code>shaders/&lt;name&gt;.fs</code>: desktop, <code>#version 330</code>, <code>in</code>/<code>out</code>, <code>texture(...)</code>,
+custom <code>out vec4 finalColor</code>.</li>
+<li><code>shaders/&lt;name&gt;_es.fs</code>: GLES, <code>#version 100</code>, <code>precision mediump float;</code>,
+<code>varying</code>, <code>texture2D(...)</code>, <code>gl_FragColor</code> output.</li>
+</ul>
+<p>GLES targets prefer <code>_es.fs</code> and fall back to <code>.fs</code>; desktop GL is the reverse.
+If only one is included, every platform that loads it runs that one, so ship the
+<code>_es.fs</code> variant if you want Raspberry Pi, web and Android support. The <code>fragTexCoord</code>,
+<code>fragColor</code>, and <code>texture0</code> inputs are provided by raylib on both targets. See
+<code>examples/shader/</code> for a runnable CRT effect plus a Game Boy palette swap with
+both variants of each.</p>
+<p><strong>Live reload.</strong> Saving the active shader&#39;s <code>.fs</code> or <code>.vs</code> file rebuilds it
+in-place. Cached uniforms are replayed onto the new shader. Compile errors print
+to the terminal and keep the previous shader live.</p>
+<p><strong>Bundling.</strong> <code>nekomata export</code> walks <code>shaders/</code> and includes every <code>.fs</code> / <code>.vs</code>
+in the bundle, so shaders work the same in <code>nekomata dev</code>, <code>nekomata run</code>, <code>.neko</code>
+files, and fused exes on every platform.</p>
+<p><strong>Captures don&#39;t include the shader.</strong> F8 / Cmd+F screenshots and F9 / Cmd+G GIF
+recording read the unshaded game render target, so post-process effects show up
+on screen but not in the saved file. Tradeoff: the shader runs at window
+resolution (CRT scanlines look smooth, not blocky) and captures stay at the
+game&#39;s 320x180 grid for clean shareable artifacts. If you need the shader baked
+into a capture, use your OS&#39;s screen recorder or screenshot tool against the
+game window.</p>
+<p>Shaders resources:</p>
+<ul>
+<li><a href="https://www.raylib.com/examples/shaders/loader.html?name=shaders_postprocessing">Raylib shaders demo</a></li>
+<li><a href="https://github.com/raysan5/raylib/blob/master/examples/shaders/shaders_postprocessing.c">Raylib shaders source</a></li>
+</ul>
+</div>
+    <p class="next"><a class="button" href="input.html">Next: Input</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

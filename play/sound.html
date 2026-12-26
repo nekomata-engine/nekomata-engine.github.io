@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sound effects · Nekomata</title>
+<meta name="description" content="Playing sound effects with different pitch and volume.">
+<meta property="og:title" content="Sound effects · Nekomata">
+<meta property="og:description" content="Playing sound effects with different pitch and volume.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Sound effects</h1>
+  <p class="lead">Playing sound effects with different pitch and volume. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/sound">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/sound.neko" data-player="../engine/player.html" data-title="Sound effects">
+    <img src="../shots/sound.png" alt="Sound effects, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"><button type="button" tabindex="-1" class="key-left" data-key="65">◀</button><button type="button" tabindex="-1" class="key-up" data-key="87">▲</button><button type="button" tabindex="-1" class="key-down" data-key="83">▼</button><button type="button" tabindex="-1" class="key-right" data-key="68">▶</button></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button><button type="button" tabindex="-1" class="key-btn2" data-key="75">K</button><button type="button" tabindex="-1" class="key-btn3" data-key="76">L</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Sound effects from .wav files. Each file under sfx/ is played by an</span>
+<span class="t-c">-- instrument with a sample part (instruments/jump.lua names sfx/jump.wav),</span>
+<span class="t-c">-- started with synth.sfx. synth.sfx returns a voice id: keep the ids you</span>
+<span class="t-c">-- want to stop or check later.</span>
+
+<span class="t-k">local</span> JUMP = require(<span class="t-s">"instruments.jump"</span>)
+<span class="t-k">local</span> EXPLOSION = require(<span class="t-s">"instruments.explosion"</span>)
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Sound"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    <span class="t-c">-- A quiet synth pad on the music bus. Stopping the sound effects below</span>
+    <span class="t-c">-- only touches the ids the game kept, so this keeps playing.</span>
+    <span class="t-c">-- synth.VA as a triangle: its aux output, with timbre and morph at 0.</span>
+    drone = <span class="t-e">synth</span>.music({
+      model = <span class="t-e">synth</span>.VA, timbre = <span class="t-n">0</span>, morph = <span class="t-n">0</span>, aux = <span class="t-n">1</span>,
+      freq = <span class="t-n">110</span>, volume = <span class="t-n">0.26</span>, shape = <span class="t-e">synth</span>.ADSR,
+    }),
+    <span class="t-c">-- The last explosion's id, to stop it or show whether it plays.</span>
+    explosion = <span class="t-k">nil</span>,
+    <span class="t-c">-- Every sound effect started, to stop them all at once.</span>
+    voices = {},
+  }
+<span class="t-k">end</span>
+
+<span class="t-c">-- Starts `instrument` and keeps its id.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> play(instrument)
+  <span class="t-k">local</span> id = <span class="t-e">synth</span>.sfx(instrument)
+  table.insert(State.voices, id)
+  <span class="t-k">return</span> id
+<span class="t-k">end</span>
+
+<span class="t-c">-- The jump sample `semitones` above (or below) its recorded pitch: the</span>
+<span class="t-c">-- instrument file with its part's transpose laid over it.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> jump_at(semitones)
+  <span class="t-k">return</span> setmetatable({ transpose = semitones }, { __index = JUMP })
+<span class="t-k">end</span>
+
+<span class="t-c">-- A random pitch from `lo` to `hi` semitones.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> random_semitones(lo, hi)
+  <span class="t-k">return</span> lo + math.random() * (hi - lo)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    play(JUMP)
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN2) <span class="t-k">then</span>
+    State.explosion = play(EXPLOSION)
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN3) <span class="t-k">then</span>
+    play(jump_at(random_semitones(-<span class="t-n">4</span>, <span class="t-n">5</span>)))
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.UP) <span class="t-k">then</span>
+    play(jump_at(random_semitones(-<span class="t-n">9</span>, <span class="t-n">7</span>)))
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span>
+    <span class="t-k">for</span> _ = <span class="t-n">1</span>, <span class="t-n">6</span> <span class="t-k">do</span>
+      play(jump_at(random_semitones(-<span class="t-n">2</span>, <span class="t-n">3</span>)))
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-c">-- Stop a single sound mid-playback (explosion is the longest sample).</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.RIGHT) <span class="t-k">and</span> State.explosion <span class="t-k">then</span>
+    <span class="t-e">synth</span>.stop(State.explosion)
+  <span class="t-k">end</span>
+  <span class="t-c">-- Stop every sound effect the game started, by its id.</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.DOWN) <span class="t-k">then</span>
+    <span class="t-k">for</span> _, id <span class="t-k">in</span> ipairs(State.voices) <span class="t-k">do</span>
+      <span class="t-e">synth</span>.stop(id)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-c">-- Forget the ids of sounds that have ended.</span>
+  <span class="t-k">for</span> i = #State.voices, <span class="t-n">1</span>, -<span class="t-n">1</span> <span class="t-k">do</span>
+    <span class="t-k">if</span> <span class="t-k">not</span> <span class="t-e">synth</span>.is_playing(State.voices[i]) <span class="t-k">then</span>
+      table.remove(State.voices, i)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-k">local</span> btn1 = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN1) <span class="t-k">or</span> <span class="t-s">"BTN1"</span>
+  <span class="t-k">local</span> btn2 = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN2) <span class="t-k">or</span> <span class="t-s">"BTN2"</span>
+  <span class="t-k">local</span> btn3 = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN3) <span class="t-k">or</span> <span class="t-s">"BTN3"</span>
+  <span class="t-k">local</span> up = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.UP) <span class="t-k">or</span> <span class="t-s">"UP"</span>
+  <span class="t-k">local</span> down = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.DOWN) <span class="t-k">or</span> <span class="t-s">"DOWN"</span>
+  <span class="t-k">local</span> left = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.LEFT) <span class="t-k">or</span> <span class="t-s">"LEFT"</span>
+  <span class="t-k">local</span> right = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.RIGHT) <span class="t-k">or</span> <span class="t-s">"RIGHT"</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Press "</span> .. btn1 .. <span class="t-s">" for jump.wav"</span>, <span class="t-n">20</span>, <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Press "</span> .. btn2 .. <span class="t-s">" for explosion.wav"</span>, <span class="t-n">20</span>, <span class="t-n">34</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Press "</span> .. btn3 .. <span class="t-s">" for jump.wav with random pitch"</span>, <span class="t-n">20</span>, <span class="t-n">54</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Hold "</span> .. up .. <span class="t-s">" to layer jump w/ random pitch"</span>, <span class="t-n">20</span>, <span class="t-n">74</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Tap "</span> .. left .. <span class="t-s">" for a 6-shot burst"</span>, <span class="t-n">20</span>, <span class="t-n">94</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Press "</span> .. right .. <span class="t-s">" to stop explosion.wav"</span>, <span class="t-n">20</span>, <span class="t-n">114</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Press "</span> .. down .. <span class="t-s">" to stop all sfx (not the pad)"</span>, <span class="t-n">20</span>, <span class="t-n">134</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+
+  <span class="t-c">-- Live playback state via synth.is_playing.</span>
+  <span class="t-k">local</span> playing = State.explosion ~= <span class="t-k">nil</span> <span class="t-k">and</span> <span class="t-e">synth</span>.is_playing(State.explosion)
+  <span class="t-k">local</span> status = playing <span class="t-k">and</span> <span class="t-s">"playing"</span> <span class="t-k">or</span> <span class="t-s">"idle"</span>
+  <span class="t-k">local</span> color = playing <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_GREEN <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_DARK_GRAY
+  <span class="t-e">gfx</span>.text(<span class="t-s">"explosion.wav: "</span> .. status, <span class="t-n">20</span>, <span class="t-n">158</span>, color)
+  <span class="t-e">gfx</span>.text(#State.voices .. <span class="t-s">" sound(s) playing"</span>, <span class="t-n">20</span>, <span class="t-n">178</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

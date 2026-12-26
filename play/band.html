@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Band · Nekomata</title>
+<meta name="description" content="Two songs made with song and instrument files.">
+<meta property="og:title" content="Band · Nekomata">
+<meta property="og:description" content="Two songs made with song and instrument files.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Band</h1>
+  <p class="lead">Two songs made with song and instrument files. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/band">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/band.neko" data-player="../engine/player.html" data-title="Band">
+    <img src="../shots/band.png" alt="Band, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Band example: two songs kept in song files that link instrument files.</span>
+<span class="t-c">--</span>
+<span class="t-c">--   instruments/  one sound per file: bass, lead, pad, kick, hat, coin</span>
+<span class="t-c">--   songs/        verse and chorus, each one row of a phrase per track,</span>
+<span class="t-c">--                 linking the tracks' instruments</span>
+<span class="t-c">--   sends.lua     the default space: the reverb's and delay's settings</span>
+<span class="t-c">--   sends/        two more spaces, cave and hall</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Open the instruments with `nekomata tools examples/band` and edit while</span>
+<span class="t-c">-- this game runs: a saved instrument plays here at the next live reload.</span>
+<span class="t-c">--</span>
+<span class="t-c">--   BTN1 (J / A) : switch between the verse and the chorus</span>
+<span class="t-c">--   BTN2 (K / B) : play the coin instrument as a sound effect</span>
+<span class="t-c">--   BTN3 (L / Y) : switch the space: default, cave, hall</span>
+<span class="t-c">--</span>
+<span class="t-c">-- The lead, pad, hat and coin send some of their sound to the reverb and</span>
+<span class="t-c">-- the delay, so a space switch is heard at once; the tails already ringing</span>
+<span class="t-c">-- ring on under the new settings.</span>
+
+<span class="t-k">local</span> PARTS = {
+  { name = <span class="t-s">"verse"</span>, song = require(<span class="t-s">"songs.verse"</span>) },
+  { name = <span class="t-s">"chorus"</span>, song = require(<span class="t-s">"songs.chorus"</span>) },
+}
+<span class="t-k">local</span> Coin = require(<span class="t-s">"instruments.coin"</span>)
+
+<span class="t-c">-- The spaces BTN3 steps through. With no file, `synth.space()` goes back</span>
+<span class="t-c">-- to the default space, sends.lua.</span>
+<span class="t-k">local</span> SPACES = {
+  { name = <span class="t-s">"default"</span> },
+  { name = <span class="t-s">"cave"</span>, file = <span class="t-s">"cave"</span> },
+  { name = <span class="t-s">"hall"</span>, file = <span class="t-s">"hall"</span> },
+}
+
+<span class="t-c">-- Tracks in the order they're drawn. A part leaves out the ones it lacks.</span>
+<span class="t-k">local</span> TRACK_ORDER = { <span class="t-s">"bass"</span>, <span class="t-s">"lead"</span>, <span class="t-s">"pad"</span>, <span class="t-s">"kick"</span>, <span class="t-s">"hat"</span> }
+<span class="t-k">local</span> TRACK_COLORS = {
+  bass = <span class="t-e">gfx</span>.COLOR_BLUE,
+  lead = <span class="t-e">gfx</span>.COLOR_YELLOW,
+  pad = <span class="t-e">gfx</span>.COLOR_PINK,
+  kick = <span class="t-e">gfx</span>.COLOR_RED,
+  hat = <span class="t-e">gfx</span>.COLOR_GREEN,
+}
+
+<span class="t-c">-- Live reload stops every song, which leaves the old handle dead; this</span>
+<span class="t-c">-- flag asks `_update` to start the part again. The handle lives outside</span>
+<span class="t-c">-- `State` because it only lasts until the next reload.</span>
+SongStale = <span class="t-k">true</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> start_song()
+  <span class="t-k">if</span> Song <span class="t-k">then</span> <span class="t-e">song</span>.stop(Song) <span class="t-k">end</span>
+  Song = <span class="t-e">song</span>.compile(PARTS[State.part].song)
+  <span class="t-e">song</span>.play(Song)
+  SongStale = <span class="t-k">false</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> {
+    name = <span class="t-s">"Band -- instrument and song files"</span>,
+    touch_buttons = { <span class="t-e">input</span>.BTN1, <span class="t-e">input</span>.BTN2, <span class="t-e">input</span>.BTN3 },
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { part = <span class="t-n">1</span>, space = <span class="t-n">1</span> }
+  SongStale = <span class="t-k">true</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    State.part = State.part % #PARTS + <span class="t-n">1</span>
+    SongStale = <span class="t-k">true</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN2) <span class="t-k">then</span> <span class="t-e">synth</span>.sfx(Coin) <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN3) <span class="t-k">then</span>
+    State.space = State.space % #SPACES + <span class="t-n">1</span>
+    <span class="t-e">synth</span>.space(SPACES[State.space].file)
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> SongStale <span class="t-k">then</span> start_song() <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- What a step does: "note" starts one, "tie" holds it, "rest" is silent.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> kind(step)
+  <span class="t-k">local</span> note = type(step) == <span class="t-s">"table"</span> <span class="t-k">and</span> step.note <span class="t-k">or</span> step
+  <span class="t-k">if</span> note == <span class="t-s">"-"</span> <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-s">"rest"</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> note == <span class="t-s">"&amp;"</span> <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-s">"tie"</span> <span class="t-k">end</span>
+  <span class="t-k">return</span> <span class="t-s">"note"</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-k">local</span> part = PARTS[State.part]
+  <span class="t-e">gfx</span>.text(part.name, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-k">local</span> space = <span class="t-s">"space: "</span> .. SPACES[State.space].name
+  <span class="t-e">gfx</span>.text(space, <span class="t-e">neko</span>.GAME_W - <span class="t-n">8</span> - <span class="t-e">neko</span>.measure_text(space), <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+
+  <span class="t-c">-- Each track is a cell of the song's one row, playing a phrase of its</span>
+  <span class="t-c">-- own name; its playhead is that cell's position.</span>
+  <span class="t-k">local</span> cells = {}
+  <span class="t-k">for</span> t, chain <span class="t-k">in</span> ipairs(part.<span class="t-e">song</span>.rows[<span class="t-n">1</span>]) <span class="t-k">do</span> cells[chain] = t - <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">local</span> x0, y = <span class="t-n">40</span>, <span class="t-n">28</span>
+  <span class="t-k">for</span> _, name <span class="t-k">in</span> ipairs(TRACK_ORDER) <span class="t-k">do</span>
+    <span class="t-k">local</span> phrase = part.<span class="t-e">song</span>.phrases[name]
+    <span class="t-k">if</span> phrase <span class="t-k">then</span>
+      <span class="t-k">local</span> steps = phrase.steps
+      <span class="t-k">local</span> current = Song <span class="t-k">and</span> select(<span class="t-n">3</span>, <span class="t-e">song</span>.position(Song, cells[name])) <span class="t-k">or</span> <span class="t-n">0</span>
+      <span class="t-e">gfx</span>.text(name, <span class="t-n">8</span>, y, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+      <span class="t-k">local</span> w = math.floor((<span class="t-e">neko</span>.GAME_W - x0 - <span class="t-n">8</span>) / #steps)
+      <span class="t-k">for</span> i, step <span class="t-k">in</span> ipairs(steps) <span class="t-k">do</span>
+        <span class="t-k">local</span> x = x0 + (i - <span class="t-n">1</span>) * w
+        <span class="t-k">local</span> k = kind(step)
+        <span class="t-k">if</span> k == <span class="t-s">"note"</span> <span class="t-k">then</span>
+          <span class="t-e">gfx</span>.rect_fill(x, y, w - <span class="t-n">1</span>, <span class="t-n">8</span>, TRACK_COLORS[name])
+        <span class="t-k">elseif</span> k == <span class="t-s">"tie"</span> <span class="t-k">then</span>
+          <span class="t-e">gfx</span>.rect_fill(x, y + <span class="t-n">3</span>, w - <span class="t-n">1</span>, <span class="t-n">2</span>, TRACK_COLORS[name])
+        <span class="t-k">end</span>
+        <span class="t-k">if</span> i - <span class="t-n">1</span> == current <span class="t-k">then</span> <span class="t-e">gfx</span>.rect(x, y - <span class="t-n">2</span>, w - <span class="t-n">1</span>, <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_WHITE) <span class="t-k">end</span>
+      <span class="t-k">end</span>
+      y = y + <span class="t-n">16</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"BTN1: verse / chorus   BTN2: coin   BTN3: space"</span>, <span class="t-n">8</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

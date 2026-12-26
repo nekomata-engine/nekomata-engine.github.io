@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Tools window · Nekomata</title>
+<meta name="description" content="The instrument, song and animation editors.">
+<meta property="og:title" content="Tools window · Nekomata">
+<meta property="og:description" content="The instrument, song and animation editors.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html" aria-current="page">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="tools">Tools window</h1>
+    <p class="lead">The instrument, song and animation editors.</p>
+    <nav class="toc" aria-label="On this page"><a href="#instrument-editor">Instrument editor</a><a href="#songs">Songs</a><a href="#palette-editor">Palette editor</a><a href="#sheet-editor">Sheet editor</a><a href="#animation-editor">Animation editor</a><a href="#saves">Saves</a><a href="#sends">Sends</a><a href="#bring-your-own-tools">Bring Your Own Tools</a></nav>
+    
+    
+    <div class="prose"><p><code>nekomata tools [path]</code> opens a 1280×720 window with a tab bar for the available
+tools. The path is optional; pass a project directory (or a <code>.lua</code> file) to load
+its assets: <code>sprites.png</code>, <code>palette.png</code> and <code>sfx/</code>, and the instrument, song
+and animation files under <code>instruments/</code>, <code>songs/</code> and <code>animations/</code>.
+Without a path the tools open with empty state. The window opens on the Instr
+tab.</p>
+<p>Switch tools by clicking the tab buttons, left to right:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Section</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Instr</td>
+<td><a href="tools.html#instrument-editor">Instrument editor</a></td>
+</tr>
+<tr>
+<td>Song</td>
+<td><a href="tools.html#songs">Songs</a></td>
+</tr>
+<tr>
+<td>Palette</td>
+<td><a href="tools.html#palette-editor">Palette editor</a></td>
+</tr>
+<tr>
+<td>Sheet</td>
+<td><a href="tools.html#sheet-editor">Sheet editor</a></td>
+</tr>
+<tr>
+<td>Anim</td>
+<td><a href="tools.html#animation-editor">Animation editor</a></td>
+</tr>
+<tr>
+<td>Saves</td>
+<td><a href="tools.html#saves">Saves</a></td>
+</tr>
+<tr>
+<td>Sends</td>
+<td><a href="tools.html#sends">Sends</a></td>
+</tr>
+</tbody></table>
+</div><p>No key switches tabs: the number keys are left to the tabs, such as the
+piano&#39;s sharps in Instr and Song.</p>
+<p><strong>Escape</strong> first cancels what is open in the tab: text being typed (a file,
+animation or phrase name, a knob&#39;s exact value, a hex color, an animation event
+name, or a step volume or command) or a picker in Instr. In Song it also goes up
+a level away from the song grid, and drops a selection on it. With nothing left
+to cancel, Escape asks &quot;Close the tools window?&quot;: <strong>Enter</strong> closes it, <strong>Escape</strong>
+stays. It doesn&#39;t ask while a mouse button is held. Closing the window by its
+title bar never asks.</p>
+<p>The Instr and Song tabs, which play sound, show a master volume knob in the
+header. It scales everything the tools window plays and is never saved.</p>
+<p>The tools live-reload their files: drop a new WAV in <code>sfx/</code>, save a new
+<code>sprites.png</code>, <code>palette.png</code>, <code>sends.lua</code>, <code>sprites/edits.lua</code> or <code>palette/edits.lua</code>, or add, edit or remove an instrument, song or
+animation file, and the tools pick it up within a second.</p>
+<p>The editor tabs (Instr, Song, Anim, Sheet, Palette and Sends) save every finished change to its
+file at once; there is no save button. A game running in <code>nekomata dev</code> reloads
+the file like any other module. Each editor writes its files whole, as plain
+data with a header comment, so hand edits that aren&#39;t plain data are lost on the
+next save. A file the editor can&#39;t read as plain data opens read-only, with the
+reason shown, and is never overwritten.</p>
+<p>In the Instr, Song and Anim tabs, a file changed outside the tools window (in
+your text editor, say) is re-read, and undo starts over from it. A change that
+lands while you&#39;re turning a knob waits until you let go; your version is then
+saved over it, and a toast says so. If the open file is deleted or moved away,
+the file now at its place in the list opens.</p>
+
+<h2 id="instrument-editor"><a href="#instrument-editor">Instrument editor</a></h2><p><img src="../images/instruments.png" alt="The Instruments tab with the band example&#39;s bass open: its one VA part, the amplitude envelope its first modulator draws, and the part&#39;s knobs" loading="lazy"></p>
+<p>The Instruments tab (ADR 0013). An <strong>instrument file</strong> under
+<code>&lt;project&gt;/instruments/</code> holds one instrument: the same fields as
+<a href="synth.html#synth"><code>synth.sfx</code></a> opts. The tab lists the <code>*.lua</code> files there and opens
+the first; pick another (click it, or <strong>PgUp</strong> / <strong>PgDn</strong>) to open it. A game
+plays one with <code>synth.sfx(require(&quot;instruments.jump&quot;))</code>, and song files
+link instruments the same way (see <a href="tools.html#songs">Songs</a>). Patch files from
+before instruments are refused: see
+<a href="synth.html#migrating-from-patches">Migrating from patches</a>.</p>
+<p>An instrument file holds a whole <strong>instrument</strong> (ADR 0021): any table
+<code>synth.sfx</code> plays, up to two <code>parts</code> with their models, placement, tone, low-pass gate,
+<code>mods</code> and DX7 voice, and a speech part&#39;s <code>words</code> linked as
+<code>require(&quot;words.&lt;name&gt;&quot;)</code>. The editor opens and saves such a file without
+losing a field, writing each field in a fixed order and only when it applies.</p>
+<p>The editor shows one part at a time. The row under the file name picks it:</p>
+<ul>
+<li><strong>PART 1</strong> / <strong>PART 2</strong> select the part the rest of the editor shows; <strong>+</strong>
+adds a second part, a copy of the first, and <strong>-</strong> removes the selected
+part (an instrument keeps at least one).</li>
+<li>The model button opens a list over the screen of the 23 models. Picking
+one gives the part that model&#39;s <strong>model init</strong>: settings that show the
+model at its best from the first note (see the table in
+<a href="synth.html#models">Models</a>). It sets the part&#39;s harmonics, timbre and morph, its
+aux mix (the main output), its low-pass gate (off) and its modulators: an
+<code>ADSR</code> on the level for a held model, none for a struck one so its own
+decay plays, and an LFO or envelope that shows what the model does; for
+<code>SIX_OP</code> also the <code>&quot;e_piano&quot;</code> voice. It drops the part&#39;s words, whatever
+the model (a <code>SPEECH</code> part sings vowels), and its flat slide. The part&#39;s transpose, detune, pin, delay, filter, amp and pan
+stay, and so does the other part; one <strong>Ctrl+Z</strong> puts the part back as it
+was. Only the editor does this: a file that names a model and leaves the
+other fields out plays the plain defaults above. A
+<code>SIX_OP</code> part shows its DX7 voice beside it; its button opens a list of the
+voices nekomata ships. Drop a <code>.syx</code> file on the window to import a DX7
+voice into the selected <code>SIX_OP</code> part: a single-voice file sets it at once,
+a 32-voice bank adds its voices to the list to pick from. A file that isn&#39;t
+a DX7 voice dump, or a part that doesn&#39;t play <code>SIX_OP</code>, says why in a toast.</li>
+<li><strong>SAMPLE ...</strong>, last in the model list, opens a second list: the project&#39;s
+<code>sfx/*.wav</code> files by name, starting on the part&#39;s own sample if it has one.
+Browse it by ear: <strong>Up</strong> / <strong>Down</strong> (around the ends of the list), or a click
+on a name, highlight a sample and play it as recorded, without the part&#39;s
+settings, cutting off the one before. The part doesn&#39;t change while you
+browse. <strong>Space</strong>, or another click on it, plays the highlighted sample again;
+<strong>Assign</strong>, beside the list, or <strong>Enter</strong> gives it to the part and closes the
+list; <strong>Escape</strong> closes it and leaves the part as it was. Assigning makes the
+part play that <a href="synth.html#samples">sample</a> in place of a model, writing <code>sample = &quot;&lt;name&gt;&quot;</code> to the file.
+From a model, the part starts with no envelope, modulators or gate,
+so the first note plays the file as recorded; its transpose, detune, pin,
+delay, filter, amp and pan stay, as they do for a model. From another sample,
+only the file changes. The model button then reads <strong>SAMPLE</strong> and the
+file&#39;s name, and the screen draws the file&#39;s waveform (a stereo file in two
+lanes, left over right) where a model&#39;s controls go. A sample part has no
+harmonics, timbre, morph or aux: its <strong>SAMPLE</strong> bank takes the OSC bank&#39;s
+place, and Randomize leaves its sample. Beside the model button, the play mode box picks its <a href="synth.html#samples">play mode</a>
+(FORWARD, REVERSE, FORWARD LOOP, REVERSE LOOP, PING PONG or REVERSE PING
+PONG). Lines on the waveform mark the slice points, and in each slice the
+start (green), loop start (yellow) and the end of the length (orange),
+moving as their knobs turn. Picking a model from the list makes it a model
+part again; one <strong>Ctrl+Z</strong> undoes either change. Adding, saving or removing
+a file in <code>sfx/</code> updates the list and the waveform while the window is
+open, and Play and the piano play the file as it is now.</li>
+<li>A <code>SPEECH</code> part lists its words beside its <strong>WORDS</strong> button, which opens a
+list over the screen: pick one of the part&#39;s words to remove it, or one of
+the project&#39;s word files (<code>words/*.lua</code>) to add it, linked as
+<code>require(&quot;words.&lt;name&gt;&quot;)</code>. With no words left, the part speaks its vowels.</li>
+</ul>
+<p>The screen shows the part: its model&#39;s name and controls (or its sample&#39;s
+name and waveform);
+its envelope, or the selected modulator&#39;s envelope or LFO; its pitch curve
+and placement; and the live output. Four knobs under it turn the fields of the
+selected bank. The banks a part has depend on what it plays:</p>
+<ul>
+<li><strong>INST</strong>: the instrument&#39;s freq, volume and <a href="synth.html#pan"><code>pan</code></a>;</li>
+<li><strong>SEND</strong>: the instrument&#39;s <a href="synth.html#reverb"><code>reverb</code></a> and
+<a href="synth.html#delay"><code>delay_send</code></a> levels, shared by both parts. At <code>0</code> the file
+writes neither field, so a dry instrument&#39;s file doesn&#39;t change.
+Randomize and Mutate leave them;</li>
+<li><strong>OSC</strong>: the model&#39;s harmonics, timbre and morph;</li>
+<li><strong>SAMPLE</strong>, on a sample part in place of OSC: its <code>start</code>, <code>loop_start</code>,
+<code>length</code> and <code>slices</code> (off at 1). The file writes each only when it isn&#39;t
+its default, as it does the play mode;</li>
+<li><strong>PLACE</strong>: transpose, detune, delay and, for a pinned part, its pitch;</li>
+<li><strong>TONE</strong>: the filter&#39;s cutoff and resonance when it has one, amp, aux
+(not on a sample part) and <code>degrade</code>. In an instrument of two parts, the
+part&#39;s own <a href="synth.html#pan"><code>pan</code></a> sits right after its amp. What doesn&#39;t fit the four
+knobs with a filter on (<code>degrade</code>, and aux beside a part&#39;s pan) moves to
+<strong>TONE 2</strong>. The file writes the part&#39;s <code>pan</code> and <code>degrade</code> only when they
+aren&#39;t <code>0</code>. Removing one of the two parts adds the other&#39;s pan to the instrument&#39;s, so it stays where it sat;
+<strong>GATE</strong> (with the gate on): its decay and colour;</li>
+<li><strong>ENV</strong>, <strong>ENV 2</strong> and <strong>PITCH</strong> for a flat envelope:
+attack, hold, decay, volume (an ADSR&#39;s attack, decay, sustain, release, with
+hold and volume on ENV 2), and the slide and its time;</li>
+<li><strong>MOD</strong> (and <strong>MOD 2</strong> for an ADSR modulator&#39;s hold and release) for the
+selected modulator: its amount, then an envelope&#39;s times or an LFO&#39;s rate in
+Hz.</li>
+</ul>
+<p>The rows under the knobs pick the bank; <strong>FLAT</strong> or <strong>MODS</strong> for the part&#39;s
+level and pitch, with the envelope shape (<strong>AHD</strong>, <strong>ADSR</strong> or <strong>DRUM</strong>), or
+the modulator slots <strong>1</strong>–<strong>4</strong>, <strong>+ENV</strong> and <strong>+LFO</strong> to add one, <strong>-</strong> to
+remove the selected one, and its kind (AHD, ADSR, DRUM or LFO). Switching to
+MODS starts the list with the modulators the flat envelope and slide play as.
+The last row holds the part&#39;s filter type (OFF or a filter), <strong>GATE</strong> for the
+low-pass gate and <strong>PIN</strong> for a fixed pitch, then the selected modulator&#39;s
+destination, LFO shape and rate (<strong>HZ</strong> or a beat division). A sample part&#39;s
+destinations are its sample controls (START, LOOP_START, LENGTH) in
+place of a model&#39;s HARMONICS, TIMBRE, MORPH and AUX, and a new envelope on it
+aims at START.</p>
+<ul>
+<li><strong>Tab</strong> cycles the banks; <strong>F1</strong>–<strong>F4</strong> select a knob.</li>
+<li><strong>Up</strong> / <strong>Down</strong> turn the selected knob, <strong>Left</strong> / <strong>Right</strong> turn it by fine
+steps; <strong>Shift</strong> snaps. Holding the arrows is one undo step. While the
+samples list is open, Up and Down browse it instead.</li>
+<li>With the mouse, drag a knob vertically or use the wheel over it; <strong>Ctrl</strong>
+gives fine steps, <strong>Shift</strong> snaps. Double-click a knob to type an exact value
+(<strong>Enter</strong> sets it, <strong>Escape</strong> cancels); right-click resets it to its default.
+Hover a knob to see the field it sets and its value on the screen&#39;s top
+line.</li>
+<li>While you drag a knob, the cursor hides and stays put, so a drag never runs
+out of screen, and comes back on the knob when you let go. Nothing else in
+the window reacts to the mouse until then: letting go over a button doesn&#39;t
+press it. This holds for every knob in the tools window.</li>
+<li><strong>Play</strong>, left of <strong>Dup</strong>, or <strong>Space</strong> plays the instrument at its
+<code>freq</code>, as <code>synth.sfx</code> plays it: every part, through the same reader as the
+game (an ADSR instrument sustains while Play or Space is held). It plays
+through the reverb and the delay at the instrument&#39;s SEND levels, set as the
+project&#39;s <a href="synth.html#sends-settings"><code>sends.lua</code></a> sets them, so their tails ring on
+after the note. While the samples list is open, Space plays the highlighted
+sample instead.</li>
+<li>The piano plays the instrument at its keys&#39; notes, not at its <code>freq</code>, and
+leaves <code>freq</code> unchanged: <strong>Z</strong>–<strong>M</strong>
+are one octave and <strong>Q</strong>–<strong>U</strong> the next, with the sharps on the row above
+(<strong>S</strong>, <strong>D</strong>, <strong>G</strong>, <strong>H</strong>, <strong>J</strong> and <strong>2</strong>, <strong>3</strong>, <strong>5</strong>, <strong>6</strong>, <strong>7</strong>).
+<code>[</code> and <code>]</code> shift the octave. An ADSR note sustains while its key is held.
+Opening another tab lets go of every held note, as if its key came up.</li>
+<li><strong>Ctrl+Z</strong> or <strong>Undo</strong> takes back one change; <strong>Revert to saved</strong> puts back
+the instrument as it was when you opened it.</li>
+<li><strong>Presets</strong>, left of the knobs, opens the <strong>factory presets</strong>: instrument
+files that ship with nekomata, listed under their categories (drums, bass,
+lead, keys, pad/strings, pluck, orchestral, FX, voice), with the picked one
+marked. Picking one replaces the open instrument with it, locks or not. <strong>New</strong> copies the picked preset&#39;s
+file into your <code>instruments/</code> folder under the next free name (<code>fx_coin_1</code>),
+opens it and starts renaming it: type its real name and press <strong>Enter</strong>, or
+press <strong>Escape</strong> to keep <code>fx_coin_1</code>. The copy is yours: a later nekomata that retunes the preset
+leaves it alone. The pad, orchestral and other spacious presets carry
+<code>reverb</code> and <code>delay_send</code> levels, so a copy sounds through your project&#39;s
+<a href="tools.html#sends">sends</a>; the rest are dry. To hear them all, run <code>examples/presets</code>, whose
+<code>instruments/</code> folder holds the factory presets.</li>
+<li>The <code>fx_</code> presets cover menus (<code>fx_select</code>, <code>fx_confirm</code>, <code>fx_error</code>),
+pickups and progress (<code>fx_gem</code>, <code>fx_heal</code>, <code>fx_level_up</code>), movement
+(<code>fx_dash</code>, <code>fx_footstep</code>, <code>fx_splash</code>), combat (<code>fx_shoot</code>, <code>fx_swing</code>,
+<code>fx_hurt</code>), magic (<code>fx_spell</code>, <code>fx_freeze</code>) and the world (<code>fx_switch</code>,
+<code>fx_glass_break</code>, <code>fx_thunder</code>). Four of them, <code>fx_charge</code>, <code>fx_alarm</code>,
+<code>fx_engine</code> and <code>fx_fire</code>, sound until your game stops them: keep the voice
+<code>synth.sfx</code> returns and pass it to <code>synth.stop</code>.</li>
+<li>The <code>drums_sampled_</code> presets (a crash, a closed and an open hi-hat) are for
+your own recordings. Picking one, or <strong>New</strong> from it, also adds a
+<strong>stand-in</strong> to your <code>sfx/</code> folder: a sound made with nekomata&#39;s synth, so
+the preset plays at once. Save your recording over it (<code>sfx/crash.wav</code>, or
+<code>sfx/hat.wav</code> for both hats: use an open one, the closed preset cuts it
+short), or press <strong>SAMPLE</strong> and <strong>Assign</strong> another file, which keeps the
+preset&#39;s envelope and <code>degrade</code>. A file already there is never overwritten,
+so a <code>crash.wav</code> of yours plays right away. Check that a recording&#39;s license
+lets you ship it: the export packs <code>sfx/</code> into your game.</li>
+<li><strong>Randomize</strong>, right of the knobs, rolls new values for the instrument&#39;s freq
+and volume and the selected part&#39;s model, controls, flat envelope, slide and
+shape; <strong>Mutate</strong> nudges those fields a little and keeps the model and shape.
+Both play the result. Each field has a padlock; click it, or press <strong>L</strong> for
+the selected knob&#39;s field, to keep that field out of the roll.</li>
+<li><strong>Ctrl+R</strong> renames the instrument file (<strong>Enter</strong> renames, <strong>Escape</strong>
+cancels). The instrument stays open, and <strong>Ctrl+Z</strong> still undoes what you did
+before the rename. Every song file that links the instrument is rewritten
+to the new name; <code>require(&quot;instruments.&lt;old&gt;&quot;)</code> calls in your game code are
+not, and the toast
+reminds you to fix them by hand.</li>
+<li><strong>Dup</strong>, left of <strong>Delete</strong>, or <strong>Ctrl+D</strong> copies the open instrument, as
+you hear it, into a new instrument file named <code>&lt;name&gt;_copy</code> (then
+<code>&lt;name&gt;_copy_2</code>, <code>_3</code>, ...; a copy of <code>kick_copy</code> is <code>kick_copy_2</code>), opens
+it and starts renaming it, as New does. Use it for a second flavor of a
+sound: the two files share nothing afterwards, so editing one never changes
+the other, and a song keeps playing the instrument it links. The copy starts
+with an empty undo history. Dup has no undo: delete the copy instead. A
+read-only instrument can&#39;t be duplicated.</li>
+<li><strong>Delete</strong>, left of <strong>Undo</strong>, deletes the instrument file after a second
+click. While a song file links the instrument, it refuses and names those
+songs: point them at another instrument first.</li>
+<li><strong>Bounce</strong>, under the file list, bounces the open instrument to
+<code>sfx/&lt;name&gt;.wav</code>; <strong>Bounce all</strong> bounces every instrument file. Both play
+each instrument at its base pitch (its <code>freq</code>). With <strong>WET</strong> on they bounce
+the reverb and delay too. The toast says what was written and what was
+skipped. See <a href="tools.html#bouncing-instruments">Bouncing instruments</a>.</li>
+</ul>
+<p>Changes save as the <a href="tools.html#tools">Tools</a> intro describes. Edits are silent, except
+that Randomize and Mutate play what they rolled. An edit to a read-only
+instrument says why in a toast.</p>
+<h3 id="bouncing-instruments"><a href="#bouncing-instruments">Bouncing instruments</a></h3><p>A <strong>bounce</strong> prints an instrument, played at one note, to a WAV file:
+<code>instruments/&lt;name&gt;.lua</code> becomes <code>sfx/&lt;name&gt;.wav</code>. From there it&#39;s an ordinary
+<a href="synth.html#samples">sample</a>: a part with <code>sample = &quot;&lt;name&gt;&quot;</code> plays it. Bounce a
+sound to freeze it (later edits to the instrument don&#39;t change the file), to
+play it as a sample instead of synthesizing it, or to take it into another
+program.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">nekomata</span> bounce                        <span class="t-c"># every instrument of the project in .</span>
+<span class="t-e">nekomata</span> bounce path/to/game laser     <span class="t-c"># just instruments/laser.lua</span>
+<span class="t-e">nekomata</span> bounce --note 48 --wet        <span class="t-c"># all at C3, with the reverb and delay</span></code></pre></div><ul>
+<li>Each instrument plays at its base pitch (its <code>freq</code>), or at <code>--note</code> (a MIDI
+note number, 60 is middle C).</li>
+<li>A one-shot (a struck model, a low-pass gate, an envelope that ends by
+itself) rings out unreleased, as <code>synth.sfx</code> plays it. An instrument with a
+part that holds while its note does is held for <code>--hold</code> ms (500 unless
+set), then released.</li>
+<li>The file ends once the sound has died away below -60 dBFS, or at 10 seconds
+for one that never does.</li>
+<li>A bounce is dry and mono: the instrument alone, so the bounced sound picks
+up the game&#39;s reverb like any other. <code>--wet</code> bounces the
+<a href="tools.html#sends">sends</a> too, as the project&#39;s <code>sends.lua</code> sets them: a stereo file
+that runs until their tails die.</li>
+<li>Files are 16-bit PCM at 48 kHz, as loud as the synth plays the instrument
+(never normalized).</li>
+<li>Each bounced file is marked as a bounce of its instrument file, so bouncing
+again overwrites it. A sound in <code>sfx/</code> of the same name that a bounce didn&#39;t
+write is skipped and left as it is; <code>--force</code> overwrites it.</li>
+<li>A sample part plays its file from <code>sfx/</code>. An instrument playing the very
+file its bounce would write (<code>instruments/jump.lua</code> playing
+<code>sfx/jump.wav</code>, as <a href="synth.html#migrating-from-file-sound-effects"><code>nekomata migrate</code></a>
+writes them) is never
+bounced, even with <code>--force</code>, so the recording is never overwritten.</li>
+<li>An instrument file that can&#39;t be read, that plays a sample that can&#39;t be,
+or that makes no sound, is skipped
+with the reason, and the others are still bounced. <code>nekomata bounce</code> exits
+with an error when any instrument was skipped.</li>
+</ul>
+<p>Bouncing only happens when you ask: live reload and <code>nekomata export</code> never
+bounce.</p>
+
+<h2 id="songs"><a href="#songs">Songs</a></h2><p>The Song tab edits the song files under <code>songs/</code> (see <a href="songs.html#song"><code>song</code></a>) on two
+screens: the <strong>arrangement screen</strong>, where the song grid and its chains are
+laid out, and the <strong>phrase screen</strong>, one phrase of the song at full width.
+<code>Enter</code> goes one level down, from a song cell to the chain pane to the phrase
+screen, and <code>Esc</code> one level up. <code>Esc</code> on the song grid does what it does on
+the other tabs.</p>
+<p>Both screens&#39; headers end with <strong>SPACE</strong>: the <a href="synth.html#spaces">space</a> open in the
+<a href="tools.html#sends">Sends tab</a>, which the song is heard through here. A song carries no
+sends of its own: in the game it plays through whichever space the game has
+switched to. Click SPACE to open the Sends tab.</p>
+<p><code>Ctrl+Shift+N</code> saves a new song file, <code>song_&lt;n&gt;</code>, opens it and starts renaming
+it: type a name and press <code>Enter</code>, or press <code>Esc</code> to keep <code>song_&lt;n&gt;</code>. To rename
+the open song file, press <code>Ctrl+Shift+R</code> or click its name under SONG (<code>Enter</code>
+renames, <code>Esc</code> cancels). A name takes letters, digits, <code>_</code> and <code>-</code>; one another
+song file has is refused, and the toast says so and leaves the name to fix.
+<code>Ctrl+Z</code> still undoes what you did before the rename. <code>require(&quot;songs.&lt;old&gt;&quot;)</code>
+calls in your game code are not changed, and the toast reminds you to fix them
+by hand.</p>
+<p>To delete the open song file, click <code>Del</code> after <code>&lt;</code> and <code>&gt;</code> under SONG, or press
+<code>Ctrl+Shift+Delete</code>, on either screen. The first press only asks; press again
+within 3 seconds to delete it, and the next song file opens (after the last
+one, the tab says there are no song files). A delete can&#39;t be undone.
+<code>require(&quot;songs.&lt;name&gt;&quot;)</code> calls in your game code are not changed, and the
+toast reminds you to fix them by hand.</p>
+<h3 id="arrangement-screen"><a href="#arrangement-screen">Arrangement screen</a></h3><p><img src="../images/tools.png" alt="Nekomata tools window on the Song tab, arranging the band example&#39;s chorus: five tracks each starting a chain, the bass chain on the right and the song overview below" loading="lazy"></p>
+<ul>
+<li><strong>Header:</strong> the song file, the song&#39;s bpm (an encoder, as on the phrase
+screen), what is playing (for the song, its play time and the tempo it
+is playing at) and CLEAR UNUSED.
+CLEAR UNUSED counts the chains no song cell names and the phrases no
+placed chain plays (<code>2 ch 5 ph</code>, or a dimmed <code>none</code>). Click it to remove
+them all; one <code>Ctrl+Z</code> puts them back. The song plays the same after.
+If the phrase on screen goes, the phrase screen shows the song&#39;s first.
+Click <code>&lt;</code> or <code>&gt;</code> beside SONG, or press <code>Ctrl+PageUp</code> / <code>Ctrl+PageDown</code>, to
+open the song file before or after.</li>
+<li><strong>Song grid</strong> (left): the song&#39;s rows, one <strong>song cell</strong> per track (8),
+each naming a chain or empty, and above each track the row it is playing.
+There is no row limit: the grid scrolls past the last filled row, and the
+empty rows after it aren&#39;t written. Beside each row&#39;s number are its
+<a href="songs.html#song">row markers</a>: <code>[</code> loop start, <code>]</code> loop back, <code>■</code> stop, each in
+a slot of its own. Click a slot to turn its marker on or off on that row,
+or use <code>Ctrl+L</code>, <code>Ctrl+B</code> and <code>Ctrl+E</code> on the cursor&#39;s row. A song with
+no markers stops after its last row; for a song that loops, put a loop
+back on its last row.</li>
+<li><strong>Chain pane</strong> (right): the chain under the cursor, one line per <strong>chain
+entry</strong> (its phrase and transpose), up to 16, then an empty line for
+adding one.</li>
+<li><strong>Song overview</strong> (bottom): the song in time order, one lane per track,
+its rows lined up across the lanes as they play: each row as long as its
+longest chain, a line marking where it starts. Each chain entry&#39;s phrase is
+a block in its chain&#39;s colour, as long as its steps last at its own steps
+per beat, with its notes marked when there is room; the cursor&#39;s song cell
+is outlined. A shorter chain repeats to fill its row and is cut off at the
+row&#39;s end, an empty song cell leaves its lane blank for the row, and an
+all-empty row takes no time. A <code>HOP</code> is followed: a chain whose last entry
+hops starts over at that step, and after a <code>HOPFF</code> the lane is blank until
+the row ends. The overview follows the row markers: it ends at a stop or
+after the last row, and follows a loop back to its loop start once, so
+the loop&#39;s first repeat shows, bracketing each pass along the foot of the
+ruler. The ruler gives the play
+time at each bar, counting every <code>TPO</code> the song plays on the way. While the
+song plays, a line marks the playhead and the overview turns a page to keep
+it in sight, following a loop back and a <code>song.jump</code>; played from the
+cursor&#39;s row, the overview starts at that row. Click a place to move the song grid&#39;s cursor, the chain pane
+and the phrase screen to the step playing there; the mouse wheel scrolls a
+song too long to fit.</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>On the song grid</th>
+<th>On the chain pane</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Arrows</td>
+<td>move the cursor</td>
+<td>move the cursor; Left/Right pick phrase or transpose</td>
+</tr>
+<tr>
+<td><code>Enter</code></td>
+<td>open the chain in the chain pane; on an empty song cell, make a new chain holding a new phrase</td>
+<td>open the phrase on the phrase screen; on the empty line, add a chain entry with a new phrase</td>
+</tr>
+<tr>
+<td><code>Esc</code></td>
+<td>drop the selection</td>
+<td>drop the selection, else back to the song grid</td>
+</tr>
+<tr>
+<td><code>Ctrl+Left/Right</code>, <code>Ctrl+Up/Down</code></td>
+<td>pick the chain by name, by 1 / by 5</td>
+<td>pick the phrase by 1 / by 5, or move the transpose by 1 / 12 semitones</td>
+</tr>
+<tr>
+<td>letters, digits, <code>_</code></td>
+<td>search the chains by name</td>
+<td>search the phrases by name (phrase column)</td>
+</tr>
+<tr>
+<td><code>Delete</code></td>
+<td>clear the song cells in place; nothing shifts</td>
+<td>remove the chain entries, closing the gap</td>
+</tr>
+<tr>
+<td><code>Insert</code></td>
+<td>add an empty row at the cursor, pushing the rows below down</td>
+<td>copy the chain entry, transpose included, pushing the rest down</td>
+</tr>
+<tr>
+<td><code>Ctrl+Delete</code></td>
+<td>delete the selection&#39;s rows, moving the rows below up</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Ctrl+L</code> / <code>Ctrl+B</code> / <code>Ctrl+E</code></td>
+<td>turn loop start / loop back / stop on or off on the cursor&#39;s row</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Shift+arrows</code></td>
+<td>select a rectangle of song cells</td>
+<td>select chain entries (Up/Down)</td>
+</tr>
+<tr>
+<td><code>Ctrl+C</code> / <code>Ctrl+X</code> / <code>Ctrl+V</code></td>
+<td>copy, cut (clearing in place), paste (overwriting down and right, cut short at track 8)</td>
+<td>copy, cut (closing the gap), paste (overwriting down, cut short at line 16)</td>
+</tr>
+<tr>
+<td><code>Alt+Up</code> / <code>Alt+Down</code></td>
+<td>move the song cells a row, swapping with what they pass (across all 8 tracks, the rows&#39; markers move too)</td>
+<td>move the chain entries a place, swapping likewise</td>
+</tr>
+<tr>
+<td><code>Ctrl+D</code></td>
+<td>clone each distinct chain the song cells name</td>
+<td>clone the chain entries&#39; phrases</td>
+</tr>
+<tr>
+<td><code>Ctrl+Shift+D</code></td>
+<td>deep clone: the chains and each distinct phrase they play</td>
+<td>as <code>Ctrl+D</code></td>
+</tr>
+<tr>
+<td><code>Ctrl+R</code></td>
+<td>rename the chain everywhere</td>
+<td>rename the phrase everywhere</td>
+</tr>
+<tr>
+<td><code>Space</code> / <code>Shift+Space</code></td>
+<td>play the song from the top / from the cursor&#39;s row, and stop</td>
+<td>play the chain alone, and stop</td>
+</tr>
+<tr>
+<td><code>Ctrl+Z</code> / <code>Ctrl+Shift+Z</code></td>
+<td>undo / redo</td>
+<td>undo / redo</td>
+</tr>
+</tbody></table>
+</div><p>New chains and phrases take the next free name, <code>01</code>, <code>02</code>, ..., with no
+prompt. A new phrase is 16 rests long and starts on the instrument the chain&#39;s
+last phrase starts on, else the song&#39;s first instrument, else the first
+instrument file in <code>instruments/</code>; a phrase always starts on an instrument, so
+with no instrument file at all, making one is refused. To put a new chain in a filled song cell,
+<code>Delete</code> it, then <code>Enter</code>. A chain holds 1 to 16 chain entries, none of them
+empty; removing a chain entry keeps its phrase in the song.</p>
+<p>Typing on a song cell, or on a chain entry&#39;s phrase, searches by name in the
+cell itself: the typed letters bright, the rest of the first match dim. With
+several matches a list opens below, sorted by name, four at a time; <code>Up</code> /
+<code>Down</code> choose, <code>Enter</code> picks, <code>Backspace</code> takes a letter back and <code>Esc</code>
+cancels, leaving the cell as it was. Nothing changes until <code>Enter</code>, and a
+letter that matches no name is ignored. While the cursor is on a song cell or
+a phrase, the number keys type into the search.</p>
+<p>There is one clipboard for song cells and one for chain entries; <code>Ctrl+V</code>
+pastes the one for where the cursor is.</p>
+<p>A row&#39;s markers stay with it: rows added or deleted above it move it and its
+markers together. Each marker change is one <code>Ctrl+Z</code>. An empty row takes no
+time, so adding one changes nothing you hear. The editor writes the markers as
+keys on the row, <code>{ &quot;verse&quot;, false, &quot;drums&quot;, loop_back = true }</code>. A song file
+that still has the retired <code>loop</code> opens read-only until <code>nekomata migrate</code>
+rewrites it (see <a href="synth.html#migrating-from-loop">Migrating from <code>loop</code></a>).</p>
+<p>A clone is named after the original: its first characters, <code>_</code> and the lowest
+free number, 8 characters in all, so <code>abcdefgh</code> clones to <code>abcde_01</code> (then
+<code>abcde_02</code>, ..., <code>abcd_100</code>, up to <code>a_999999</code>), <code>lead</code> to <code>lead_01</code>, and a
+clone of <code>abcde_01</code> is <code>abcde_02</code>. The clone replaces the original only in the
+song cells or chain entries cloned; elsewhere the original plays on. A deep
+clone copies each phrase once, so phrases the chains shared stay shared
+between the copies. A rename (<code>Ctrl+R</code>: 1 to 8 of <code>a-z</code>, <code>0-9</code> and <code>_</code>;
+<code>Enter</code> renames, <code>Esc</code> cancels) changes every song cell or chain entry that
+names the chain or phrase. Chains and phrases nothing names stay in the song
+file.</p>
+<p>The editor never leaves a song that <code>song.compile</code> refuses. An action it
+refuses changes nothing, shows nothing, and writes one line to the log: a
+clone or rename on an empty song cell, a clone on the phrase screen, removing
+or cutting a chain&#39;s last chain entry, a 17th chain entry, a clone with no
+free name left, a chain or phrase rename to a name in use or one outside the rules, a move
+past either end, and a marker that would leave a loop with no chain in it. The phrase screen&#39;s refusals are logged the same way. A
+paste cut short logs how many song cells or chain entries
+it dropped.</p>
+<p><code>Space</code> plays the whole song, as <code>song.play</code> would, from the top, or with
+<code>Shift+Space</code> from the cursor&#39;s row: each track with a chain on that row starts
+there, and the others stay silent, as <code>song.play(handle, row)</code> plays it. Each
+track&#39;s row is lit as it plays, and the song grid&#39;s cursor follows the row
+the song is on, back to a loop start at a loop back. Opening a chain or a
+phrase doesn&#39;t place it in the song, and <code>Space</code> on the chain pane or the
+phrase screen plays just that chain or phrase, looping, so a song can be
+written from the bottom up.</p>
+<h3 id="phrase-screen"><a href="#phrase-screen">Phrase screen</a></h3><p><img src="../images/songs-phrase.png" alt="The Song tab&#39;s phrase screen with the band example&#39;s bass phrase open: its chain on the left, the step grid of notes, step volumes, step commands and instruments, and the step under the cursor described below" loading="lazy"></p>
+<ul>
+<li><strong>Header:</strong> the song file, the phrase on screen, encoders for the phrase&#39;s
+steps per beat and length and the song&#39;s bpm (they work like the
+<a href="tools.html#instrument-editor">instrument editor&#39;s</a> knobs), the
+piano&#39;s octave, and the phrase&#39;s starting INSTRUMENT: click it for the next
+instrument, right-click for the one before. Click <code>&lt;</code> or <code>&gt;</code> beside SONG, or
+press <code>Ctrl+PageUp</code> / <code>Ctrl+PageDown</code>, to open the song file before or after.</li>
+<li><strong>Chain</strong> (left): the chain the phrase was opened from, with its track and
+row, and the chain entry on screen lit. Click a chain entry, or press
+<code>PageUp</code> / <code>PageDown</code>, to put its phrase on screen. <code>F</code> turns <strong>Follow</strong> on
+or off: with Follow on, while the song plays, the screen tracks the chain
+and chain entry its track is playing. <code>Ctrl+N</code> makes a new phrase, named
+<code>01</code>, <code>02</code>, ... in turn, 16 rests long, on the instrument the phrase on
+screen starts on, and adds a chain entry playing it after the one on
+screen, which it lights (a 17th chain entry is refused). <code>Ctrl+R</code>
+renames the phrase on screen (1 to 8 of <code>a-z</code>, <code>0-9</code> and <code>_</code>), and every
+chain entry that plays it follows.</li>
+<li><strong>Step list</strong> (middle): one row per step, each a step cell (note, step
+volume, and the three command columns <code>CMD</code>, <code>CMD2</code>, <code>CMD3</code>), then the
+instrument the step plays. A command that loses to one of its type to its
+right is dimmed: it doesn&#39;t play. An
+instrument the step names itself is bright; one it keeps from a step before,
+or from the phrase, is dimmed. Beat lines follow the phrase&#39;s steps per beat.</li>
+<li><strong>Step panel</strong> (bottom): the step under the cursor, its beat, where its
+instrument comes from, and the command in the column under the cursor
+(else the first) with a line of help.</li>
+</ul>
+<p>Writing is always on; there is no edit mode. The keys:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Arrows</td>
+<td>move the cursor; Left/Right step through note, volume, each command column&#39;s type and value, left to right, and instrument</td>
+</tr>
+<tr>
+<td>Piano keys</td>
+<td>write a note and play it on the step&#39;s instrument; the cursor moves down</td>
+</tr>
+<tr>
+<td><code>[</code> / <code>]</code></td>
+<td>piano octave down / up</td>
+</tr>
+<tr>
+<td><code>Backspace</code></td>
+<td>write a rest</td>
+</tr>
+<tr>
+<td><code>`</code></td>
+<td>write a tie</td>
+</tr>
+<tr>
+<td>digits (volume)</td>
+<td>type the step volume, three digits (<code>050</code> is 0.5)</td>
+</tr>
+<tr>
+<td>letters (command type)</td>
+<td>narrow the step commands the step allows; the last one left is written</td>
+</tr>
+<tr>
+<td>hex digits (command value)</td>
+<td>type the command&#39;s value, two digits</td>
+</tr>
+<tr>
+<td><code>Enter</code></td>
+<td>insert a step (the last wraps to the cursor); writes what&#39;s typed</td>
+</tr>
+<tr>
+<td><code>Delete</code></td>
+<td>delete the step; on a command column or the instrument, clear that</td>
+</tr>
+<tr>
+<td><code>Ctrl+arrows</code></td>
+<td>transpose the note, move the volume, cycle the command type, move its value, or pick the step&#39;s instrument</td>
+</tr>
+<tr>
+<td><code>Ctrl+I</code></td>
+<td>interpolate the column under the cursor (volume or a command column) between the steps around the cursor</td>
+</tr>
+<tr>
+<td><code>Ctrl+Z</code> / <code>Ctrl+Shift+Z</code></td>
+<td>undo / redo</td>
+</tr>
+<tr>
+<td><code>Space</code></td>
+<td>play the phrase alone, and stop it</td>
+</tr>
+<tr>
+<td><code>F</code></td>
+<td>Follow on / off</td>
+</tr>
+<tr>
+<td><code>Esc</code></td>
+<td>back to the chain pane</td>
+</tr>
+</tbody></table>
+</div><p>A step&#39;s instrument is picked from the instruments the song links, then the
+instrument files in <code>instruments/</code> it doesn&#39;t link yet; picking one of those
+links it in the song&#39;s <code>instruments</code> under its file name. A step with no
+instrument keeps the one before it.</p>
+<p>Changing a phrase&#39;s steps per beat keeps its steps: the phrase plays them
+faster or slower. Shortening a phrase drops the steps past its new end (undo
+brings them back, and so does lengthening it again in the same drag).</p>
+<p><code>Ctrl+I</code> ramps the column under the cursor. It takes two anchors: the nearest
+step at or above the cursor holding a value in that column, and the next step
+below holding one. On a command column both must hold a command of one type
+(<code>TBR10</code> and <code>TBR40</code>): the steps between get that type, values in a straight
+line from one to the other (<code>TBR1C</code>, <code>TBR28</code>, <code>TBR34</code>), except those whose
+kind doesn&#39;t take it (a <code>PSL</code> skips ties and rests). On the volume part a note
+or a tie with a step volume is an anchor, and the bare ties between get
+volumes, so a note fades out over its ties. One <code>Ctrl+I</code> is one undo. Without
+two anchors, with two command types, or with no step between to fill, it
+changes nothing and says why.</p>
+<p><code>Space</code> plays the phrase on its own, as <code>song.play</code> plays it inside a song: at
+the song&#39;s bpm, on its instruments, looping. Undo covers every edit, one
+history for the whole song file, both screens. <code>Ctrl+D</code> (clone) is refused on
+this screen.</p>
+<p>The tab <a href="tools.html#tools">saves</a> the whole file on every change, with the
+header comment <code>-- Song file written by the nekomata song editor.</code>: phrases as
+token arrays, a step that names an instrument as
+<code>{ note = &quot;C4&quot;, instrument = &quot;lead&quot; }</code>. A song file that isn&#39;t plain data, or
+that <code>song.compile</code> refuses (changed outside the tool), opens read-only: one red
+line, <code>read-only: &lt;reason&gt;</code>, with the song still drawn and every edit refused.
+It opens again for editing when the file changes on disk.</p>
+
+<h2 id="palette-editor"><a href="#palette-editor">Palette editor</a></h2><p><img src="../images/palette-tab.png" alt="The Palette tab on a copy of the spr example with slot 8 recolored from fff1e8 to f0a050: the sixteen swatches with slot 8 selected, its source color in a band at its right, the cell preview showing the cat white before and ginger after, and slot 8&#39;s hex field and H, S, V and light encoders" loading="lazy"></p>
+<p>The <strong>Palette</strong> tab (ADR 0035). Shows a swatch for every slot of the palette
+the game draws with, and changes it without touching <code>palette.png</code>: every
+change goes to <a href="graphics.html#palette-edits-paletteeditslua"><code>palette/edits.lua</code></a>, and the
+running game recolors as you work.</p>
+<ul>
+<li>Click a swatch to select its slot. <strong>C</strong> copies the slot&#39;s number, or its
+<code>gfx.COLOR_*</code> name while the palette is Pico-8&#39;s with no edits.</li>
+<li>Each swatch shows its current color with its source color (the one in
+<code>palette.png</code>, the color to paint new pixels with) in a band at its right.
+Two slots of the same current color are both marked as duplicates.</li>
+<li>The selected slot has a hex field (click it and type <code>rrggbb</code>) and four
+encoders: drag or scroll to turn, Ctrl for fine, Shift to snap, double-click
+to type a value, right-click to take that one value back to the source
+color&#39;s.<ul>
+<li><strong>RGB | HSV</strong> beside the hex field picks what the first three set. H is 0
+to 359 degrees (Shift snaps to 15), S and V are 0 to 100 (Shift snaps to
+5), and R, G and B are 0 to 255 (Shift snaps to <code>00</code>, <code>11</code> … <code>ff</code>).</li>
+<li><strong>light</strong> is the color&#39;s lightness: how bright it looks to the eye, 0
+(black) to 100 (white). V doesn&#39;t tell you that: pure yellow and pure blue
+both have V 100, but lightness 97 and 45. Turning it keeps the hue, and
+fades the color where RGB has none that strong at that lightness.</li>
+<li>While the slot stays selected, turning S, V or light to an end and back
+brings the hue back. Undo, or setting the color any other way, forgets it.</li>
+</ul>
+</li>
+<li><strong>L</strong>, or the <strong>Greyscale</strong> button, draws each swatch as the grey of its
+lightness, to check that a ramp&#39;s steps are even. It&#39;s only a view: the
+palette doesn&#39;t change, and the source color bands stay in color.</li>
+<li><strong>Shift+click</strong> another swatch to make a color ramp: the slots between the
+selected slot and the clicked one take evenly spaced colors from one to the
+other, and those two keep theirs. The colors go straight from end to end, so
+two far-apart hues pass through duller ones. For a ramp that shifts hue, set
+a color in the middle and ramp each half. With no slot between the two, a
+toast says so; <strong>Insert</strong> makes room.</li>
+<li><strong>Reset to source color</strong> shows the slot&#39;s source color again.</li>
+<li><strong>Add</strong> puts a new slot at the end of the palette, <strong>Insert</strong> puts one right
+after the selected slot. A new slot has no source pixels and starts in the
+color of the slot before it. The palette holds at most 256 slots.</li>
+<li><strong>Delete</strong> removes the selected slot. Its pixels in the art become
+off-palette: they keep drawing as painted, but no recolor reaches them.</li>
+<li>Drag a swatch onto another to move the slot there, or move the selected slot
+one place with <strong>Alt+←/→</strong>. The art looks the same after a move or a delete:
+each pixel follows its color to its new slot number, and so do the cell
+edits&#39; <code>remap</code> and <code>transparent</code> slots in <code>sprites/edits.lua</code> (an entry
+naming a deleted slot goes). Slot numbers in your Lua code (<code>cls(9)</code>) can&#39;t
+follow, so a toast warns that they now name different colors. While
+<code>sprites/edits.lua</code> is read-only, slots don&#39;t move.</li>
+<li>Drop a palette file from another program onto the window to import it, as
+loading a palette does in Pico-8: its color <em>i</em> becomes slot <em>i</em>&#39;s color,
+and the art recolors slot by slot. A longer palette adds slots; a shorter
+one deletes the slots past its end (their cell edits entries go, as with
+<strong>Delete</strong>). The tab reads <code>.hex</code> (one <code>rrggbb</code> per line, as Lospec
+exports), GIMP <code>.gpl</code>, JASC <code>.pal</code>, Paint.NET <code>.txt</code> and <code>.png</code> (its
+distinct opaque colors, in reading order). A file it can&#39;t read, or one of
+more than 256 colors, is refused and nothing changes; so is a drop that
+would delete slots while <code>sprites/edits.lua</code> is read-only. The whole import
+is one undo step.</li>
+<li>The cell preview shows one cell of the sprite sheet twice, side by side:
+<strong>before</strong> in the source palette and <strong>after</strong> with your palette changes,
+both with the cell&#39;s <a href="tools.html#sheet-editor">cell edits</a>. After follows every change
+as you make it. Off-palette pixels (a color in no slot, or a deleted slot&#39;s)
+are crossed out in red: they draw as painted and follow no recolor. The
+arrows step to the previous or next cell that draws something, wrapping at
+the ends, with the cell&#39;s sprite index between them. Click a pixel in
+either image to select the slot it draws in now; an off-palette pixel
+selects nothing. Without a <code>sprites.png</code> that draws something, the preview
+says so.</li>
+<li>Each drag, typed value, button press, move or ramp is one undo step (<strong>Ctrl+Z</strong>)
+and saves the file whole when it ends, with <code>sprites/edits.lua</code> when slots
+moved; one undo restores both. Without the file the tab opens on the
+source palette, and the first change creates it.</li>
+<li>A file that isn&#39;t plain data, or has an entry the editor can&#39;t read, opens
+read-only and is never overwritten. A change made outside the tab, to it or
+to <code>palette.png</code>, reopens it.</li>
+</ul>
+
+<h2 id="sheet-editor"><a href="#sheet-editor">Sheet editor</a></h2><p><img src="../images/sheet.png" alt="The Sheet tab with the spr example&#39;s sprite sheet: eight numbered cells, cell 3 selected and named in the header, and the palette strip below" loading="lazy"></p>
+<p>The <strong>Sheet</strong> tab (ADR 0033). Shows your sprite sheet with a 1-based grid
+overlay matching <code>gfx.spr</code>. Click a cell to copy its index, or right-drag to
+grab a rectangle for <code>sspr</code>. The current selection is shown in the header and
+highlighted on the sheet.</p>
+<p>It also edits single cells without touching <code>sprites.png</code>: a flip, a turn, a
+recolor or a clear is a <strong>cell edit</strong>, saved to <code>sprites/edits.lua</code>. The engine
+applies the cell edits whenever it loads the sheet, on every platform, so
+<code>gfx.spr</code>, <code>gfx.sspr</code>, <code>gfx.get_spr_px</code>, the window icon, the exported icons
+and the Anim tab all see the edited cells. <code>sprites.png</code> stays your paint
+program&#39;s file: reset a cell and its original pixels are back.</p>
+<ul>
+<li><strong>WASD</strong>, hold <strong>middle mouse</strong> and drag, or hold <strong>space</strong> and drag with the
+left mouse to pan. <strong>Q</strong> / <strong>E</strong> or the <strong>scroll wheel</strong> to zoom out / in
+(0.5×–20×). Wheel zoom is anchored on the cursor, so the pixel under the mouse
+stays put. <strong>0</strong> resets the view.</li>
+<li><strong>R</strong> toggles the grid and index overlay.</li>
+<li><strong>B</strong> cycles the viewport background color (gray / black / white) so cells
+stay visible regardless of palette.</li>
+<li><strong>Left click</strong> a cell to copy its 1-based <code>spr</code> index. That cell is the one
+the edits below act on.</li>
+<li><strong>Right click + drag</strong> to select a cell-aligned rectangle and copy
+<code>sx,sy,sw,sh</code> ready to paste into <code>gfx.sspr(...)</code>. Drag direction doesn&#39;t
+matter; the rect is normalized and clamped to the sheet.</li>
+<li><strong>F</strong> flips the picked cell left to right, <strong>Shift+F</strong> top to bottom. <strong>T</strong>
+turns it a quarter turn clockwise, <strong>Shift+T</strong> counter-clockwise. Flips and
+turns act on the cell as it shows, so any mix reaches all eight orientations.</li>
+<li>The <strong>palette strip</strong> below the sheet recolors the picked cell: click a slot,
+then the slot it should draw as, or the checkered swatch to make it
+transparent. Click a slot, then the same slot, to undo its recolor. Pixels
+that match no palette color are left alone.</li>
+<li><strong>Delete</strong> or <strong>Backspace</strong> clears the picked cell, so it draws nothing.
+<strong>Shift</strong> with either resets it: its cell edit goes and its source pixels
+are back.</li>
+<li><strong>Ctrl+Z</strong> undoes the last edit.</li>
+<li><strong>G</strong> switches the view between the sheet and <code>sprites.png</code> as painted.</li>
+<li>Edited cells are outlined. The header shows the sheet pixel coords under the
+cursor and the picked cell&#39;s edit.</li>
+</ul>
+<p>Cell edits are keyed by cell position, <code>&quot;col,row&quot;</code> counted from 0, so
+widening <code>sprites.png</code> keeps each edit on its art. An edit for a cell that is no
+longer on the sheet is skipped with a warning. A file with an entry the engine
+can&#39;t read opens read-only, so a save never drops that entry: fix it by hand.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- sprites/edits.lua, as the sheet editor writes it</span>
+<span class="t-k">return</span> {
+  [<span class="t-s">"3,0"</span>] = { flip_x = <span class="t-k">true</span>, turns = <span class="t-n">1</span>, remap = { [<span class="t-n">9</span>] = <span class="t-n">3</span> } },
+  [<span class="t-s">"0,1"</span>] = { flip_y = <span class="t-k">true</span>, transparent = { <span class="t-n">1</span> } },
+  [<span class="t-s">"5,2"</span>] = { empty = <span class="t-k">true</span> },
+}</code></pre></div>
+<h2 id="animation-editor"><a href="#animation-editor">Animation editor</a></h2><p><img src="../images/anim.png" alt="The Anim tab with the animation example&#39;s cat: idle, walk and bonk timelines, the preview and the file text" loading="lazy"></p>
+<p>The <strong>Anim</strong> tab (ADR 0015). It edits the
+<a href="animation.html#animation-files-and-the-animation-player">animation files</a> under
+<code>&lt;project&gt;/animations/</code>, each holding one character&#39;s or object&#39;s named
+animations, built from cells of <code>sprites.png</code>. The list on the left shows the
+files and opens the first; pick another (click it, or <strong>PgUp</strong> / <strong>PgDn</strong>) to
+open it. <strong>New file</strong> under the list creates the next free <code>anim_&lt;n&gt;</code>, opens it
+and starts renaming it: type a name and press <strong>Enter</strong>, or press <strong>Escape</strong> to
+keep <code>anim_&lt;n&gt;</code>. <strong>Rename</strong> under it renames the open file (<strong>Enter</strong> renames,
+<strong>Escape</strong> cancels), and <strong>Ctrl+Z</strong> still undoes what you did before;
+<code>require(&quot;animations.&lt;old&gt;&quot;)</code> calls in your game code are not changed, and the
+toast reminds you to fix them by hand. <strong>Delete</strong> deletes the open file after a
+second click.</p>
+<p>The tab has three parts:</p>
+<ul>
+<li><strong>The top band</strong> plays every animation in the file side by side from one
+preview clock, flashing each animation event as it fires. Beside it are the
+transport (play / pause, <strong>Restart</strong> and the preview speed, 0.25× to 2×) and
+the whole-animation actions: <strong>Undo</strong>, <strong>Reverse</strong> (flips the order of the
+selected animation&#39;s animation frames) and <strong>Even out</strong>, which gives each of
+its animation frames the same duration at the picked rate (6, 8, 12 or 24
+animation frames a second; 8 is 125 ms each).</li>
+<li><strong>The rows</strong>, one per animation: its name and mode on the left, its animation
+frames as blocks on a shared millisecond ruler on the right, animation events
+as flags above their blocks, and a playhead. <strong>+ Add</strong> under the last row
+adds an animation.</li>
+<li><strong>The drawer</strong> at the bottom: the sprite sheet, with the selected animation&#39;s
+cells numbered in play order, and the file&#39;s text.</li>
+</ul>
+<p>The preview calls the same <code>anim</code> functions as a game, so it plays exactly as
+the game does.</p>
+<ul>
+<li><strong>Up</strong> / <strong>Down</strong> select a row, scrolling the rows when it is out of view;
+<strong>Down</strong> on the last row brings <strong>+ Add</strong> into view. <strong>P</strong> plays or pauses
+the preview, <strong>Home</strong> restarts it.</li>
+<li>Click a sheet cell to add it as an animation frame to the selected row,
+after the selected block (or at the end). Drag across cells to add the run in
+drag order. A new block takes the duration of the row&#39;s last one (100 ms in
+an empty row). The sheet pans and zooms as in the <a href="tools.html#sheet-editor">Sheet editor</a>.</li>
+<li>Drag a block&#39;s right edge to retime it (in 10 ms steps; hold <strong>Shift</strong> for
+1 ms). Drag a block onto another to move it. <strong>Delete</strong> or <strong>Backspace</strong>
+removes the selected block.</li>
+<li>Double-click a block or its flag to type its animation event name.</li>
+<li>Click a row&#39;s <strong>loop</strong> / <strong>once</strong> to switch its mode. Its <strong>ren</strong>, <strong>dup</strong> and
+<strong>del</strong> rename, duplicate and delete the animation. A duplicate of <code>walk</code> is
+<code>walk_copy</code>, then <code>walk_copy_2</code>; a duplicate of <code>walk_copy</code> is <code>walk_copy_2</code>
+too. The duplicate&#39;s rename opens at once: type a name and press <strong>Enter</strong>, or
+press <strong>Escape</strong> to keep the one it has.</li>
+<li>The wheel over the rows zooms the time axis; <strong>Shift+wheel</strong> scrolls it.</li>
+<li><strong>Ctrl+Z</strong> undoes one change.</li>
+</ul>
+<p>Changes save as the <a href="tools.html#tools">Tools</a> intro describes. Saving a new <code>sprites.png</code>
+updates the drawer without losing its zoom or pan.</p>
+
+<h2 id="saves"><a href="#saves">Saves</a></h2><p>The save inspector. Reads the project&#39;s <code>_config().game_id</code> and shows the
+current <code>save.json</code> contents alongside the resolved file path. Useful for
+debugging save formats and inspecting state between runs without leaving the
+editor.</p>
+<ul>
+<li>Save JSON is shown raw; the engine already pretty-prints it on write.</li>
+<li><strong>R</strong> or the <strong>Refresh</strong> button rereads the file from disk; the inspector
+doesn&#39;t auto-poll, so hit refresh after the running game has saved.</li>
+<li><strong>Clear</strong> deletes the save file. The next <code>neko.load()</code> returns <code>nil</code>.</li>
+<li><strong>Open in File Manager</strong> reveals the containing directory in the OS default
+file manager (<code>xdg-open</code> on Linux, <code>open</code> on macOS, <code>explorer</code> on Windows).</li>
+</ul>
+
+<h2 id="sends"><a href="#sends">Sends</a></h2><p>Edits the project&#39;s <a href="synth.html#spaces">spaces</a>: one knob for each setting of the
+reverb (<strong>decay</strong>, <strong>tone</strong>, <strong>level</strong>) and of the delay (<strong>time</strong>,
+<strong>feedback</strong>, <strong>tone</strong>, <strong>width</strong>, <strong>level</strong>) of the open space, each showing
+its value. The tab opens the default space, <a href="synth.html#sends-settings"><code>sends.lua</code></a>,
+with the project&#39;s settings, or the defaults when it has no <code>sends.lua</code>; a
+file is written on the first change. A problem the reader finds in the file (a
+value out of range, an unknown key) is listed under the knobs.</p>
+<p>The picker above the knobs lists the default space and every space file;
+click one to open it. The whole tools window plays through the open space. When
+the spaces fill more than three rows, scroll the picker with the wheel or its
+<strong>^</strong> and <strong>v</strong> arrows. <strong>New</strong> saves a copy of the open space under a name you
+type, <strong>Rename</strong> (or <strong>Ctrl+R</strong>) renames its file, and <strong>Delete</strong>, pressed twice,
+deletes it; the default space can&#39;t be renamed or deleted, and neither changes
+your <code>synth.space</code> calls.</p>
+<p>The knobs work as the <a href="tools.html#instrument-editor">instrument editor&#39;s</a>.
+<strong>Ctrl+Z</strong> undoes. Every finished change is saved at once, and a game running in <code>nekomata dev</code> and the instrument editor&#39;s preview
+pick up the new settings as soon as it is.</p>
+<p>The tab plays nothing itself: to hear the sends, preview an instrument whose
+<strong>reverb</strong> or <strong>delay_send</strong> level is turned up in the instrument editor.</p>
+
+<h2 id="bring-your-own-tools"><a href="#bring-your-own-tools">Bring Your Own Tools</a></h2><p>Nekomata&#39;s tools window covers synth sound effects and music
+(<a href="tools.html#instrument-editor">Instruments</a>, <a href="tools.html#songs">Songs</a>) and sprite animation
+(<a href="tools.html#animation-editor">Animation editor</a>), but it has no sprite editor, <code>.wav</code>
+sound effect generator or map editor. You can find assets to use on
+<a href="https://opengameart.org/">opengameart.org</a> and <a href="https://itch.io">itch.io</a> or
+make your own. Here are some tools worth checking out that work well with
+Nekomata:</p>
+<ul>
+<li><strong>Sprite Editors</strong>:<ul>
+<li><a href="https://www.aseprite.org/">Aseprite</a>: an excellent pixel art editor</li>
+<li><a href="https://www.piskelapp.com/">Piskel</a>: free, online sprite editor</li>
+</ul>
+</li>
+<li><strong>Sound</strong>:<ul>
+<li><a href="https://sfxr.me/">jsfxr</a>: 8-bit sound effect generator; download WAVs</li>
+<li><a href="https://1bitdragon.com/">1BITDRAGON</a>: an easy-to-use music creation tool</li>
+<li><a href="https://github.com/adamico/pikutracker">pikutracker</a>: a PICO-8 music
+tracker that also opens <code>.p8</code> and <code>.p8.png</code> carts and MIDI files (up to 4
+voices). Its Nekomata Export writes them as songs and instruments into your
+project, and lists what it couldn&#39;t carry over. The 0.1.0 release doesn&#39;t
+have that export yet: build pikutracker from source</li>
+</ul>
+</li>
+<li><strong>Map Editors</strong>:<ul>
+<li><a href="https://www.mapeditor.org/">Tiled</a>: free and open source map editor with
+Lua export</li>
+</ul>
+</li>
+</ul>
+</div>
+    <p class="next"><a class="button" href="debugging.html">Next: Debugging and shortcuts</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

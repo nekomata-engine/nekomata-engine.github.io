@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Dialog · Nekomata</title>
+<meta name="description" content="A typewriter text box.">
+<meta property="og:title" content="Dialog · Nekomata">
+<meta property="og:description" content="A typewriter text box.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Dialog</h1>
+  <p class="lead">A typewriter text box. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/dialog">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/dialog.neko" data-player="../engine/player.html" data-title="Dialog">
+    <img src="../shots/dialog.png" alt="Dialog, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Typewriter dialog box demo</span>
+
+<span class="t-k">local</span> CPS = <span class="t-n">40</span>        <span class="t-c">-- typewriter speed in chars/sec</span>
+<span class="t-k">local</span> CLICK_EVERY = <span class="t-n">3</span> <span class="t-c">-- play sfx once per N revealed chars</span>
+<span class="t-k">local</span> PAD = <span class="t-n">6</span>         <span class="t-c">-- inner padding for the frames</span>
+<span class="t-k">local</span> LINE_H = <span class="t-n">12</span>     <span class="t-c">-- monogram line height; see neko.measure_text</span>
+<span class="t-k">local</span> SPEAKER_H = <span class="t-n">18</span>
+<span class="t-k">local</span> MSG_H = <span class="t-n">56</span>
+<span class="t-k">local</span> MSG_MARGIN = <span class="t-n">6</span>
+
+<span class="t-c">-- Speakers carry their own color so each line reads at a glance.</span>
+<span class="t-k">local</span> SPEAKER = {
+  SNAKE   = { name = <span class="t-s">"Snake"</span>, color = <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY },
+  OTACON  = { name = <span class="t-s">"Otacon"</span>, color = <span class="t-e">gfx</span>.COLOR_PEACH },
+  COLONEL = { name = <span class="t-s">"Colonel"</span>, color = <span class="t-e">gfx</span>.COLOR_YELLOW },
+  MEILING = { name = <span class="t-s">"Mei Ling"</span>, color = <span class="t-e">gfx</span>.COLOR_PINK },
+  KAZ     = { name = <span class="t-s">"KAZ"</span>, color = <span class="t-e">gfx</span>.COLOR_ORANGE },
+}
+
+<span class="t-c">-- The script. Each entry: { speaker, text }. \n wraps a line.</span>
+<span class="t-k">local</span> SCRIPT = {
+  { SPEAKER.COLONEL, <span class="t-s">"Snake, this is Colonel Campbell.\nDo you read me?"</span> },
+  { SPEAKER.SNAKE,   <span class="t-s">"Loud and clear, Colonel."</span> },
+  { SPEAKER.OTACON,  <span class="t-s">"Snake, you have to find the\ncardboard box."</span> },
+  { SPEAKER.SNAKE,   <span class="t-s">"..."</span> },
+  { SPEAKER.SNAKE,   <span class="t-s">"Kept you waiting, huh?"</span> },
+  { SPEAKER.MEILING, <span class="t-s">"A man's life is not measured\nin years..."</span> },
+  { SPEAKER.MEILING, <span class="t-s">"...but in the deeds of his heart."</span> },
+  { SPEAKER.OTACON,  <span class="t-s">"Snake! Watch out for the\nCyborg Ninja!"</span> },
+  { SPEAKER.SNAKE,   <span class="t-s">"Metal Gear?!"</span> },
+  { SPEAKER.KAZ,     <span class="t-s">"They played us like a damn fiddle!"</span> },
+}
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Typewriter Dialog"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    idx = <span class="t-n">1</span>,        <span class="t-c">-- current entry in SCRIPT</span>
+    revealed = <span class="t-n">0</span>,   <span class="t-c">-- how many chars of the current line are visible</span>
+    elapsed = <span class="t-n">0</span>,    <span class="t-c">-- seconds spent typing the current line</span>
+    last_click = <span class="t-n">0</span>, <span class="t-c">-- # of chars at last click sfx (for rate-limiting)</span>
+    blink_t = <span class="t-n">0</span>,    <span class="t-c">-- accumulator for the prompt indicator</span>
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> current()
+  <span class="t-k">return</span> SCRIPT[State.idx]
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> full_text()
+  <span class="t-k">local</span> entry = current()
+  <span class="t-k">return</span> entry <span class="t-k">and</span> entry[<span class="t-n">2</span>] <span class="t-k">or</span> <span class="t-s">""</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> is_complete()
+  <span class="t-k">return</span> State.revealed &gt;= #full_text()
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> complete_line()
+  State.revealed = #full_text()
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> advance()
+  State.idx = State.idx + <span class="t-n">1</span>
+  State.revealed = <span class="t-n">0</span>
+  State.elapsed = <span class="t-n">0</span>
+  State.last_click = <span class="t-n">0</span>
+  <span class="t-c">-- Loop the script for an endless demo.</span>
+  <span class="t-k">if</span> State.idx &gt; #SCRIPT <span class="t-k">then</span>
+    State.idx = <span class="t-n">1</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">local</span> entry = current()
+  <span class="t-k">if</span> entry == <span class="t-k">nil</span> <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-k">end</span>
+
+  State.blink_t = State.blink_t + dt
+
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    <span class="t-k">if</span> is_complete() <span class="t-k">then</span>
+      advance()
+    <span class="t-k">else</span>
+      complete_line()
+    <span class="t-k">end</span>
+    <span class="t-k">return</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-k">not</span> is_complete() <span class="t-k">then</span>
+    State.elapsed = State.elapsed + dt
+    <span class="t-k">local</span> target = math.min(math.floor(State.elapsed * CPS), #full_text())
+    <span class="t-k">if</span> target &gt; State.revealed <span class="t-k">then</span>
+      State.revealed = target
+      <span class="t-c">-- Subtle typewriter audio: rate-limited by CLICK_EVERY chars,</span>
+      <span class="t-c">-- and skipped on whitespace so spaces don't tick.</span>
+      <span class="t-k">if</span> State.revealed - State.last_click &gt;= CLICK_EVERY <span class="t-k">then</span>
+        <span class="t-k">local</span> last_char = full_text():sub(State.revealed, State.revealed)
+        <span class="t-k">if</span> last_char:match(<span class="t-s">"%S"</span>) <span class="t-k">then</span>
+          <span class="t-e">synth</span>.sfx(require(<span class="t-s">"instruments.click"</span>))
+        <span class="t-k">end</span>
+        State.last_click = State.revealed
+      <span class="t-k">end</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- Two-color frame: filled black plus a 1-pixel inset outline. Mirrors</span>
+<span class="t-c">-- 1_bit_fantasy's DrawFrame, scaled for the smaller nekomata canvas.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> draw_frame(x, y, w, h)
+  <span class="t-e">gfx</span>.rect_fill(x, y, w, h, <span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.rect(x + <span class="t-n">1</span>, y + <span class="t-n">1</span>, w - <span class="t-n">2</span>, h - <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> visible_text()
+  <span class="t-k">return</span> full_text():sub(<span class="t-n">1</span>, State.revealed)
+<span class="t-k">end</span>
+
+<span class="t-c">-- Wrap-aware draw: text holds explicit \n line breaks, so split and</span>
+<span class="t-c">-- draw each line on its own row.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> draw_lines(text, x, y, color)
+  <span class="t-k">local</span> cursor_y = y
+  <span class="t-k">for</span> line <span class="t-k">in</span> (text .. <span class="t-s">"\n"</span>):gmatch(<span class="t-s">"([^\n]*)\n"</span>) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.text(line, x, cursor_y, color)
+    cursor_y = cursor_y + LINE_H
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_message_frame()
+  <span class="t-k">local</span> box_x = MSG_MARGIN
+  <span class="t-k">local</span> box_y = <span class="t-e">neko</span>.GAME_H - MSG_H - MSG_MARGIN
+  <span class="t-k">local</span> box_w = <span class="t-e">neko</span>.GAME_W - <span class="t-n">2</span> * MSG_MARGIN
+  draw_frame(box_x, box_y, box_w, MSG_H)
+  draw_lines(
+    visible_text(),
+    box_x + PAD,
+    box_y + PAD,
+    <span class="t-e">gfx</span>.COLOR_WHITE
+  )
+
+  <span class="t-c">-- Active indicator</span>
+  <span class="t-k">if</span> is_complete() <span class="t-k">and</span> (State.blink_t * <span class="t-n">2</span>) % <span class="t-n">2</span> &lt; <span class="t-n">1</span> <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.circ_fill(
+      box_x + box_w - PAD - <span class="t-n">6</span>,
+      box_y + MSG_H - PAD - LINE_H / <span class="t-n">2</span>,
+      <span class="t-n">3</span>,
+      <span class="t-e">gfx</span>.COLOR_WHITE
+    )
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_speaker_frame()
+  <span class="t-k">local</span> entry = current()
+  <span class="t-k">if</span> entry == <span class="t-k">nil</span> <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-k">end</span>
+  <span class="t-k">local</span> sp = entry[<span class="t-n">1</span>]
+  <span class="t-k">local</span> label = sp.name
+  <span class="t-c">-- Size the speaker box to the label width plus a comfortable margin.</span>
+  <span class="t-k">local</span> label_w = <span class="t-e">neko</span>.measure_text(label)
+  <span class="t-k">local</span> box_w = label_w + PAD * <span class="t-n">2</span>
+  <span class="t-k">local</span> box_x = MSG_MARGIN + PAD
+  <span class="t-k">local</span> box_y = <span class="t-e">neko</span>.GAME_H - MSG_H - MSG_MARGIN - SPEAKER_H + <span class="t-n">2</span>
+  draw_frame(box_x, box_y, box_w, SPEAKER_H)
+  <span class="t-e">gfx</span>.text(label, box_x + PAD, box_y + <span class="t-n">4</span>, sp.color)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  <span class="t-c">-- Stage background</span>
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, <span class="t-n">30</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> x = (i * <span class="t-n">23</span>) % <span class="t-e">neko</span>.GAME_W
+    <span class="t-k">local</span> y = (i * <span class="t-n">17</span>) % (<span class="t-e">neko</span>.GAME_H - MSG_H - <span class="t-n">24</span>)
+    <span class="t-e">gfx</span>.px(x, y, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Hint</span>
+  <span class="t-k">local</span> b1 = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN1) <span class="t-k">or</span> <span class="t-s">"BTN1"</span>
+  <span class="t-e">gfx</span>.text(
+    b1 .. <span class="t-s">": skip / advance"</span>,
+    <span class="t-n">200</span>,
+    <span class="t-e">neko</span>.GAME_H - MSG_H - SPEAKER_H,
+    <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY
+  )
+
+  draw_message_frame()
+  draw_speaker_frame()
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

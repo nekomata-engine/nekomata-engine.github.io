@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Custom pause menu · Nekomata</title>
+<meta name="description" content="Replacing the built-in pause menu.">
+<meta property="og:title" content="Custom pause menu · Nekomata">
+<meta property="og:description" content="Replacing the built-in pause menu.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Custom pause menu</h1>
+  <p class="lead">Replacing the built-in pause menu. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/custom_menu.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/custom_menu.neko" data-player="../engine/player.html" data-title="Custom pause menu">
+    <img src="../shots/custom_menu.png" alt="Custom pause menu, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"><button type="button" tabindex="-1" class="key-left" data-key="65">◀</button><button type="button" tabindex="-1" class="key-up" data-key="87">▲</button><button type="button" tabindex="-1" class="key-down" data-key="83">▼</button><button type="button" tabindex="-1" class="key-right" data-key="68">▶</button></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button><button type="button" tabindex="-1" class="key-enter" data-key="13">Enter</button><button type="button" tabindex="-1" class="key-escape" data-key="27">Esc</button><button type="button" tabindex="-1" class="key-p" data-key="80">P</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Custom pause menu demo. Disables the built-in pause overlay via</span>
+<span class="t-c">-- `_config().pause_menu = false`, then rebuilds an equivalent (smaller)</span>
+<span class="t-c">-- menu in pure Lua using the standalone APIs:</span>
+<span class="t-c">--</span>
+<span class="t-c">--   * `neko.toggle_fullscreen` / `neko.is_fullscreen`</span>
+<span class="t-c">--   * `neko.quit`               (hidden on web, where it freezes the canvas)</span>
+<span class="t-c">--   * `neko.PLATFORM`           (used to gate the Quit row)</span>
+<span class="t-c">--   * `input.key_pressed`        (raw keyboard, for menu open/close)</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Player drives a square around with WASD; press Esc, P, or Enter to</span>
+<span class="t-c">-- pop the custom menu.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> {
+    name = <span class="t-s">"Custom Menu Demo"</span>,
+    pause_menu = <span class="t-k">false</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> menu_open = <span class="t-k">false</span>
+<span class="t-k">local</span> cursor = <span class="t-n">1</span>
+<span class="t-k">local</span> px, py = <span class="t-n">60</span>, <span class="t-n">30</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> build_items()
+  <span class="t-k">local</span> items = {
+    { label = <span class="t-s">"Resume"</span>, action = <span class="t-k">function</span>()
+      menu_open = <span class="t-k">false</span>
+    <span class="t-k">end</span> },
+    { label = <span class="t-s">"Toggle Fullscreen"</span>, action = <span class="t-k">function</span>()
+      <span class="t-e">neko</span>.toggle_fullscreen()
+    <span class="t-k">end</span> },
+  }
+  <span class="t-c">-- neko.quit on web only freezes the canvas; hide the row there so a</span>
+  <span class="t-c">-- player can't accidentally brick the page.</span>
+  <span class="t-k">if</span> <span class="t-e">neko</span>.PLATFORM ~= <span class="t-s">"web"</span> <span class="t-k">then</span>
+    table.insert(items, { label = <span class="t-s">"Quit Game"</span>, action = <span class="t-k">function</span>()
+      <span class="t-e">neko</span>.quit()
+    <span class="t-k">end</span> })
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> items
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> items
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  items = build_items()
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> update_menu()
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.UP) <span class="t-k">then</span>
+    cursor = cursor - <span class="t-n">1</span>
+    <span class="t-k">if</span> cursor &lt; <span class="t-n">1</span> <span class="t-k">then</span> cursor = #items <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.DOWN) <span class="t-k">then</span>
+    cursor = cursor + <span class="t-n">1</span>
+    <span class="t-k">if</span> cursor &gt; #items <span class="t-k">then</span> cursor = <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.key_pressed(<span class="t-e">input</span>.KEY_ENTER) <span class="t-k">or</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    items[cursor].action()
+  <span class="t-k">end</span>
+  <span class="t-c">-- Esc / P also close the menu, mirroring how the built-in pause feels.</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.key_pressed(<span class="t-e">input</span>.KEY_ESCAPE) <span class="t-k">or</span> <span class="t-e">input</span>.key_pressed(<span class="t-e">input</span>.KEY_P) <span class="t-k">then</span>
+    menu_open = <span class="t-k">false</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> update_game()
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span> px = px - <span class="t-n">4</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span> px = px + <span class="t-n">4</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.UP) <span class="t-k">then</span> py = py - <span class="t-n">4</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.DOWN) <span class="t-k">then</span> py = py + <span class="t-n">4</span> <span class="t-k">end</span>
+  <span class="t-c">-- Any of the engine's old pause triggers opens our custom menu.</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.key_pressed(<span class="t-e">input</span>.KEY_ESCAPE)
+    <span class="t-k">or</span> <span class="t-e">input</span>.key_pressed(<span class="t-e">input</span>.KEY_P)
+    <span class="t-k">or</span> <span class="t-e">input</span>.key_pressed(<span class="t-e">input</span>.KEY_ENTER) <span class="t-k">then</span>
+    menu_open = <span class="t-k">true</span>
+    cursor = <span class="t-n">1</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">if</span> menu_open <span class="t-k">then</span>
+    update_menu()
+  <span class="t-k">else</span>
+    update_game()
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_menu()
+  <span class="t-k">local</span> x, y = <span class="t-n">60</span>, <span class="t-n">40</span>
+  <span class="t-k">local</span> w, h = <span class="t-n">200</span>, <span class="t-n">100</span>
+  <span class="t-e">gfx</span>.rect_fill(x, y, w, h, <span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-e">gfx</span>.rect(x, y, w, h, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"MENU"</span>, x + <span class="t-n">8</span>, y + <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-k">for</span> i, item <span class="t-k">in</span> ipairs(items) <span class="t-k">do</span>
+    <span class="t-k">local</span> row_y = y + <span class="t-n">24</span> + (i - <span class="t-n">1</span>) * <span class="t-n">12</span>
+    <span class="t-k">local</span> label = item.label
+    <span class="t-k">if</span> item.label == <span class="t-s">"Toggle Fullscreen"</span> <span class="t-k">then</span>
+      label = <span class="t-s">"Fullscreen: "</span> .. (<span class="t-e">neko</span>.is_fullscreen() <span class="t-k">and</span> <span class="t-s">"On"</span> <span class="t-k">or</span> <span class="t-s">"Off"</span>)
+    <span class="t-k">end</span>
+    <span class="t-k">local</span> color = (i == cursor) <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_YELLOW <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_WHITE
+    <span class="t-e">gfx</span>.text((i == cursor <span class="t-k">and</span> <span class="t-s">"&gt; "</span> <span class="t-k">or</span> <span class="t-s">"  "</span>) .. label, x + <span class="t-n">8</span>, row_y, color)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.rect_fill(px, py, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_RED)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"WASD: move"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Esc / P / Enter: menu"</span>, <span class="t-n">4</span>, <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-k">if</span> menu_open <span class="t-k">then</span>
+    draw_menu()
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

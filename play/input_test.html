@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Input test · Nekomata</title>
+<meta name="description" content="Shows all the actions, sticks and triggers.">
+<meta property="og:title" content="Input test · Nekomata">
+<meta property="og:description" content="Shows all the actions, sticks and triggers.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Input test</h1>
+  <p class="lead">Shows all the actions, sticks and triggers. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/input_test">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/input_test.neko" data-player="../engine/player.html" data-title="Input test">
+    <img src="../shots/input_test.png" alt="Input test, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Input test: every action, both analog sticks and both triggers.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Left: one row per action with its glyph or key label, a held box</span>
+<span class="t-c">-- (yellow outline on press, red on release, for a few frames) and</span>
+<span class="t-c">-- press/release counts. Pressing one physical button should bump</span>
+<span class="t-c">-- exactly one row.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Right: both sticks as a dot in a box plus x, y and length r (rest</span>
+<span class="t-c">-- reads 0.00, full tilt about 1.00), and both triggers as bars (L2/R2</span>
+<span class="t-c">-- fire from 0.50).</span>
+<span class="t-c">--</span>
+<span class="t-c">-- On keyboard, stick 1 reads WASD and stick 2 the arrow keys. On a</span>
+<span class="t-c">-- touch screen the overlay shows a button for every action, and the</span>
+<span class="t-c">-- touch stick is on: a finger landing in the right half, off the</span>
+<span class="t-c">-- buttons, drives stick 2.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Start opens the pause menu (remap screens, input tester).</span>
+
+<span class="t-k">local</span> ACTIONS = {
+  { <span class="t-s">"LEFT"</span>, <span class="t-e">input</span>.LEFT },
+  { <span class="t-s">"RIGHT"</span>, <span class="t-e">input</span>.RIGHT },
+  { <span class="t-s">"UP"</span>, <span class="t-e">input</span>.UP },
+  { <span class="t-s">"DOWN"</span>, <span class="t-e">input</span>.DOWN },
+  { <span class="t-s">"BTN1"</span>, <span class="t-e">input</span>.BTN1 },
+  { <span class="t-s">"BTN2"</span>, <span class="t-e">input</span>.BTN2 },
+  { <span class="t-s">"BTN3"</span>, <span class="t-e">input</span>.BTN3 },
+  { <span class="t-s">"BTN4"</span>, <span class="t-e">input</span>.BTN4 },
+  { <span class="t-s">"L1"</span>, <span class="t-e">input</span>.L1 },
+  { <span class="t-s">"L2"</span>, <span class="t-e">input</span>.L2 },
+  { <span class="t-s">"R1"</span>, <span class="t-e">input</span>.R1 },
+  { <span class="t-s">"R2"</span>, <span class="t-e">input</span>.R2 },
+  { <span class="t-s">"SELECT"</span>, <span class="t-e">input</span>.SELECT },
+}
+
+<span class="t-k">local</span> FLASH_FRAMES = <span class="t-n">12</span>
+<span class="t-k">local</span> ROW_Y = <span class="t-n">16</span>
+<span class="t-k">local</span> ROW_H = <span class="t-n">12</span>
+<span class="t-k">local</span> STICK_SIZE = <span class="t-n">36</span>
+<span class="t-k">local</span> BAR_W = <span class="t-n">90</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">local</span> touch_buttons = {}
+  <span class="t-k">for</span> i, entry <span class="t-k">in</span> ipairs(ACTIONS) <span class="t-k">do</span>
+    touch_buttons[i] = entry[<span class="t-n">2</span>]
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> { name = <span class="t-s">"Input Test"</span>, touch_buttons = touch_buttons, touch_stick = <span class="t-k">true</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { rows = {} }
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, #ACTIONS <span class="t-k">do</span>
+    State.rows[i] = { presses = <span class="t-n">0</span>, releases = <span class="t-n">0</span>, pressed_t = <span class="t-n">0</span>, released_t = <span class="t-n">0</span> }
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(_dt)
+  <span class="t-k">for</span> i, entry <span class="t-k">in</span> ipairs(ACTIONS) <span class="t-k">do</span>
+    <span class="t-k">local</span> name, action = entry[<span class="t-n">1</span>], entry[<span class="t-n">2</span>]
+    <span class="t-k">local</span> row = State.rows[i]
+    row.pressed_t = math.max(row.pressed_t - <span class="t-n">1</span>, <span class="t-n">0</span>)
+    row.released_t = math.max(row.released_t - <span class="t-n">1</span>, <span class="t-n">0</span>)
+    <span class="t-k">if</span> <span class="t-e">input</span>.pressed(action) <span class="t-k">then</span>
+      row.presses = row.presses + <span class="t-n">1</span>
+      row.pressed_t = FLASH_FRAMES
+      print(name .. <span class="t-s">" pressed ("</span> .. (<span class="t-e">input</span>.mapping_for(action) <span class="t-k">or</span> <span class="t-s">"--"</span>) .. <span class="t-s">")"</span>)
+    <span class="t-k">end</span>
+    <span class="t-k">if</span> <span class="t-e">input</span>.released(action) <span class="t-k">then</span>
+      row.releases = row.releases + <span class="t-n">1</span>
+      row.released_t = FLASH_FRAMES
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> fmt(v)
+  <span class="t-k">return</span> string.format(<span class="t-s">"%5.2f"</span>, v)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_action_row(i, name, action)
+  <span class="t-k">local</span> row = State.rows[i]
+  <span class="t-k">local</span> y = ROW_Y + (i - <span class="t-n">1</span>) * ROW_H
+  <span class="t-k">local</span> held = <span class="t-e">input</span>.held(action)
+
+  <span class="t-k">if</span> held <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.rect_fill(<span class="t-n">8</span>, y, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> border = <span class="t-e">gfx</span>.COLOR_DARK_GRAY
+  <span class="t-k">if</span> row.pressed_t &gt; <span class="t-n">0</span> <span class="t-k">then</span>
+    border = <span class="t-e">gfx</span>.COLOR_YELLOW
+  <span class="t-k">elseif</span> row.released_t &gt; <span class="t-n">0</span> <span class="t-k">then</span>
+    border = <span class="t-e">gfx</span>.COLOR_RED
+  <span class="t-k">end</span>
+  <span class="t-e">gfx</span>.rect(<span class="t-n">8</span>, y, <span class="t-n">8</span>, <span class="t-n">8</span>, border)
+
+  <span class="t-e">gfx</span>.text(name, <span class="t-n">20</span>, y, held <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_WHITE <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-e">input</span>.mapping_for(action) <span class="t-k">or</span> <span class="t-s">"--"</span>, <span class="t-n">60</span>, y, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.text(row.presses .. <span class="t-s">"/"</span> .. row.releases, <span class="t-n">136</span>, y, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_stick(n, x, y)
+  <span class="t-k">local</span> sx, sy = <span class="t-e">input</span>.stick(n)
+  <span class="t-k">local</span> half = STICK_SIZE / <span class="t-n">2</span>
+  <span class="t-k">local</span> cx, cy = x + half, y + half
+
+  <span class="t-e">gfx</span>.rect(x, y, STICK_SIZE, STICK_SIZE, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+  <span class="t-e">gfx</span>.line(cx, y, cx, y + STICK_SIZE - <span class="t-n">1</span>, <span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-e">gfx</span>.line(x, cy, x + STICK_SIZE - <span class="t-n">1</span>, cy, <span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-e">gfx</span>.circ_fill(cx + sx * (half - <span class="t-n">2</span>), cy + sy * (half - <span class="t-n">2</span>), <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+
+  <span class="t-k">local</span> tx = x + STICK_SIZE + <span class="t-n">6</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"STICK "</span> .. n, tx, y, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"x "</span> .. fmt(sx), tx, y + <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"y "</span> .. fmt(sy), tx, y + <span class="t-n">19</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"r "</span> .. fmt(math.sqrt(sx * sx + sy * sy)), tx, y + <span class="t-n">28</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_trigger(n, name, action, x, y)
+  <span class="t-k">local</span> v = <span class="t-e">input</span>.trigger(n)
+  <span class="t-k">local</span> fired = <span class="t-e">input</span>.held(action)
+
+  <span class="t-e">gfx</span>.text(name, x, y, fired <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_WHITE <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-k">local</span> bx = x + <span class="t-n">16</span>
+  <span class="t-e">gfx</span>.rect_fill(bx, y, BAR_W * v, <span class="t-n">8</span>, fired <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_GREEN <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_BLUE)
+  <span class="t-e">gfx</span>.rect(bx, y, BAR_W, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+  <span class="t-e">gfx</span>.line(bx + BAR_W / <span class="t-n">2</span>, y - <span class="t-n">1</span>, bx + BAR_W / <span class="t-n">2</span>, y + <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-e">gfx</span>.text(fmt(v), bx + BAR_W + <span class="t-n">4</span>, y, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"INPUT TEST"</span>, <span class="t-n">8</span>, <span class="t-n">3</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"SOURCE: "</span> .. string.upper(<span class="t-e">input</span>.last_source()), <span class="t-n">180</span>, <span class="t-n">3</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+
+  <span class="t-k">for</span> i, entry <span class="t-k">in</span> ipairs(ACTIONS) <span class="t-k">do</span>
+    draw_action_row(i, entry[<span class="t-n">1</span>], entry[<span class="t-n">2</span>])
+  <span class="t-k">end</span>
+
+  draw_stick(<span class="t-n">1</span>, <span class="t-n">172</span>, <span class="t-n">18</span>)
+  draw_stick(<span class="t-n">2</span>, <span class="t-n">172</span>, <span class="t-n">62</span>)
+  draw_trigger(<span class="t-n">1</span>, <span class="t-s">"L2"</span>, <span class="t-e">input</span>.L2, <span class="t-n">172</span>, <span class="t-n">110</span>)
+  draw_trigger(<span class="t-n">2</span>, <span class="t-s">"R2"</span>, <span class="t-e">input</span>.R2, <span class="t-n">172</span>, <span class="t-n">124</span>)
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"START: PAUSE MENU"</span>, <span class="t-n">172</span>, <span class="t-n">166</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

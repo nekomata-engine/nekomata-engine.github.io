@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Graphics · Nekomata</title>
+<meta name="description" content="Shapes, sprites, text, camera, palettes and fonts.">
+<meta property="og:title" content="Graphics · Nekomata">
+<meta property="og:description" content="Shapes, sprites, text, camera, palettes and fonts.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html" aria-current="page">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="gfx">Graphics</h1>
+    <p class="lead">Shapes, sprites, text, camera, palettes and fonts.</p>
+    <nav class="toc" aria-label="On this page"><a href="#scrolling-with-the-camera">Scrolling with the Camera</a><a href="#custom-palettes-palettepng">Custom palettes (palette.png)</a><a href="#palette-edits-paletteeditslua">Palette edits (palette/edits.lua)</a><a href="#custom-fonts-fontpng">Custom fonts (font.png)</a><a href="#scaling-sprites">Scaling sprites</a></nav>
+    <figure class="visual">
+    <ul class="swatches">
+      <li><button type="button" class="swatch" data-copy="gfx.COLOR_BLACK" style="--c:#000000">
+        <span class="chip"></span><span>1 black</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_DARK_BLUE" style="--c:#1d2b53">
+        <span class="chip"></span><span>2 dark blue</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_DARK_PURPLE" style="--c:#7e2553">
+        <span class="chip"></span><span>3 dark purple</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_DARK_GREEN" style="--c:#008751">
+        <span class="chip"></span><span>4 dark green</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_BROWN" style="--c:#ab5236">
+        <span class="chip"></span><span>5 brown</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_DARK_GRAY" style="--c:#5f574f">
+        <span class="chip"></span><span>6 dark gray</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_LIGHT_GRAY" style="--c:#c2c3c7">
+        <span class="chip"></span><span>7 light gray</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_WHITE" style="--c:#fff1e8">
+        <span class="chip"></span><span>8 white</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_RED" style="--c:#ff004d">
+        <span class="chip"></span><span>9 red</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_ORANGE" style="--c:#ffa300">
+        <span class="chip"></span><span>10 orange</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_YELLOW" style="--c:#ffec27">
+        <span class="chip"></span><span>11 yellow</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_GREEN" style="--c:#00e436">
+        <span class="chip"></span><span>12 green</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_BLUE" style="--c:#29adff">
+        <span class="chip"></span><span>13 blue</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_INDIGO" style="--c:#83769c">
+        <span class="chip"></span><span>14 indigo</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_PINK" style="--c:#ff77a8">
+        <span class="chip"></span><span>15 pink</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_PEACH" style="--c:#ffccaa">
+        <span class="chip"></span><span>16 peach</span></button></li>
+    </ul>
+    <figcaption>The default palette. Click a color to copy its constant.</figcaption>
+  </figure>
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/shapes.html">
+  <img src="../shots/shapes.png" alt="" loading="lazy" width="320" height="180"><b>Shapes</b><span>All the gfx shape functions.</span></a></li><li><a class="card" href="../play/spr.html">
+  <img src="../shots/spr.png" alt="" loading="lazy" width="320" height="180"><b>Sprites</b><span>Drawing sprites with flip, tint, rotation and scale.</span></a></li><li><a class="card" href="../play/text.html">
+  <img src="../shots/text.png" alt="" loading="lazy" width="320" height="180"><b>Text</b><span>Text with scale, rotation and spacing.</span></a></li><li><a class="card" href="../play/images.html">
+  <img src="../shots/images.png" alt="" loading="lazy" width="320" height="180"><b>Images</b><span>Drawing image files of any size.</span></a></li><li><a class="card" href="../play/scrolling.html">
+  <img src="../shots/scrolling.png" alt="" loading="lazy" width="320" height="180"><b>Scrolling</b><span>A camera in a world bigger than the screen.</span></a></li><li><a class="card" href="../play/palette_swap.html">
+  <img src="../shots/palette_swap.png" alt="" loading="lazy" width="320" height="180"><b>Palette swap</b><span>The same sprites with a different palette.</span></a></li></ul></aside>
+    <div class="prose"><p>Draws to the screen. Positions are in game-space pixels (320×180). Colors are
+palette slot indices <code>1..16</code>; use the named constants.</p>
+<p>Every <code>gfx</code> drawing call below takes an optional trailing <code>alpha</code> (opacity in
+<code>0..1</code>); omit it or pass <code>1.0</code> for a fully opaque draw. This includes <code>text</code>,
+<code>spr</code>, and <code>sspr</code> as well as the shape primitives.</p>
+<ul>
+<li><p><code>gfx.clear(color)</code> — fill the screen, whatever the Camera.</p>
+</li>
+<li><p><code>gfx.camera(x?, y?)</code> — set the Camera for the rest of this <code>_draw</code>; see
+&quot;Scrolling with the Camera&quot; below.</p>
+</li>
+<li><p><code>gfx.rect(x, y, w, h, color, alpha?)</code> — 1-pixel rectangle outline.</p>
+</li>
+<li><p><code>gfx.rect_fill(x, y, w, h, color, alpha?)</code> — filled rectangle.</p>
+</li>
+<li><p><code>gfx.rect_ex(x, y, w, h, thickness, color, alpha?)</code> — rectangle outline with a
+custom stroke thickness in pixels.</p>
+</li>
+<li><p><code>gfx.circ(x, y, r, color, alpha?)</code> — 1-pixel circle outline centered at
+<code>(x, y)</code>.</p>
+</li>
+<li><p><code>gfx.circ_fill(x, y, r, color, alpha?)</code> — filled circle centered at <code>(x, y)</code>.</p>
+</li>
+<li><p><code>gfx.circ_ex(x, y, r, thickness, color, alpha?)</code> — circle outline with a
+custom stroke thickness. Stroke is centered on the nominal radius, so stacking
+three <code>circ_ex(x, y, r, 1, c)</code> / <code>circ_ex(x, y, r-1, 1, c)</code> /
+<code>circ_ex(x, y, r-2, 1, c)</code> calls produces flush concentric rings with no gaps
+— fixes the rounding-gap issue you get layering plain <code>gfx.circ</code> calls at
+adjacent radii.</p>
+</li>
+<li><p><code>gfx.line(x1, y1, x2, y2, color, alpha?)</code> — 1-pixel line from <code>(x1, y1)</code> to
+<code>(x2, y2)</code>.</p>
+</li>
+<li><p><code>gfx.line_ex(x1, y1, x2, y2, thickness, color, alpha?)</code> — line with a custom
+thickness in pixels.</p>
+</li>
+<li><p><code>gfx.tri(x1, y1, x2, y2, x3, y3, color, alpha?)</code> — 1-pixel triangle outline
+from three points. For a thicker outline, draw three <code>gfx.line_ex</code> calls.</p>
+</li>
+<li><p><code>gfx.tri_fill(x1, y1, x2, y2, x3, y3, color, alpha?)</code> — filled triangle from
+three points. Vertex order doesn&#39;t matter; the winding is corrected for you so
+arrows, spaceship nosecones, and the like just draw regardless of how you laid
+out the points.</p>
+</li>
+<li><p><code>gfx.px(x, y, color, alpha?)</code> — set a single pixel.</p>
+</li>
+<li><p><code>gfx.get_px(x, y)</code> returns <code>(r, g, b, palette_index)</code> for the pixel at
+<code>(x, y)</code> on the most recently rendered frame. <code>palette_index</code> is the 1-based
+slot for an exact RGB match or <code>nil</code> for off-palette colors. All four returns
+are <code>nil</code> for off-screen coordinates, on the very first frame (before
+anything has been drawn), and for a game&#39;s first-ever call when it comes from
+<code>_draw</code> (capture starts on first use; calls from <code>_update</code> always see the
+previous frame). Reads reflect the previous frame&#39;s finished image,
+so they don&#39;t see in-progress draws inside the current <code>_draw</code>. The classic
+use is collision-by-color: paint walls into the framebuffer with a known
+color, then consult <code>gfx.get_px</code> on the proposed destination in <code>_update</code>.
+<code>x, y</code> are unshifted screen pixels, like the mouse: the Camera doesn&#39;t move
+them.
+<strong>Performance</strong>: this is expensive, especially on web. Once a game calls it,
+the engine copies every frame back from the GPU (games that never call it
+skip that copy). Use it with care.</p>
+</li>
+<li><p><code>gfx.text(text, x, y, color, alpha?)</code> — bundled monogram font (5×7 pixel font,
+12 px line height; its glyph coverage is under <a href="credits-and-license.html#credits">Credits</a>), or your
+custom font if a <code>font.png</code> is present at the project root (see
+<a href="graphics.html#custom-fonts-fontpng">Custom fonts</a>). To measure text, use
+<code>neko.measure_text</code>, which can run in any callback, including <code>_init</code>.</p>
+</li>
+<li><p><code>gfx.text_ex(text, x, y, scale, rotation, color, alpha, spacing)</code> — extended
+<code>text</code>:</p>
+<ul>
+<li><code>scale</code> (number) — font-size multiplier. <strong>Use integers</strong> (<code>1</code>, <code>2</code>, <code>3</code>)
+for crisp text since atlas-baked fonts use POINT filtering and integer
+scales preserve the pixel-art look. Fractional values blur.</li>
+<li><code>rotation</code> (number) — radians. <code>0</code> is no rotation. Use <code>math.rad(45)</code> for
+literal-degree values. Rotation pivots around the <strong>center</strong> of the
+unrotated, spaced bounding box; <code>(x, y)</code> stays the top-left when
+<code>rotation = 0</code>.
+Useful for juice: wiggling subtitles, tilted labels, score popups.</li>
+<li><code>alpha</code> (number) — opacity in <code>0..1</code>. <code>1.0</code> is opaque, <code>0.0</code> is invisible.
+Use for fade-in/out, dimmed UI, ghosted previews.</li>
+<li><code>spacing</code> (number) — <strong>letter spacing</strong>: extra pixels after each glyph, in
+font pixels, so it&#39;s multiplied by <code>scale</code>. <code>0</code> for none; negative values
+tighten (<code>-1</code> at scale 2 pulls glyphs 2 screen pixels closer). Integers stay
+crisp at integer scales; fractional values blur. Required: code written for
+the 7-argument form fails with an &quot;argument #8&quot; error; add a trailing <code>0</code>.</li>
+</ul>
+</li>
+<li><p><code>gfx.spr(index, x, y, alpha?)</code> — draw the 16×16 sprite at <code>index</code> (1 =
+top-left) from <code>sprites.png</code>. Native size, no flips, no rotation, no tint;
+opaque unless you pass <code>alpha</code>.</p>
+</li>
+<li><p><code>gfx.spr_batch(index, positions)</code> — a <strong>sprite batch</strong>: draws the sprite at
+<code>index</code> once per point in <code>positions</code>, a flat table <code>{x1, y1, x2, y2, ...}</code>
+of top-left corners. Each copy lands on exactly the pixel <code>gfx.spr</code> would put
+it on (positions round the same way). One call pays the per-call cost once,
+so thousands of identical sprites (particles, bullets, crowds) are cheaper
+than a <code>gfx.spr</code> each; reuse one table across frames rather than building a
+new one. An empty table draws nothing, as does an out-of-range <code>index</code>. An
+odd number of values, or a value that isn&#39;t a number, raises an error.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> pos = State.pos <span class="t-c">-- reused: {x1, y1, x2, y2, ...}</span>
+<span class="t-k">for</span> i, b <span class="t-k">in</span> ipairs(State.bullets) <span class="t-k">do</span>
+  pos[<span class="t-n">2</span> * i - <span class="t-n">1</span>], pos[<span class="t-n">2</span> * i] = b.x, b.y
+<span class="t-k">end</span>
+<span class="t-k">for</span> i = #pos, <span class="t-n">2</span> * #State.bullets + <span class="t-n">1</span>, -<span class="t-n">1</span> <span class="t-k">do</span> pos[i] = <span class="t-k">nil</span> <span class="t-k">end</span> <span class="t-c">-- drop stale</span>
+<span class="t-e">gfx</span>.spr_batch(BULLET, pos)</code></pre></div></li>
+<li><p><code>gfx.spr_ex(index, x, y, flip_x, flip_y, rotation, tint, alpha)</code> — extended
+<code>spr</code>. All eight args required:</p>
+<ul>
+<li><code>flip_x</code> / <code>flip_y</code> (boolean) — mirror left/right or top/bottom.</li>
+<li><code>rotation</code> (number) — radians. <code>0</code> is no rotation. Use <code>math.rad(45)</code> for
+literal-degree values. Rotation pivots around the <strong>center</strong> of the sprite;
+<code>(x, y)</code> stays the top-left of the unrotated bounding box.</li>
+<li><code>tint</code> (palette color) — multiplied over the sprite. <code>gfx.COLOR_TRUE_WHITE</code>
+is the identity (no recolor). Other colors recolor the sprite (e.g.
+<code>gfx.COLOR_RED</code> for a hit flash). <code>gfx.COLOR_WHITE</code> is not the identity: it
+is slightly warm (see <a href="graphics.html#gfx"><code>gfx.COLOR_TRUE_WHITE</code></a>). Multiplicative semantics, so this can&#39;t produce a
+full-white silhouette: for that, use a shader or draw a colored rect on top.</li>
+<li><code>alpha</code> (number) — opacity in <code>0..1</code>. <code>1.0</code> is opaque, <code>0.0</code> is invisible.</li>
+</ul>
+</li>
+<li><p><code>gfx.spr_batch_ex(index, positions, flip_x, flip_y, rotation, tint, alpha)</code> —
+extended sprite batch: <code>gfx.spr_batch</code>&#39;s <code>positions</code> with <code>gfx.spr_ex</code>&#39;s
+flip, rotation, tint and alpha, shared by every copy in the call. Each copy
+looks exactly like <code>gfx.spr_ex</code> with the same values at that point: it
+rotates around its own centre, and its point is the top-left of the unrotated
+bounding box. All seven args required. <code>positions</code> follows the
+<code>gfx.spr_batch</code> rules (rounding, empty table, odd-count error).</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">gfx</span>.spr_batch_ex(SPARK, State.spark_pos, <span class="t-k">false</span>, <span class="t-k">false</span>, <span class="t-e">neko</span>.elapsed, <span class="t-e">gfx</span>.COLOR_YELLOW, <span class="t-n">0.6</span>)</code></pre></div></li>
+<li><p><code>gfx.get_spr_px(index, x, y)</code> returns <code>(r, g, b, palette_index)</code> for a pixel
+inside the <code>index</code> sprite cell on <code>sprites.png</code>. <code>index</code> is 1-based (same
+shape as <code>gfx.spr</code>); <code>(x, y)</code> is the offset inside the cell, with <code>(0, 0)</code> as
+that cell&#39;s top-left. All four returns are <code>nil</code> for an out-of-range index,
+out-of-cell coordinates, a project with no <code>sprites.png</code>, or a fully
+transparent source pixel (<code>gfx.spr</code> draws alpha-keyed, so a transparent pixel
+reads as &quot;nothing here&quot; rather than as its backing RGB). Unlike <code>gfx.get_px</code>,
+sprite reads are deterministic and unaffected by draw order: useful for
+pixel-perfect sprite collision and for levels where you paint the layout into
+the sheet and scan it at startup to spawn entities.</p>
+</li>
+<li><p><code>gfx.sspr(sx, sy, sw, sh, dx, dy, alpha?)</code> — draw an arbitrary
+<code>(sx, sy, sw, sh)</code> rectangle from <code>sprites.png</code> at <code>(dx, dy)</code> at original
+size; opaque unless you pass <code>alpha</code>.</p>
+</li>
+<li><p><code>gfx.sspr_ex(sx, sy, sw, sh, dx, dy, dw, dh, flip_x, flip_y, rotation, tint, alpha)</code>
+— extended <code>sspr</code>: stretches to <code>(dw, dh)</code>, flips per the booleans, then
+rotates / tints / sets alpha. Same semantics as <code>spr_ex</code>. All thirteen args
+required.</p>
+</li>
+<li><p><strong>Images</strong>: PNGs of any size in an <code>images/</code> folder, drawn by name with no
+grid and no sprite index. The name is the file name without <code>.png</code>, so
+<code>images/title.png</code> is <code>&quot;title&quot;</code>. Use them for backgrounds, title cards,
+portraits and anything not cut to the sprite grid. The draw calls mirror the
+sprite ones and share their filtering, tint, alpha, flip and rotation around
+the centre. Drawing a missing image does nothing. Names are case-sensitive;
+in dev mode a name that only matches with different casing logs a warning.</p>
+<ul>
+<li><code>gfx.img(name, x, y, alpha?)</code> — draw the whole image at its native size.</li>
+<li><code>gfx.img_ex(name, x, y, flip_x, flip_y, rotation, tint, alpha)</code> — like
+<code>spr_ex</code>, for an image.</li>
+<li><code>gfx.img_sspr(name, sx, sy, sw, sh, dx, dy, alpha?)</code> — like <code>sspr</code>: a
+source rect of the image at 1:1.</li>
+<li><code>gfx.img_sspr_ex(name, sx, sy, sw, sh, dx, dy, dw, dh, flip_x, flip_y, rotation, tint, alpha)</code>
+— like <code>sspr_ex</code>, for an image.</li>
+<li><code>gfx.img_size(name)</code> — the image&#39;s width and height, or <code>nil, nil</code> when
+there&#39;s no such image.</li>
+<li><code>gfx.has_img(name)</code> — <code>true</code> when <code>images/&lt;name&gt;.png</code> exists.</li>
+</ul>
+<p>Images are exported with the game. In <code>nekomata dev</code>, saving, adding or
+deleting a PNG reloads only that image. See
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/images"><code>examples/images</code></a>.</p>
+</li>
+<li><p><code>gfx.COLOR_BLACK</code>, <code>COLOR_DARK_BLUE</code>, <code>COLOR_DARK_PURPLE</code>, <code>COLOR_DARK_GREEN</code>,
+<code>COLOR_BROWN</code>, <code>COLOR_DARK_GRAY</code>, <code>COLOR_LIGHT_GRAY</code>, <code>COLOR_WHITE</code>,
+<code>COLOR_RED</code>, <code>COLOR_ORANGE</code>, <code>COLOR_YELLOW</code>, <code>COLOR_GREEN</code>, <code>COLOR_BLUE</code>,
+<code>COLOR_INDIGO</code>, <code>COLOR_PINK</code>, <code>COLOR_PEACH</code> — palette slot indices <code>1..16</code>,
+matching <code>gfx.spr</code> and Lua&#39;s array convention. The RGB at each slot is the
+default Pico-8 palette unless a <code>palette.png</code> overrides it (see below). The
+constants are slot indices, not RGB promises: if you swap palettes,
+<code>gfx.COLOR_RED</code> still resolves through slot 9, but its actual color depends on
+the active palette.</p>
+</li>
+<li><p><code>gfx.COLOR_TRUE_WHITE</code> — slot <code>0</code>, pure <code>(255, 255, 255)</code>. Off-palette: stays
+pure white even when a <code>palette.png</code> is loaded. Use as the identity tint for
+<code>gfx.spr_ex</code> / <code>gfx.sspr_ex</code> when you want sprites to draw with their source
+colors untouched. The Pico-8 <code>gfx.COLOR_WHITE</code> is slightly warm
+(<code>255, 241, 232</code>) and will tint sprites a touch peachy if you pass it as the
+tint: use it on purpose for a paper-aged look, but <code>gfx.COLOR_TRUE_WHITE</code> is
+the no-op.
+(Indices below <code>0</code> or above the active palette&#39;s length render as magenta as
+an obvious &quot;unknown color&quot; sentinel.)</p>
+</li>
+</ul>
+<p>The <code>_ex</code> variants pack every power-arg into one fixed signature instead of
+trailing optionals. With a single <code>_ex</code> per primitive there&#39;s exactly one
+decision per draw (&quot;simple or extended?&quot;). If you want shorter call sites, write
+a thin wrapper.</p>
+<h2 id="scrolling-with-the-camera"><a href="#scrolling-with-the-camera">Scrolling with the Camera</a></h2><p>A world bigger than the screen is drawn through the <strong>Camera</strong>: the world
+position drawn at the screen&#39;s top-left. Call <code>gfx.camera(x, y)</code> at the top of
+<code>_draw</code> and every drawing call after it is shifted by <code>-x, -y</code>, so the world is
+drawn in world coordinates. <code>gfx.camera()</code> with no arguments puts it back at
+the origin for the HUD:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.camera(State.cam.x, State.cam.y)
+  draw_world()
+  <span class="t-e">gfx</span>.camera() <span class="t-c">-- HUD from here on</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"score "</span> .. State.score, <span class="t-n">2</span>, <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><ul>
+<li>The Camera starts every <code>_draw</code> at the origin (and after Reset or a live
+reload), so call it every frame. A forgotten reset never leaks into the next
+frame&#39;s HUD.</li>
+<li>Positions are rounded to whole pixels, so sprites don&#39;t shimmer while
+scrolling. Keep fractional camera positions in your own state if you smooth
+them; negative positions work.</li>
+<li>Set <code>pixel_perfect = true</code> in <code>_config</code> for a scrolling game. At a
+fractional window scale some game pixels are a screen pixel taller or wider
+than others, and scrolling makes those rows shimmer.</li>
+<li>It returns the previous whole-pixel <code>x, y</code>, so drawing code can restore it:
+<code>local px, py = gfx.camera(); draw_hud(); gfx.camera(px, py)</code>.</li>
+<li>Pass both <code>x</code> and <code>y</code>, or neither; anything else is an error.</li>
+<li>Only drawing moves. <code>gfx.clear</code> fills the whole screen, <code>gfx.get_px</code> reads
+unshifted screen pixels, and <code>input.mouse</code> and touch points stay in screen
+pixels. Add the Camera position to the mouse to find the world point under
+the cursor. <code>effect.screen_shake</code> still shakes on top.</li>
+<li>Position only: no zoom or rotation.</li>
+</ul>
+<p>To follow a player, keep a <code>util.camera_follow</code> in <code>State</code> (see
+&quot;Camera follow&quot; under <code>util</code>), advance it in <code>_update</code>, and pass its <code>x, y</code> to
+<code>gfx.camera</code>.</p>
+<p><a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/scrolling"><code>examples/scrolling</code></a>
+follows a player across a level wider than the screen with a camera follow,
+draws a HUD, and picks world objects with the mouse.</p>
+<h2 id="custom-palettes-palettepng"><a href="#custom-palettes-palettepng">Custom palettes (<code>palette.png</code>)</a></h2><p>Put a <code>palette.png</code> at your project root to override the engine&#39;s default Pico-8
+palette. Pixels are read in <strong>row-major</strong> order (left-to-right, top-to-bottom):</p>
+<ul>
+<li><strong>Any rectangular shape.</strong> A 16x1 strip, 16x2 grid (32 colors), or 4x4 (16
+colors) all work. Color count = <code>width × height</code>. Multi-row is fine for
+organizing larger palettes.</li>
+<li><strong>Each pixel = one slot.</strong> Use lospec.com&#39;s &quot;1px cells&quot; export rather than the
+larger cell-block versions (where each color is a 16x16 block of duplicates).</li>
+<li><strong>Slot indices are 1-based.</strong> The top-left pixel is slot 1. The <code>gfx.COLOR_*</code>
+constants are <code>1..16</code> slot indices into the active palette.</li>
+</ul>
+<p>Behavior:</p>
+<ul>
+<li>Missing <code>palette.png</code> → engine uses the Pico-8 default (16 colors).</li>
+<li>At most 256 slots: colors past the 256th are in no slot, with a warning, and
+their pixels are off-palette.</li>
+<li>Slots are always opaque. A translucent or fully transparent pixel in
+<code>palette.png</code> still makes a slot of its RGB, but its alpha is ignored, with a
+warning. To draw translucent, pass an alpha to the draw call:
+<code>gfx.rect_fill(x, y, w, h, gfx.COLOR_RED, 0.5)</code>.</li>
+<li>Live-reloads like <code>sprites.png</code>. Save a new <code>palette.png</code> over the old one and
+the running game flips colors immediately.</li>
+<li>Slot indices outside the palette range render as magenta (<code>255,0,255,255</code>) —
+the existing &quot;unknown color&quot; sentinel. If your palette has 8 colors,
+<code>gfx.COLOR_RED</code> (slot 9) and higher will be magenta. Define your own constants
+in Lua for non-default palettes.</li>
+<li>Bundled into <code>nekomata export</code> automatically when present.</li>
+<li>Custom color palettes do not apply to the Pause menu colors.</li>
+</ul>
+<p><strong>Recommended pattern: name your own slots when using a custom color palette.</strong>
+The built-in <code>gfx.COLOR_*</code> constants are named after Pico-8&#39;s slot ordering
+(slot 9 = <code>COLOR_RED</code>). With a custom palette, slot 9 might be a navy blue or a
+teal. The names don&#39;t match the colors anymore. Define your own constants once
+at the top of your project and use them everywhere:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- e.g. for sweetie16</span>
+<span class="t-k">local</span> COLOR = {
+  NIGHT = <span class="t-n">1</span>, PURPLE = <span class="t-n">2</span>, RED = <span class="t-n">3</span>,    ORANGE = <span class="t-n">4</span>,
+  YELLOW = <span class="t-n">5</span>, LIME = <span class="t-n">6</span>,  GREEN = <span class="t-n">7</span>,  TEAL = <span class="t-n">8</span>,
+  NAVY = <span class="t-n">9</span>,  BLUE = <span class="t-n">10</span>,  SKY = <span class="t-n">11</span>,   CYAN = <span class="t-n">12</span>,
+  WHITE = <span class="t-n">13</span>, SILVER = <span class="t-n">14</span>, GRAY = <span class="t-n">15</span>, SHADOW = <span class="t-n">16</span>,
+}
+
+<span class="t-e">gfx</span>.clear(COLOR.NIGHT)
+<span class="t-e">gfx</span>.rect_fill(x, y, w, h, COLOR.RED)</code></pre></div><p>Workflow tip: <code>palette.png</code> loads directly into Aseprite&#39;s palette panel with
+one click (&quot;Edit → Preferences → Palette → Load&quot;), so the same file drives both
+your engine colors and the swatches you paint with.</p>
+<p>See
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/palette_swap"><code>examples/palette_swap</code></a>
+for a runnable demo (ships sweetie16, uses a <code>COLOR</code> table for its named slots).</p>
+<h2 id="palette-edits-paletteeditslua"><a href="#palette-edits-paletteeditslua">Palette edits (<code>palette/edits.lua</code>)</a></h2><p><code>palette.png</code> (or Pico-8&#39;s 16 colors without one) is the <strong>source palette</strong>: the
+colors your sprites and images are painted in. <code>palette/edits.lua</code> changes the
+palette the game draws with on top of it, and the art follows, the way
+recoloring a slot works in Pico-8: every pixel painted in a slot&#39;s source color
+draws in the slot&#39;s new color. Neither <code>sprites.png</code>, your images nor
+<code>palette.png</code> is touched.</p>
+<p>The file lists the whole palette, in order:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">return</span> {
+  { from = <span class="t-n">1</span> },                     <span class="t-c">-- source slot 1, unchanged, now slot 1</span>
+  { from = <span class="t-n">9</span>, color = <span class="t-s">"29adff"</span> },   <span class="t-c">-- source slot 9, recolored, now slot 2</span>
+  { color = <span class="t-s">"ffffff"</span> },             <span class="t-c">-- a slot with no source pixels</span>
+  <span class="t-c">-- source slots not listed are deleted</span>
+}</code></pre></div><ul>
+<li><strong>Recolor:</strong> <code>{ from = n, color = &quot;rrggbb&quot; }</code> draws every pixel of source
+slot <code>n</code> in the new color, in the sprite sheet and in every image.</li>
+<li><strong>Reorder:</strong> listing source slots in another order changes their slot numbers
+(what <code>gfx.clear(2)</code> or a tint by slot draws) but not how the art looks.</li>
+<li><strong>Delete:</strong> a source slot left out of the list is deleted. Its pixels draw as
+painted, as off-palette pixels.</li>
+<li><strong>Add:</strong> <code>{ color = &quot;rrggbb&quot; }</code> adds a slot with no source pixels, for colors
+you only draw from code.</li>
+<li>At most 256 slots, and each source slot is listed at most once.</li>
+</ul>
+<p>Without the file nothing is recolored. With it or without it:</p>
+<ul>
+<li><strong>Off-palette pixels</strong> (a color in no kept source slot) draw as painted and
+follow no recolor. Each sheet or image with any gives one warning when it
+loads.</li>
+<li>If two source slots share a color, its pixels belong to the lower slot, with
+a warning.</li>
+</ul>
+<p>With it:</p>
+<ul>
+<li>Slot lookups follow the edited palette: <code>gfx.clear</code>, shapes, text, tints and
+flashes by slot, and <code>gfx.get_px</code> / <code>gfx.get_spr_px</code>, which return a pixel&#39;s
+current slot. The pause menu keeps its own colors.</li>
+<li>The sheet editor&#39;s cell edits apply after the palette edits: their <code>remap</code>
+and <code>transparent</code> slots name slots of the edited palette, and they never
+catch an off-palette pixel.</li>
+<li>A file that doesn&#39;t read, or a bad entry in it, gives a warning, never an
+error: a bad entry is skipped, and a file that doesn&#39;t read leaves the
+palette as the source palette.</li>
+<li>It live-reloads like <code>palette.png</code> (without restarting your script), and
+<code>nekomata export</code> bundles it on every platform.</li>
+<li><code>font.png</code> is not recolored.</li>
+<li>The tools window&#39;s <a href="tools.html#palette-editor">palette editor</a> writes it for you.</li>
+</ul>
+<h2 id="custom-fonts-fontpng"><a href="#custom-fonts-fontpng">Custom fonts (<code>font.png</code>)</a></h2><p>Put a <code>font.png</code> at your project root to override the bundled monogram font used
+by <code>gfx.text</code> / <code>gfx.text_ex</code> / <code>neko.measure_text</code>. The PNG is a baked glyph
+atlas with metadata embedded as a zTXt chunk (see &quot;Baking&quot; below).</p>
+<p>Scope of the override is intentionally narrow:</p>
+<ul>
+<li><strong>Lua-drawn text uses the custom font.</strong> Anything you draw with <code>gfx.text</code> or
+<code>gfx.text_ex</code>.</li>
+<li><strong>Engine UI uses the bundled font.</strong> Pause menu, FPS overlay, error overlay,
+tools window. So a wildly-sized custom font can&#39;t break engine layout.</li>
+</ul>
+<p>The font&#39;s natural line height drives <code>neko.measure_text</code> and the per-glyph
+positioning, so a smaller custom font (e.g., Misaki Gothic 8×8) renders at 8 px
+and a larger one (Silver 5×9) renders at 21 px, both crisp at integer scales.</p>
+<p><strong>Baking a font:</strong></p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">nekomata</span> font bake &lt;font.ttf&gt; &lt;size&gt;</code></pre></div><p>Examples:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c"># Drop into the current project (writes font.png in current working directory by default)</span>
+<span class="t-e">nekomata</span> font bake my_font.ttf 12
+
+<span class="t-c"># Skip the kanji block for a font that covers it</span>
+<span class="t-e">nekomata</span> font bake misaki_gothic.ttf 8 --scripts all,-cjk
+
+<span class="t-c"># Korean-only atlas (smaller output for a game that doesn't need other scripts)</span>
+<span class="t-e">nekomata</span> font bake silver.ttf 18 --scripts latin,latin-ext,punct,korean
+
+<span class="t-c"># Write to a specific path</span>
+<span class="t-e">nekomata</span> font bake silver.ttf 18 --out my_proj/font.png</code></pre></div><p>Behavior:</p>
+<ul>
+<li>Pass the font&#39;s <strong>natural design size</strong> as the size arg. Pixel fonts only
+rasterize crisply at the size their designer drew them at; rendering at other
+sizes goes through FreeType&#39;s outline scaler and looks slightly fuzzy. Common
+sizes: monogram at <code>15</code>, Silver at <code>18</code>, Misaki Gothic at <code>8</code>, Geist Pixel at
+<code>16</code>.</li>
+<li>By default every supported script is included (Latin, Latin-ext, Greek,
+Cyrillic, punctuation, arrows, math operators, box drawing, geometric shapes,
+miscellaneous symbols, CJK punctuation, Hiragana, Katakana, Hangul,
+Halfwidth/Fullwidth Forms, and CJK Unified Ideographs). Codepoints the font
+doesn&#39;t cover are skipped via the font&#39;s cmap, so unused scripts cost nothing.</li>
+<li>Use <code>--scripts</code> to narrow or expand the set. Pass a comma-separated list of
+names; <code>all</code> (default) and <code>none</code> are special values, and a <code>-</code> prefix
+subtracts. Known names: <code>latin</code>, <code>latin-ext</code>, <code>greek</code>, <code>cyrillic</code>, <code>punct</code>,
+<code>arrows</code>, <code>math</code> (alias: <code>math-ops</code>), <code>box-drawing</code> (alias: <code>box</code>),
+<code>geometric</code> (alias: <code>shapes</code>), <code>symbols</code> (alias: <code>misc-symbols</code>), <code>cjk-punct</code>,
+<code>hiragana</code>, <code>katakana</code>, <code>hangul</code> (alias: <code>korean</code>), <code>cjk</code> (alias: <code>han</code>),
+<code>halfwidth</code>. Examples: <code>--scripts all,-cjk</code> to drop the Han ideographs (~21k
+codepoints), or <code>--scripts latin,korean</code> for a focused atlas. The
+arrows/math/box-drawing/geometric/symbols blocks add only a few KB when the
+font covers them; subtract any you don&#39;t need (e.g. <code>--scripts all,-symbols</code>).</li>
+<li><code>--no-cjk</code> is a deprecated alias for <code>--scripts all,-cjk</code>. It still works but
+prints a warning and will be removed in a future major release.</li>
+<li>Output is a single <code>font.png</code> with metadata in a zTXt chunk. Drop it next to
+your <code>main.lua</code> and the engine picks it up automatically.</li>
+<li>Bakes are reproducible: the same TTF + scripts + size yields byte-identical
+output.</li>
+</ul>
+<p>Behavior of the project drop-in:</p>
+<ul>
+<li>Missing <code>font.png</code> → engine uses the bundled monogram font (current default).</li>
+<li>Bundled into <code>nekomata export</code> automatically when present.</li>
+</ul>
+<p><strong>Asian-language support:</strong> the bundled monogram font covers Latin and part
+of Greek and Cyrillic (<a href="credits-and-license.html#credits">Credits</a>) but no CJK. For Japanese, Chinese, or Korean text, grab a pixel
+font that covers the scripts you need and bake it:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c"># Silver: 5x9-ish with broad European + ~8k CJK ideographs + ~2k Hangul.</span>
+<span class="t-c"># Download from https://poppyworks.itch.io/silver (CC-BY-4.0).</span>
+<span class="t-e">nekomata</span> font bake Silver.ttf 18
+<span class="t-c"># Drop the resulting font.png next to your project's main.lua.</span></code></pre></div><p>See
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/custom_font"><code>examples/custom_font</code></a>
+for a working Silver-based demo that renders English, Cyrillic, Greek, Japanese,
+and Korean on the same screen.</p>
+<h2 id="scaling-sprites"><a href="#scaling-sprites">Scaling sprites</a></h2><p>There&#39;s no scale param on <code>spr</code> / <code>spr_ex</code> as those are fixed at the native
+sprite size. To draw a sprite scaled, use <code>sspr_ex</code> with a destination size that
+differs from the source size:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- Draw sprite index 1 (16×16) at 2x scale at (x, y).</span>
+<span class="t-k">local</span> sz = <span class="t-e">neko</span>.SPRITE_SIZE
+<span class="t-e">gfx</span>.sspr_ex(<span class="t-n">0</span>, <span class="t-n">0</span>, sz, sz, x, y, sz * <span class="t-n">2</span>, sz * <span class="t-n">2</span>, <span class="t-k">false</span>, <span class="t-k">false</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_TRUE_WHITE, <span class="t-n">1.0</span>)</code></pre></div><p>If you find yourself reaching for variants often, wrap them. These three helpers
+cover most games:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- Scaled draw of a source rect on the sheet. Doesn't go through `spr`</span>
+<span class="t-c">-- indexing — pick the source rect yourself with the sheet editor.</span>
+<span class="t-k">function</span> sspr_scaled(sx, sy, sw, sh, dx, dy, scale)
+  <span class="t-e">gfx</span>.sspr_ex(
+    sx, sy, sw, sh,
+    dx, dy, sw * scale, sh * scale,
+    <span class="t-k">false</span>, <span class="t-k">false</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_TRUE_WHITE, <span class="t-n">1.0</span>
+  )
+<span class="t-k">end</span>
+
+<span class="t-c">-- Sprite by 1-based index with rotation around its center, native size.</span>
+<span class="t-k">function</span> spr_rot(index, x, y, rotation)
+  <span class="t-e">gfx</span>.spr_ex(index, x, y, <span class="t-k">false</span>, <span class="t-k">false</span>, rotation, <span class="t-e">gfx</span>.COLOR_TRUE_WHITE, <span class="t-n">1.0</span>)
+<span class="t-k">end</span>
+
+<span class="t-c">-- Sprite by 1-based index with a tint applied, native size.</span>
+<span class="t-k">function</span> spr_tinted(index, x, y, tint)
+  <span class="t-e">gfx</span>.spr_ex(index, x, y, <span class="t-k">false</span>, <span class="t-k">false</span>, <span class="t-n">0</span>, tint, <span class="t-n">1.0</span>)
+<span class="t-k">end</span></code></pre></div><p>The engine intentionally doesn&#39;t ship these as every game has slightly different
+conventions (whether scale should be integer-only, whether rotation centers
+somewhere other than the middle, whether tinted draws also need alpha), and
+forcing one shape on everyone hurts more than it helps. Copy and adapt.</p>
+</div>
+    <p class="next"><a class="button" href="animation.html">Next: Animation</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

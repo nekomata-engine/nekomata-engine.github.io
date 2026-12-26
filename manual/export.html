@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Export · Nekomata</title>
+<meta name="description" content="Exporting to desktop, web and Android.">
+<meta property="og:title" content="Export · Nekomata">
+<meta property="og:description" content="Exporting to desktop, web and Android.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html" aria-current="page">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="export">Export</h1>
+    <p class="lead">Exporting to desktop, web and Android.</p>
+    <nav class="toc" aria-label="On this page"><a href="#cross-platform-templates">Cross-Platform Templates</a><a href="#android">Android</a><a href="#signing-android-exports">Signing Android Exports</a><a href="#building-for-unsupported-platforms">Building for Unsupported Platforms</a><a href="#web-shell">Web Shell</a><a href="#notes">Notes</a></nav>
+    <figure class="visual targets">
+    <code>nekomata export my_game</code>
+    <ul><li><b>Linux</b><span>x86_64 and arm64</span></li><li><b>macOS</b><span>universal app</span></li><li><b>Windows</b><span>.exe</span></li><li><b>Web</b><span>zip with the web files</span></li><li><b>Android</b><span>APK</span></li><li><b>.neko</b><span>runs with nekomata run</span></li></ul>
+  </figure>
+    
+    <div class="prose"><p><code>nekomata export &lt;path&gt;</code> packages a game for distribution. Default output is every
+platform, an Android APK, and a portable bundle:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>$ nekomata export examples/snake
+$ tree export
+export
+├── snake-linux.zip          # Linux x86_64 fused exe
+├── snake-linux-aarch64.zip  # Linux arm64 fused exe (Pi, ARM SBCs, ARM handhelds)
+├── snake-macos.zip          # macOS universal (arm64 + x86_64) fused exe
+├── snake-windows.zip        # Windows x86_64 fused exe
+├── snake-web.zip            # web export: index.html + nekomata.{js,wasm} + game.neko
+├── snake-android.apk        # Android APK (see Android below)
+└── snake.neko              # portable bundle (nekomata run snake.neko)</code></pre></div><p>Or pick one with <code>--target</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>$ nekomata export examples/snake --target web
+$ nekomata export examples/snake --target windows
+$ nekomata export examples/snake --target android
+$ nekomata export examples/snake --target bundle</code></pre></div><p>If a platform&#39;s template can&#39;t be fetched (offline on first use, or a
+development build whose version isn&#39;t published), the default export warns,
+skips that platform and still writes the others.</p>
+
+<h2 id="cross-platform-templates"><a href="#cross-platform-templates">Cross-Platform Templates</a></h2><p>Non-host platforms come from &quot;runtime templates&quot; published alongside each Nekomata
+release. The CLI fetches them on first use, caches them per-OS, and verifies
+each archive against its <code>sha256</code> sidecar before extracting.</p>
+<ul>
+<li><strong>Cache</strong>: Linux <code>~/.cache/nekomata/templates/</code>, macOS
+<code>~/Library/Caches/com.nekomata.nekomata/templates/</code>, Windows
+<code>%LOCALAPPDATA%\nekomata\nekomata\cache\templates\</code>.</li>
+<li><strong>Inspect / wipe</strong>: <code>nekomata templates list</code>, <code>nekomata templates clear</code>.</li>
+<li><strong>Force re-download</strong>: <code>--no-cache</code>.</li>
+<li><strong>Mirror or fork</strong>: set <code>NEKOMATA_TEMPLATE_BASE</code> to override the default GitHub
+Releases base URL.</li>
+</ul>
+<p>The host platform always works offline. Linux x86_64 running
+<code>nekomata export --target linux</code> (or the linux slice of <code>--target all</code>) fuses
+against the running binary directly: no cache lookup, no network. First-time
+cross-platform export needs network; subsequent runs are offline.</p>
+<p>Override the template source explicitly:</p>
+<ul>
+<li><code>--template-path PATH/TO/nekomata-&lt;ver&gt;-&lt;os&gt;.{tar.gz|zip}</code> to point at a local
+archive. Skips verification and the cache.</li>
+<li><code>--template-url https://example.com/nekomata-...</code> to fetch from an arbitrary URL.
+Verification still runs (the URL must have a sibling <code>.sha256</code>).</li>
+</ul>
+
+<h2 id="android"><a href="#android">Android</a></h2><p><code>nekomata export --target android</code> writes <code>&lt;name&gt;-android.apk</code>, ready to
+install on Android 9 (API 28) or newer. It runs on phones and tablets
+(arm64) and on the x86_64 emulator. You don&#39;t need the Android SDK or
+Java: the runtime comes from the <code>android</code> template, fetched and verified
+like the others.</p>
+<ul>
+<li><strong>Package name.</strong> The APK&#39;s package name is your game id (see
+<a href="game-loop.html#_config"><code>_config</code></a> <code>game_id</code>). Android wants a reverse-DNS name such as
+<code>com.yourname.snake</code>; an id that isn&#39;t one is adjusted, and the export
+prints the name it used: characters other than letters, digits and <code>_</code>
+become <code>_</code>, a part starting with a digit gets an <code>x</code> in front, and a part
+that is a Java keyword (<code>new</code>, <code>class</code>, …) gets a <code>_</code> after it. So
+<code>com.yourname.my-game</code> and <code>com.yourname.my_game</code> end up as the same
+package, and one game installs over the other; give each game its own id.
+Keep it stable: Android treats a new package name as a different app, with
+its own save data.</li>
+<li><strong>Signing.</strong> The APK is signed with a debug key, which is fine for
+sideloading and itch.io. An update installs over an earlier export only
+when both were signed with the same key; to sign with your own, see
+<a href="export.html#signing-android-exports">Signing Android Exports</a>.</li>
+<li><strong>Version, orientation and icon.</strong> <a href="game-loop.html#_config"><code>_config</code></a> sets
+<code>android_version_code</code> (raise it for every release you publish),
+<code>android_version_name</code> and <code>orientation</code> (landscape by default). The
+launcher icon is your <code>icon</code> sprite tile, or the nekomata cat. The game
+runs full-screen, with the status and navigation bars hidden.</li>
+</ul>
+<p><strong>Try it on a device (sideloading).</strong> Either:</p>
+<ul>
+<li>With a USB cable: enable <em>Developer options</em> and <em>USB debugging</em> on the
+device, then <code>adb install -r snake-android.apk</code> (<code>adb</code> comes with Android&#39;s
+<a href="https://developer.android.com/tools/releases/platform-tools">platform tools</a>).
+<code>adb logcat -s nekomata</code> shows the engine&#39;s log and your game&#39;s <code>print</code> output.</li>
+<li>Without one: copy the APK to the device (download link, cloud drive, USB
+storage), open it from a file manager and allow that app to <em>install
+unknown apps</em> when Android asks.</li>
+</ul>
+<p><strong>Publish on itch.io.</strong> Upload the <code>.apk</code> as a file of your project and tick
+the <em>Android</em> platform for it. Players download it in a mobile browser or the
+itch app and install it like any sideloaded APK. <code>butler push</code> works too:
+<code>butler push snake-android.apk you/snake:android</code>.</p>
+<p>Google Play isn&#39;t supported yet: it needs a newer target API and an App
+Bundle (<code>.aab</code>) instead of an APK.</p>
+
+<h2 id="signing-android-exports"><a href="#signing-android-exports">Signing Android Exports</a></h2><p>Android only installs signed APKs. <code>nekomata export --target android</code> signs with a built-in <strong>debug key</strong> unless you give it your own. The
+debug key is fine for sideloading (<code>adb install</code>, a download from itch.io) but
+it&#39;s public, so anyone can sign an APK that installs over yours, and app stores
+reject it.</p>
+<p>To release-sign, make a PKCS#12 keystore with an RSA key once:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>keytool -genkeypair -keyalg RSA -keysize 4096 -validity 10000 \
+  -storetype PKCS12 -alias release -keystore release.p12</code></pre></div><p>Then pass it with <code>--android-keystore</code>. The password comes from the
+<code>NEKOMATA_ANDROID_KEYSTORE_PASSWORD</code> environment variable, never a command-line
+argument:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>export NEKOMATA_ANDROID_KEYSTORE_PASSWORD=<span class="t-s">'...'</span>
+<span class="t-e">nekomata</span> export --target android --android-keystore release.p12</code></pre></div><p><strong>Keep the same keystore for every update of the game, for as long as it is
+published.</strong> Players can&#39;t install an update signed with a different key: they
+would have to uninstall the game first, and that deletes their save data. If you
+lose the keystore or its password, no future version can update the installed
+game. Back it up somewhere safe, outside the game&#39;s repository, and don&#39;t commit
+it. Switching from the debug key to a release key also counts as a different
+key, so pick your release key before you share the first build you want players
+to update.</p>
+<p>A keystore made with <code>openssl pkcs12 -export</code> works too, as long as the key is
+RSA.</p>
+
+<h2 id="building-for-unsupported-platforms"><a href="#building-for-unsupported-platforms">Building for Unsupported Platforms</a></h2><p>Nekomata publishes binaries for Linux x86_64, Linux aarch64, macOS (universal:
+Apple Silicon + Intel), Windows x86_64, and web (wasm). If you&#39;re on a platform
+outside that set (FreeBSD, etc.) the official downloads won&#39;t work, but you can build the engine
+from source and export games for yourself:</p>
+<ol>
+<li><p>Grab the source for the release you want. Either clone the repo and
+<code>git checkout v&lt;version&gt;</code> or download the source archive from the
+<a href="https://github.com/nekomata-engine/nekomata/releases">release page</a>.</p>
+</li>
+<li><p>Build with <code>cargo build --release</code>. See
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/DEVELOPING.md#dependencies">DEVELOPING.md</a> for platform prerequisites
+(Windows in particular needs vcpkg + zlib).</p>
+</li>
+<li><p>Use the resulting binary at <code>target/release/nekomata</code> to develop and export:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>target/release/nekomata export path/to/game</code></pre></div></li>
+</ol>
+<p>On a host outside the published set, <code>nekomata export</code> (default <code>--target all</code>)
+also produces a host-fuse zip named <code>&lt;slug&gt;-&lt;os&gt;-&lt;arch&gt;.zip</code> alongside the
+published-platform zips. Use <code>--target host</code> if you want only that zip without
+fetching the cross-platform templates.</p>
+<p>The host zip only runs on the same OS/arch you built on; to ship to multiple
+unsupported platforms, build the engine on each one.</p>
+
+<h2 id="web-shell"><a href="#web-shell">Web Shell</a></h2><p>The web export ships a default HTML page that hosts the canvas. To use a custom
+page, drop a <code>shell.html</code> next to your <code>main.lua</code> and <code>nekomata export</code> picks it up
+automatically. Override per-build with <code>--web-shell PATH</code>.</p>
+<p>At export, <code>&lt;title&gt;Nekomata&lt;/title&gt;</code> in the shell is replaced with the game&#39;s
+name, so the browser tab shows it. A custom shell that uses a different title
+keeps its own.</p>
+<p>Some browsers turn off their JavaScript optimizer for sites a player rarely
+visits: Microsoft Edge&#39;s enhanced security mode does, and so does Safari&#39;s
+Lockdown Mode. The game then runs many times slower, stutters, and its sound
+breaks up. The default page checks for this before the player clicks to play
+and, if so, tells them to add the site as an exception in Edge&#39;s
+<strong>Enhance your security on the web</strong> setting.</p>
+
+<h2 id="notes"><a href="#notes">Notes</a></h2><ul>
+<li>Native zips contain a single fused executable named after the project (the
+windows zip names it <code>&lt;name&gt;.exe</code>). The web zip is unzip-and-serve.</li>
+<li><code>&lt;name&gt;</code> is the project directory name (or the script&#39;s stem for flat <code>.lua</code>
+files). <code>-o &lt;path&gt;</code> overrides the output location.</li>
+<li>Live-reload is disabled in exported artifacts; <a href="live-reload.html#reset">Reset</a> still re-runs
+<code>_init()</code>.</li>
+<li>The fuse format is simple and additive: a magic footer at the end of the exe
+points back to an appended bundle. A <code>.neko</code> file is the same bundle bytes
+without the footer; it runs on any platform via <code>nekomata run</code>.</li>
+</ul>
+</div>
+    <p class="next"><a class="button" href="credits-and-license.html">Next: Credits and license</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Iris wipe · Nekomata</title>
+<meta name="description" content="A circle transition between two scenes, centered on the player.">
+<meta property="og:title" content="Iris wipe · Nekomata">
+<meta property="og:description" content="A circle transition between two scenes, centered on the player.">
+<link rel="icon" href="../../images/icon.png">
+<link rel="preload" href="../../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<script type="module" src="../../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../../index.html"><img src="../../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../../manual/index.html">Manual</a><a href="../../play/index.html">Examples</a><a href="../../community/index.html" aria-current="page">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="../index.html">Community</a> / Snippets</p>
+  <h1>Iris wipe</h1>
+  <p class="lead">A circle transition between two scenes, centered on the player.</p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../../games/community-snippets-iris-wipe.neko" data-player="../../engine/player.html" data-title="Iris wipe">
+    <img src="../../shots/community-snippets-iris-wipe.png" alt="Iris wipe, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- An iris wipe between two scenes, centred wherever you like.</span>
+<span class="t-c">-- J starts it.</span>
+
+<span class="t-k">local</span> TIME = <span class="t-n">0.6</span> <span class="t-c">-- seconds to close, and again to open</span>
+<span class="t-k">local</span> FULL = <span class="t-n">370</span> <span class="t-c">-- a radius that clears the screen from any corner</span>
+<span class="t-k">local</span> COLORS = { <span class="t-e">gfx</span>.COLOR_GREEN, <span class="t-e">gfx</span>.COLOR_ORANGE }
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { scene = <span class="t-n">1</span>, wipe = <span class="t-k">nil</span>, x = <span class="t-n">160</span>, y = <span class="t-n">90</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">local</span> t = <span class="t-e">neko</span>.elapsed
+  State.x = <span class="t-n">160</span> + math.cos(t) * <span class="t-n">90</span>
+  State.y = <span class="t-n">90</span> + math.sin(t * <span class="t-n">1.7</span>) * <span class="t-n">45</span>
+
+  <span class="t-k">if</span> State.wipe <span class="t-k">then</span>
+    <span class="t-k">local</span> before = State.wipe
+    State.wipe = before + dt / TIME
+    <span class="t-c">-- Fully closed: the moment to change what's on screen.</span>
+    <span class="t-k">if</span> before &lt; <span class="t-n">1</span> <span class="t-k">and</span> State.wipe &gt;= <span class="t-n">1</span> <span class="t-k">then</span> State.scene = State.scene % #COLORS + <span class="t-n">1</span> <span class="t-k">end</span>
+    <span class="t-k">if</span> State.wipe &gt;= <span class="t-n">2</span> <span class="t-k">then</span> State.wipe = <span class="t-k">nil</span> <span class="t-k">end</span>
+  <span class="t-k">elseif</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    State.wipe = <span class="t-n">0</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- Everything outside the circle, as one thick ring.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> draw_iris(x, y, radius)
+  <span class="t-e">gfx</span>.circ_ex(x, y, radius + FULL / <span class="t-n">2</span>, FULL, <span class="t-e">gfx</span>.COLOR_BLACK)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(COLORS[State.scene])
+  <span class="t-k">for</span> x = <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_W, <span class="t-n">32</span> <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.line(x, <span class="t-n">0</span>, x - <span class="t-n">60</span>, <span class="t-e">neko</span>.GAME_H, <span class="t-e">gfx</span>.COLOR_WHITE, <span class="t-n">0.4</span>)
+  <span class="t-k">end</span>
+  <span class="t-e">gfx</span>.circ_fill(State.x, State.y, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"J: next scene"</span>, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_BLACK)
+
+  <span class="t-k">if</span> State.wipe <span class="t-k">then</span>
+    <span class="t-k">local</span> open = math.abs(State.wipe - <span class="t-n">1</span>)
+    draw_iris(State.x, State.y, FULL * open * open)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div><div class="about">
+    <h2>Use it</h2><p>Copy the parts you need into your game.</p>
+    <p><a class="button" href="../../community/snippets/iris-wipe.zip" download>Download .zip</a></p>
+    <dl class="facts">
+      <dt>By</dt><dd>Nekomata</dd>
+      <dt>License</dt><dd><a href="https://opensource.org/license/mit">MIT</a></dd>
+      <dt>Tags</dt><dd>transition, scenes</dd>
+      <dt>Files</dt><dd><a href="https://github.com/nekomata-engine/nekomata/tree/main/site/community/snippets/iris-wipe">On GitHub</a></dd>
+    </dl>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../../manual/index.html">Manual</a></li>
+      <li><a href="../../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

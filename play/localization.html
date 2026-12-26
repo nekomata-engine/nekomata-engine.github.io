@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Localization · Nekomata</title>
+<meta name="description" content="Changing the language while the game runs.">
+<meta property="og:title" content="Localization · Nekomata">
+<meta property="og:description" content="Changing the language while the game runs.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Localization</h1>
+  <p class="lead">Changing the language while the game runs. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/localization">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/localization.neko" data-player="../engine/player.html" data-title="Localization">
+    <img src="../shots/localization.png" alt="Localization, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Localization demo: keeps strings in JSON files under</span>
+<span class="t-c">-- `data/strings/` and swaps the active table at runtime. The pattern</span>
+<span class="t-c">-- scales to any number of languages: add a `data/strings/&lt;code&gt;.json`</span>
+<span class="t-c">-- file and a row to LANGS below, no engine changes needed.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- The bundled monogram font covers Latin-1 Supplement and Latin</span>
+<span class="t-c">-- Extended-A, so Spanish accents (á, é, í, ó, ú, ñ, ¿, ¡) render</span>
+<span class="t-c">-- without any custom-font setup.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Strings are loaded at the top of the chunk so live reload picks up</span>
+<span class="t-c">-- edits to the JSON without F5. Try translating a value in</span>
+<span class="t-c">-- `data/strings/es.json` while the example is running. The screen</span>
+<span class="t-c">-- updates immediately.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Localization"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> LANGS = { <span class="t-s">"en"</span>, <span class="t-s">"es"</span> }
+
+<span class="t-c">-- Read every language up front. For a real game with dozens of</span>
+<span class="t-c">-- languages this would be wasteful: load just the active one and</span>
+<span class="t-c">-- re-load on switch. Two-language demo, so eager is fine.</span>
+<span class="t-k">local</span> STRINGS = {}
+<span class="t-k">for</span> _, code <span class="t-k">in</span> ipairs(LANGS) <span class="t-k">do</span>
+  STRINGS[code] = <span class="t-e">neko</span>.read_json(<span class="t-s">"strings/"</span> .. code .. <span class="t-s">".json"</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { lang_idx = <span class="t-n">1</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(_dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    State.lang_idx = (State.lang_idx % #LANGS) + <span class="t-n">1</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-k">local</span> code = LANGS[State.lang_idx]
+  <span class="t-k">local</span> t = STRINGS[code]
+
+  <span class="t-e">gfx</span>.text(t.title, <span class="t-n">4</span>, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(t.subtitle, <span class="t-n">4</span>, <span class="t-n">18</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+
+  <span class="t-e">gfx</span>.text(t.menu.play, <span class="t-n">4</span>, <span class="t-n">38</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-e">gfx</span>.text(t.menu.options, <span class="t-n">4</span>, <span class="t-n">50</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-e">gfx</span>.text(t.menu.quit, <span class="t-n">4</span>, <span class="t-n">62</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+
+  <span class="t-k">for</span> i, fruit <span class="t-k">in</span> ipairs(t.fruits) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.text(<span class="t-s">"- "</span> .. fruit, <span class="t-n">140</span>, <span class="t-n">38</span> + (i - <span class="t-n">1</span>) * <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-k">end</span>
+
+  <span class="t-e">gfx</span>.text(t.footer, <span class="t-n">4</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">34</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(t.instructions, <span class="t-n">4</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">22</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(t.lang_name .. <span class="t-s">" ("</span> .. code .. <span class="t-s">")"</span>, <span class="t-n">4</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

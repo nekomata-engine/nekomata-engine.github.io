@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sound files · Nekomata</title>
+<meta name="description" content="Playing .wav effects and music files.">
+<meta property="og:title" content="Sound files · Nekomata">
+<meta property="og:description" content="Playing .wav effects and music files.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html" aria-current="page">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="music">Sound files</h1>
+    <p class="lead">Playing .wav effects and music files.</p>
+    
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/sound.html">
+  <img src="../shots/sound.png" alt="" loading="lazy" width="320" height="180"><b>Sound effects</b><span>Playing sound effects with different pitch and volume.</span></a></li><li><a class="card" href="../play/music.html">
+  <img src="../shots/music.png" alt="" loading="lazy" width="320" height="180"><b>Music</b><span>Playing, looping and fading music files.</span></a></li></ul></aside>
+    <div class="prose"><p>Background music streamed from disk (or the fused bundle). Only one track plays
+at a time; calling <code>play</code>, <code>loop</code>, or <code>play_ex</code> while another is playing stops
+the old one first.</p>
+<ul>
+<li><code>music.play(name)</code> — play <code>music/&lt;name&gt;.&lt;ext&gt;</code> once and stop at the end.</li>
+<li><code>music.loop(name)</code> — play and loop forever.</li>
+<li><code>music.stop()</code> — stop whatever&#39;s playing. No-op if nothing is.</li>
+<li><code>music.play_ex(name, volume, pitch, pan, loop)</code> — play with explicit initial
+params. <code>loop</code> is a boolean (<code>true</code> to loop forever, <code>false</code> to play once).
+<code>volume</code> is a <code>0..1</code> multiplier on the pause-menu music volume, <code>pitch</code> a
+speed multiplier (<code>1.0</code> as recorded, <code>2.0</code> an octave up) and <code>pan</code> <code>-1..1</code>
+(left to right). The chosen volume / pitch / pan become
+the initial values that subsequent <code>music.mutate</code> calls modulate from.</li>
+<li><code>music.mutate(volume, pitch, pan)</code> — modulate the <strong>currently playing</strong>
+track&#39;s params in place. Replace semantics: each call sets the absolute
+values, no stacking. No-op when nothing is playing. Use this for ducking music
+under dialogue, pitch-warping during hitstun, and fade-outs on death. Volume /
+pitch / pan ranges match <code>music.play_ex</code>. The engine doesn&#39;t expose getters by
+design. Track values in your own game state if you want to tween (see
+<code>examples/music</code>).</li>
+</ul>
+<p>All four play / loop / stop / play_ex calls are callable from <code>_init</code>, so a
+title track can start the moment the window opens (no one-frame gap waiting for
+<code>_update</code>).</p>
+<p>Recognized extensions: <code>.ogg</code>, <code>.mp3</code>, <code>.wav</code>, <code>.flac</code>. <strong>OGG is recommended for
+music as they&#39;re small and cross-platform.</strong></p>
+<p>The file stem is the name; <code>music/intro.ogg</code> is <code>music.play(&quot;intro&quot;)</code>. Music
+lives in a separate directory from <code>sfx/</code> because the formats and lifetimes
+differ: a sample is loaded fully into memory and played by the synth&#39;s mixer,
+music is decoded incrementally on the audio thread.</p>
+</div>
+    <p class="next"><a class="button" href="tools.html">Next: Tools window</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

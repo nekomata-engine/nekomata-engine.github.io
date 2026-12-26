@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Mouse · Nekomata</title>
+<meta name="description" content="Position, buttons and wheel.">
+<meta property="og:title" content="Mouse · Nekomata">
+<meta property="og:description" content="Position, buttons and wheel.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Mouse</h1>
+  <p class="lead">Position, buttons and wheel. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/mouse">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/mouse.neko" data-player="../engine/player.html" data-title="Mouse">
+    <img src="../shots/mouse.png" alt="Mouse, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn3" data-key="76">L</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Mouse"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  <span class="t-c">-- Hide the OS cursor so we can draw a custom one. Toggle back with</span>
+  <span class="t-c">-- BTN3 (L on keyboard) to compare.</span>
+  <span class="t-e">input</span>.set_mouse_visible(<span class="t-k">false</span>)
+
+  State = {
+    sparks = {},
+    <span class="t-c">-- Index into SPARK_COLORS. Scroll-wheel cycles this.</span>
+    selected = <span class="t-n">1</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> SPARK_COLORS = {
+  <span class="t-e">gfx</span>.COLOR_YELLOW,
+  <span class="t-e">gfx</span>.COLOR_ORANGE,
+  <span class="t-e">gfx</span>.COLOR_PINK,
+  <span class="t-e">gfx</span>.COLOR_RED,
+}
+
+<span class="t-k">local</span> <span class="t-k">function</span> emit_spark(x, y, speed, life)
+  <span class="t-k">local</span> angle = math.random() * math.pi * <span class="t-n">2</span>
+  State.sparks[#State.sparks + <span class="t-n">1</span>] = {
+    x = x,
+    y = y,
+    vx = math.cos(angle) * speed,
+    vy = math.sin(angle) * speed,
+    life = life,
+    color = SPARK_COLORS[State.selected],
+  }
+<span class="t-k">end</span>
+
+<span class="t-c">-- The cursor can sit outside the window or over a letterbox bar, where</span>
+<span class="t-c">-- mouse coords land off the play area. mouse_over on the whole game</span>
+<span class="t-c">-- area is true only over the drawn game.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> mouse_in_game()
+  <span class="t-k">return</span> <span class="t-e">input</span>.mouse_over(<span class="t-n">0</span>, <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_W, <span class="t-e">neko</span>.GAME_H)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">local</span> mx, my = <span class="t-e">input</span>.mouse()
+  <span class="t-c">-- Only spawn sparks over the game, so they never spawn off-screen.</span>
+  <span class="t-k">local</span> in_bounds = mouse_in_game()
+
+  <span class="t-k">if</span> in_bounds <span class="t-k">then</span>
+    <span class="t-c">-- Steady trickle while moving the cursor inside the play area.</span>
+    emit_spark(mx, my, <span class="t-n">30</span> + math.random() * <span class="t-n">30</span>, <span class="t-n">0.4</span> + math.random() * <span class="t-n">0.4</span>)
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> in_bounds <span class="t-k">and</span> <span class="t-e">input</span>.mouse_pressed(<span class="t-e">input</span>.MOUSE_LEFT) <span class="t-k">then</span>
+    <span class="t-c">-- Left click: burst.</span>
+    <span class="t-k">for</span> _ = <span class="t-n">1</span>, <span class="t-n">32</span> <span class="t-k">do</span>
+      emit_spark(mx, my, <span class="t-n">60</span> + math.random() * <span class="t-n">80</span>, <span class="t-n">0.6</span> + math.random() * <span class="t-n">0.6</span>)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-e">input</span>.mouse_pressed(<span class="t-e">input</span>.MOUSE_RIGHT) <span class="t-k">then</span>
+    <span class="t-c">-- Right click: wipe.</span>
+    State.sparks = {}
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN3) <span class="t-k">then</span>
+    <span class="t-e">input</span>.set_mouse_visible(<span class="t-k">not</span> <span class="t-e">input</span>.mouse_visible())
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Scroll up / down to cycle spark color. Match on &gt; 0 / &lt; 0 rather</span>
+  <span class="t-c">-- than equality with 1 / -1 since trackpads emit fractional per-frame</span>
+  <span class="t-c">-- values.</span>
+  <span class="t-k">local</span> scroll = <span class="t-e">input</span>.mouse_scroll()
+  <span class="t-k">if</span> scroll &gt; <span class="t-n">0</span> <span class="t-k">then</span>
+    State.selected = State.selected - <span class="t-n">1</span>
+    <span class="t-k">if</span> State.selected &lt; <span class="t-n">1</span> <span class="t-k">then</span> State.selected = #SPARK_COLORS <span class="t-k">end</span>
+  <span class="t-k">elseif</span> scroll &lt; <span class="t-n">0</span> <span class="t-k">then</span>
+    State.selected = State.selected + <span class="t-n">1</span>
+    <span class="t-k">if</span> State.selected &gt; #SPARK_COLORS <span class="t-k">then</span> State.selected = <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">for</span> i = #State.sparks, <span class="t-n">1</span>, -<span class="t-n">1</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> s = State.sparks[i]
+    s.x = s.x + s.vx * dt
+    s.y = s.y + s.vy * dt
+    <span class="t-c">-- Light gravity for a fountain-y feel.</span>
+    s.vy = s.vy + <span class="t-n">60</span> * dt
+    s.life = s.life - dt
+    <span class="t-k">if</span> s.life &lt;= <span class="t-n">0</span> <span class="t-k">then</span>
+      table.remove(State.sparks, i)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_cursor(x, y)
+  <span class="t-c">-- Tiny crosshair: a center pixel with four arms, palette colors</span>
+  <span class="t-c">-- chosen to read against the dark background.</span>
+  <span class="t-e">gfx</span>.px(x, y, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.px(x - <span class="t-n">2</span>, y, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.px(x + <span class="t-n">2</span>, y, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.px(x, y - <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.px(x, y + <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  <span class="t-k">for</span> _, s <span class="t-k">in</span> ipairs(State.sparks) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.px(s.x, s.y, s.color)
+  <span class="t-k">end</span>
+
+  <span class="t-k">local</span> mx, my = <span class="t-e">input</span>.mouse()
+  <span class="t-c">-- Only draw the custom cursor when the OS cursor is hidden, so the</span>
+  <span class="t-c">-- two don't overlap and double-render.</span>
+  <span class="t-k">if</span> <span class="t-k">not</span> <span class="t-e">input</span>.mouse_visible() <span class="t-k">then</span>
+    draw_cursor(mx, my)
+  <span class="t-k">end</span>
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Mouse: "</span> .. mx .. <span class="t-s">", "</span> .. my, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Left click: burst   Right click: clear"</span>, <span class="t-n">4</span>, <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-k">local</span> b3 = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN3) <span class="t-k">or</span> <span class="t-s">"BTN3"</span>
+  <span class="t-e">gfx</span>.text(b3 .. <span class="t-s">" toggles OS cursor"</span>, <span class="t-n">4</span>, <span class="t-n">24</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Scroll: spark color"</span>, <span class="t-n">4</span>, <span class="t-n">34</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-k">local</span> over = mouse_in_game()
+  <span class="t-e">gfx</span>.text(<span class="t-s">"mouse_over: "</span> .. tostring(over), <span class="t-n">4</span>, <span class="t-n">44</span>,
+    over <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_GREEN <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_RED)
+
+  <span class="t-c">-- Swatch row: one filled square per color, white outline around the</span>
+  <span class="t-c">-- currently-selected one so the wheel feels connected to something.</span>
+  <span class="t-k">local</span> sw = <span class="t-n">8</span>
+  <span class="t-k">local</span> gap = <span class="t-n">2</span>
+  <span class="t-k">local</span> sx = <span class="t-e">neko</span>.GAME_W - (#SPARK_COLORS * (sw + gap)) - <span class="t-n">4</span>
+  <span class="t-k">local</span> sy = <span class="t-n">4</span>
+  <span class="t-k">for</span> i, c <span class="t-k">in</span> ipairs(SPARK_COLORS) <span class="t-k">do</span>
+    <span class="t-k">local</span> x = sx + (i - <span class="t-n">1</span>) * (sw + gap)
+    <span class="t-e">gfx</span>.rect_fill(x, sy, sw, sw, c)
+    <span class="t-k">if</span> i == State.selected <span class="t-k">then</span>
+      <span class="t-e">gfx</span>.rect(x - <span class="t-n">1</span>, sy - <span class="t-n">1</span>, sw + <span class="t-n">2</span>, sw + <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

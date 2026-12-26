@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Versus · Nekomata</title>
+<meta name="description" content="Two players on one machine, each with a gamepad or the keyboard.">
+<meta property="og:title" content="Versus · Nekomata">
+<meta property="og:description" content="Two players on one machine, each with a gamepad or the keyboard.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Versus</h1>
+  <p class="lead">Two players on one machine, each with a gamepad or the keyboard. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/versus.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/versus.neko" data-player="../engine/player.html" data-title="Versus">
+    <img src="../shots/versus.png" alt="Versus, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"><button type="button" tabindex="-1" class="key-up" data-key="87">▲</button><button type="button" tabindex="-1" class="key-down" data-key="83">▼</button></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Versus: two players on one machine, first to five points.</span>
+<span class="t-c">--</span>
+<span class="t-c">--   Any two devices (two gamepads, or a gamepad and the keyboard)</span>
+<span class="t-c">--   Join           : press any action</span>
+<span class="t-c">--   UP / DOWN      : move your paddle</span>
+<span class="t-c">--   BTN1 (J / A)   : back to the join screen once someone has won</span>
+<span class="t-c">--</span>
+<span class="t-c">-- A device joins as the lowest free player number the first time it</span>
+<span class="t-c">-- presses an action. `input.clear_players()` frees the numbers as the</span>
+<span class="t-c">-- join screen opens, so whoever worked the menus before isn't stuck with</span>
+<span class="t-c">-- one. After that every input call takes the player as its last</span>
+<span class="t-c">-- argument, and each paddle keeps its own number.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- A gamepad that disconnects frees its player number. `input.joined`</span>
+<span class="t-c">-- tells, and this game waits for the player to come back.</span>
+
+<span class="t-k">local</span> WIN_SCORE = <span class="t-n">5</span>
+<span class="t-k">local</span> PADDLE_W, PADDLE_H = <span class="t-n">4</span>, <span class="t-n">28</span>
+<span class="t-k">local</span> PADDLE_SPEED = <span class="t-n">130</span> <span class="t-c">-- px/s</span>
+<span class="t-k">local</span> BALL_SIZE = <span class="t-n">4</span>
+<span class="t-k">local</span> BALL_SPEED = <span class="t-n">110</span> <span class="t-c">-- px/s at the serve</span>
+<span class="t-k">local</span> SPEED_UP = <span class="t-n">1.06</span> <span class="t-c">-- per paddle hit</span>
+<span class="t-c">-- Any faster and at 30 fps the ball could jump over a paddle in one frame.</span>
+<span class="t-k">local</span> MAX_SPEED = <span class="t-n">240</span>
+<span class="t-k">local</span> MARGIN = <span class="t-n">10</span>
+<span class="t-k">local</span> COLORS = { <span class="t-e">gfx</span>.COLOR_BLUE, <span class="t-e">gfx</span>.COLOR_RED }
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"versus"</span> }
+<span class="t-k">end</span>
+
+<span class="t-c">-- Puts the ball in the middle, heading for player `to`.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> serve(to)
+  State.ball = {
+    x = <span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span>,
+    y = <span class="t-e">neko</span>.GAME_H / <span class="t-n">2</span>,
+    vx = to == <span class="t-n">1</span> <span class="t-k">and</span> -BALL_SPEED <span class="t-k">or</span> BALL_SPEED,
+    vy = (math.random() - <span class="t-n">0.5</span>) * BALL_SPEED,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> open_join_screen()
+  <span class="t-e">input</span>.clear_players()
+  State.scene = <span class="t-s">"join"</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> start_match()
+  State.paddles = {}
+  <span class="t-k">for</span> player = <span class="t-n">1</span>, <span class="t-n">2</span> <span class="t-k">do</span>
+    State.paddles[player] = {
+      player = player,
+      x = player == <span class="t-n">1</span> <span class="t-k">and</span> MARGIN <span class="t-k">or</span> <span class="t-e">neko</span>.GAME_W - MARGIN - PADDLE_W,
+      y = (<span class="t-e">neko</span>.GAME_H - PADDLE_H) / <span class="t-n">2</span>,
+      score = <span class="t-n">0</span>,
+    }
+  <span class="t-k">end</span>
+  State.scene = <span class="t-s">"play"</span>
+  serve(math.random(<span class="t-n">2</span>))
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {}
+  open_join_screen()
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> update_paddle(paddle, dt)
+  <span class="t-k">local</span> dir = <span class="t-n">0</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.UP, paddle.player) <span class="t-k">then</span> dir = dir - <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.DOWN, paddle.player) <span class="t-k">then</span> dir = dir + <span class="t-n">1</span> <span class="t-k">end</span>
+  paddle.y = <span class="t-e">util</span>.clamp(paddle.y + dir * PADDLE_SPEED * dt, <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_H - PADDLE_H)
+<span class="t-k">end</span>
+
+<span class="t-c">-- Sends the ball back if it reached `paddle`, at an angle set by where</span>
+<span class="t-c">-- it hit.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> bounce_off(paddle)
+  <span class="t-k">local</span> ball = State.ball
+  <span class="t-k">local</span> toward = paddle.player == <span class="t-n">1</span> <span class="t-k">and</span> ball.vx &lt; <span class="t-n">0</span> <span class="t-k">or</span> paddle.player == <span class="t-n">2</span> <span class="t-k">and</span> ball.vx &gt; <span class="t-n">0</span>
+  <span class="t-k">local</span> hit = toward <span class="t-k">and</span> <span class="t-e">util</span>.rect_overlap(
+    { x = ball.x, y = ball.y, w = BALL_SIZE, h = BALL_SIZE },
+    { x = paddle.x, y = paddle.y, w = PADDLE_W, h = PADDLE_H })
+  <span class="t-k">if</span> <span class="t-k">not</span> hit <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-k">end</span>
+  <span class="t-k">local</span> off_centre = (ball.y + BALL_SIZE / <span class="t-n">2</span> - paddle.y) / PADDLE_H - <span class="t-n">0.5</span>
+  ball.vx = <span class="t-e">util</span>.clamp(-ball.vx * SPEED_UP, -MAX_SPEED, MAX_SPEED)
+  ball.vy = off_centre * <span class="t-n">2</span> * BALL_SPEED
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> score_for(player)
+  <span class="t-k">local</span> paddle = State.paddles[player]
+  paddle.score = paddle.score + <span class="t-n">1</span>
+  <span class="t-k">if</span> paddle.score == WIN_SCORE <span class="t-k">then</span>
+    State.winner = player
+    State.scene = <span class="t-s">"won"</span>
+  <span class="t-k">else</span>
+    serve(<span class="t-n">3</span> - player)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> update_match(dt)
+  <span class="t-k">local</span> ball = State.ball
+  ball.x = ball.x + ball.vx * dt
+  ball.y = ball.y + ball.vy * dt
+  <span class="t-k">if</span> ball.y &lt; <span class="t-n">0</span> <span class="t-k">or</span> ball.y &gt; <span class="t-e">neko</span>.GAME_H - BALL_SIZE <span class="t-k">then</span>
+    ball.y = <span class="t-e">util</span>.clamp(ball.y, <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_H - BALL_SIZE)
+    ball.vy = -ball.vy
+  <span class="t-k">end</span>
+  <span class="t-k">for</span> _, paddle <span class="t-k">in</span> ipairs(State.paddles) <span class="t-k">do</span>
+    update_paddle(paddle, dt)
+    bounce_off(paddle)
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> ball.x &lt; -BALL_SIZE <span class="t-k">then</span>
+    score_for(<span class="t-n">2</span>)
+  <span class="t-k">elseif</span> ball.x &gt; <span class="t-e">neko</span>.GAME_W <span class="t-k">then</span>
+    score_for(<span class="t-n">1</span>)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> everyone_is_here()
+  <span class="t-k">return</span> <span class="t-e">input</span>.joined(<span class="t-n">1</span>) <span class="t-k">and</span> <span class="t-e">input</span>.joined(<span class="t-n">2</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> State.scene == <span class="t-s">"join"</span> <span class="t-k">then</span>
+    <span class="t-k">if</span> everyone_is_here() <span class="t-k">then</span> start_match() <span class="t-k">end</span>
+  <span class="t-k">elseif</span> State.scene == <span class="t-s">"play"</span> <span class="t-k">then</span>
+    <span class="t-k">if</span> everyone_is_here() <span class="t-k">then</span> update_match(dt) <span class="t-k">end</span>
+  <span class="t-k">elseif</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span> <span class="t-c">-- no player: either one can</span>
+    open_join_screen()
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_centred(text, y, color)
+  <span class="t-k">local</span> w = <span class="t-e">neko</span>.measure_text(text)
+  <span class="t-e">gfx</span>.text(text, <span class="t-e">util</span>.round((<span class="t-e">neko</span>.GAME_W - w) / <span class="t-n">2</span>), y, color)
+<span class="t-k">end</span>
+
+<span class="t-c">-- One line per player: who is in, and on what.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> draw_players(y)
+  <span class="t-k">for</span> player = <span class="t-n">1</span>, <span class="t-n">2</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> status = <span class="t-s">"press any button"</span>
+    <span class="t-k">if</span> <span class="t-e">input</span>.joined(player) <span class="t-k">then</span>
+      status = <span class="t-s">"ready ("</span> .. <span class="t-e">input</span>.last_source(player) .. <span class="t-s">")"</span>
+    <span class="t-k">end</span>
+    draw_centred(<span class="t-s">"Player "</span> .. player .. <span class="t-s">": "</span> .. status, y + player * <span class="t-n">14</span>, COLORS[player])
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-k">if</span> State.scene == <span class="t-s">"join"</span> <span class="t-k">then</span>
+    draw_centred(<span class="t-s">"VERSUS"</span>, <span class="t-n">40</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+    draw_players(<span class="t-n">60</span>)
+    <span class="t-k">return</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">for</span> _, paddle <span class="t-k">in</span> ipairs(State.paddles) <span class="t-k">do</span>
+    <span class="t-k">local</span> color = COLORS[paddle.player]
+    <span class="t-e">gfx</span>.rect_fill(paddle.x, <span class="t-e">util</span>.round(paddle.y), PADDLE_W, PADDLE_H, color)
+    <span class="t-k">local</span> side = paddle.player == <span class="t-n">1</span> <span class="t-k">and</span> -<span class="t-n">30</span> <span class="t-k">or</span> <span class="t-n">24</span>
+    <span class="t-e">gfx</span>.text(tostring(paddle.score), <span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span> + side, <span class="t-n">8</span>, color)
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> State.scene == <span class="t-s">"won"</span> <span class="t-k">then</span>
+    draw_centred(<span class="t-s">"Player "</span> .. State.winner .. <span class="t-s">" wins!"</span>, <span class="t-n">60</span>, COLORS[State.winner])
+    <span class="t-k">local</span> button = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN1, State.winner) <span class="t-k">or</span> <span class="t-s">"BTN1"</span>
+    draw_centred(button .. <span class="t-s">": play again"</span>, <span class="t-n">80</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+    <span class="t-k">return</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">local</span> ball = State.ball
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-e">util</span>.round(ball.x), <span class="t-e">util</span>.round(ball.y), BALL_SIZE, BALL_SIZE, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-k">if</span> <span class="t-k">not</span> everyone_is_here() <span class="t-k">then</span>
+    draw_centred(<span class="t-s">"Waiting for a player"</span>, <span class="t-n">50</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+    draw_players(<span class="t-n">60</span>)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

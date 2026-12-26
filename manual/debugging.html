@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Debugging and shortcuts · Nekomata</title>
+<meta name="description" content="Errors, debug output, GIF recording and shortcuts.">
+<meta property="og:title" content="Debugging and shortcuts · Nekomata">
+<meta property="og:description" content="Errors, debug output, GIF recording and shortcuts.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html" aria-current="page">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="debugging">Debugging and shortcuts</h1>
+    <p class="lead">Errors, debug output, GIF recording and shortcuts.</p>
+    <nav class="toc" aria-label="On this page"><a href="#verbose-mode-nekomata_verbose1">Verbose mode (NEKOMATA_VERBOSE=1)</a><a href="#shortcuts">Shortcuts</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/debug.html">
+  <img src="../shots/debug.png" alt="" loading="lazy" width="320" height="180"><b>Debug overlay</b><span>Showing values on screen while you play.</span></a></li></ul></aside>
+    <div class="prose"><p>With live reload, the fastest debugging loop is usually <code>print</code>. Drop a <code>print</code>
+into <code>_update</code> or <code>_draw</code> with the value you care about, save, and watch it tick
+in the terminal while the game keeps running.</p>
+<p>For tables, stock <code>print(my_table)</code> shows something like <code>table: 0x55a...</code> which
+isn&#39;t useful. Use <code>neko.dump(t)</code> to get a recursive pretty-print of any value:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>print(<span class="t-e">neko</span>.dump(state))</code></pre></div><p>Tables are recursed with sorted keys; arrays render in order; cycles show as
+<code>&lt;cycle&gt;</code>; functions / userdata / threads show as placeholders. The result is a
+string, so you can also draw it on screen during dev with <code>gfx.text</code>.</p>
+<p>Other Lua tools worth knowing:</p>
+<ul>
+<li><code>print(debug.traceback())</code> writes the current call stack to stdout. Useful for
+&quot;how did we get here?&quot; questions.</li>
+<li><code>assert(cond, msg)</code> raises an error when <code>cond</code> is falsy. A cheap way to guard
+invariants: <code>assert(player, &quot;player is nil in _update&quot;)</code>.</li>
+<li><code>error(msg)</code> raises an error directly. In <code>nekomata dev</code> it propagates to the
+in-game error overlay (the red screen with the traceback), so you can stop the
+world when state is clearly wrong rather than chase a quiet corruption several
+frames later.</li>
+<li><code>pcall(fn, ...)</code> calls <code>fn</code> and returns <code>false, msg</code> instead of unwinding when
+it errors. Use it around code that might fail (parsing optional data, loading
+from a fragile source) when the rest of the game should keep running.</li>
+</ul>
+<p>A small amount of defensive programming pays off well in Lua. The language is
+dynamic and silent: a typo turns a real value into <code>nil</code>, and you find out
+several frames downstream when something unrelated tries to index that nil.
+Asserting your assumptions, especially in <code>_init</code> and at function boundaries,
+collapses that distance: the failure points at the real bug instead of at the
+chain reaction it caused.</p>
+
+<h2 id="verbose-mode-nekomata_verbose1"><a href="#verbose-mode-nekomata_verbose1">Verbose mode (<code>NEKOMATA_VERBOSE=1</code>)</a></h2><p>Set <code>NEKOMATA_VERBOSE=1</code> in your shell to turn on two extra streams:</p>
+<ul>
+<li><strong>Startup snapshot.</strong> A one-shot summary printed right after <code>_init</code>: build
+profile (debug / release), platform, Lua GC params, resolution, sprite size,
+whether the pause menu / a custom palette / a custom font are in use, the
+script path, and Lua heap size after <code>_init</code>. Useful to paste into bug
+reports.</li>
+<li><strong>Per-second frame summary.</strong> A rolling line emitted once per second with
+frame time stats (<code>avg / p50 / p99 / max</code> ms), the count of frames over the
+16.7 ms budget, and the current Lua heap in KB. Designed to catch the class of
+regression where everything still <em>runs</em> but slower (e.g. a GC tuning slip-up
+that turned 16 ms frames into 43 ms frames silently).</li>
+</ul>
+<p>Raylib&#39;s own boot chatter (GL info, audio device, gamepad detection) and its
+per-frame TEXTURE log are gated separately on <code>NEKOMATA_RAYLIB_VERBOSE=1</code>. Kept
+distinct so the diagnostics stream doesn&#39;t get buried under raylib&#39;s per-frame
+output. Set both when you need everything:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>NEKOMATA_VERBOSE=1 NEKOMATA_RAYLIB_VERBOSE=1 nekomata dev path/to/game</code></pre></div><p>Example output for a healthy 60 FPS game:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>[nekomata] -- startup snapshot --
+[nekomata] build release on linux
+[nekomata] gc inc pause=250 stepmul=200 stepsize=11200
+[nekomata] resolution 320x180 pixel-perfect=off sprite-size=16
+[nekomata] pause-menu=on palette=pico-8 font=bundled
+[nekomata] script=examples/hello_nekomata.lua lua-heap-after-init=80 KB
+[nekomata] -- end startup snapshot --
+[nekomata] frame avg 16.67ms (p50 16.67 / p99 16.67 / max 16.67); over-budget 0/61; lua heap 164 KB</code></pre></div><p>A regression of the &quot;still runs but slower&quot; shape would show:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>[nekomata] frame avg 43.21ms (p50 43.00 / p99 48.10 / max 51.20); over-budget 61/61; lua heap 12 KB</code></pre></div><p><code>avg</code> jumped 2-3×, <code>over-budget</code> is at the cap, and <code>lua heap</code> is pinned near
+zero (the GC is sweeping every allocation, so nothing survives the frame).</p>
+<p><code>examples/diagnostics</code> is purpose-built for this: short-lived table allocs in
+<code>_update</code> with controls to scale the rate, plus a burst button. Run it as
+<code>NEKOMATA_VERBOSE=1 just example diagnostics</code> and watch the terminal.</p>
+<p>On web exports, add <code>?verbose</code> to the page URL (e.g.
+<code>http://localhost:3535/?verbose</code>) to get the same streams in the browser
+console.</p>
+<p>Output is zero overhead when the env var is not set: the formatting macros
+short-circuit before touching the format args.</p>
+<p>Set <code>NO_COLOR=1</code> (any value, presence is what&#39;s checked) to suppress the ANSI
+color escapes on <code>nekomata</code>&#39;s own log lines. Useful when piping output to a file or
+a CI log viewer that doesn&#39;t render ANSI cleanly. Nekomata follows the
+<a href="https://no-color.org">no-color.org</a> convention and also auto-disables color
+when stdout/stderr isn&#39;t a terminal, so most pipe / redirect cases are already
+covered without setting anything. PowerShell honors the same env var; set it for
+the current session with <code>$env:NO_COLOR = &quot;1&quot;</code>, or persistently via
+<code>[Environment]::SetEnvironmentVariable(&quot;NO_COLOR&quot;, &quot;1&quot;, &quot;User&quot;)</code>. cmd uses
+<code>set NO_COLOR=1</code>.</p>
+
+<h2 id="shortcuts"><a href="#shortcuts">Shortcuts</a></h2><ul>
+<li>Press <strong>~</strong> (grave/tilde) to toggle the debug overlay: the frame rate plus,
+in dev mode, the rows set with <code>neko.debug.set</code>. Hidden by default in <code>dev</code>.</li>
+<li>Press <strong>Alt+Enter</strong> to toggle borderless fullscreen. Persists in
+<code>settings.json</code> and applies before the first frame on the next launch. How
+that saved choice ranks against <code>--fullscreen</code> and <code>initial_fullscreen</code> is in
+<a href="game-loop.html#window-sizing-and-scaling">Window sizing and scaling</a>.</li>
+<li>Press <strong>Esc</strong>, <strong>P</strong>, <strong>Enter</strong>, or gamepad <strong>Start</strong> to pause. <strong>Esc</strong>, <strong>P</strong>,
+<strong>Start</strong> and <strong>BTN2</strong> close the menu; inside it, <strong>Enter</strong> picks the
+selected item. While paused, <code>_update</code> is skipped but <code>_draw</code> still
+runs each frame, with the pause overlay rendered on top. Music pauses on menu
+open and resumes on close.</li>
+<li>Press <strong>Shift+Esc</strong> in dev mode to quit the game.</li>
+<li>In dev mode (<code>nekomata dev</code>), the engine keeps the last ~5 seconds of gameplay
+in memory at all times. Press
+<strong>F9</strong> or <strong>Cmd/Ctrl + G</strong> to write that buffer out as a GIF in your user
+Downloads dir, named <code>&lt;game&gt;-YYYYMMDD-HHMMSS.gif</code> (where <code>&lt;game&gt;</code> is the short
+form of your <code>_config().game_id</code>, e.g.
+<code>~/Downloads/snake-20260101-120000.gif</code>). Upscaled 2x (640×360) so they read
+well when embedded online. Rolling buffer: trigger the save after the cool
+moment, not before. Per-frame timing reflects real frame dt clamped to a 30fps
+floor, so a game that stutters produces a GIF that plays at the same pace as
+the game ran.
+<code>nekomata run</code> and exported games don&#39;t run the recorder, so players never
+pay its per-frame cost; there F9 / Cmd+G do nothing.</li>
+<li>Press <strong>F8</strong> or <strong>Cmd/Ctrl + F</strong> to save a PNG screenshot to the same
+Downloads bucket. Same 2x upscale as the gif recorder, lossless,
+palette-exact.</li>
+<li>Press <strong>Shift+M</strong> to toggle audio mute. Volumes flip between <code>0.0</code> and the
+values stored in <code>settings.json</code> (both music and sfx default to <code>1.0</code> on first
+boot, then track whatever the player set via the pause menu). Settings live in
+the same per-game OS data dir as <code>save.json</code>; on web they&#39;re routed through
+<code>localStorage</code> under <code>neko.settings.&lt;game_id&gt;</code>.</li>
+</ul>
+</div>
+    <p class="next"><a class="button" href="export.html">Next: Export</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

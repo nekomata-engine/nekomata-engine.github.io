@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Touch · Nekomata</title>
+<meta name="description" content="Touch points and on-screen buttons.">
+<meta property="og:title" content="Touch · Nekomata">
+<meta property="og:description" content="Touch points and on-screen buttons.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Touch</h1>
+  <p class="lead">Touch points and on-screen buttons. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/touch">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/touch.neko" data-player="../engine/player.html" data-title="Touch">
+    <img src="../shots/touch.png" alt="Touch, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Raw touch points and the touch overlay. Run the web build on a phone</span>
+<span class="t-c">-- or tablet, or in Chromium with DevTools touch emulation: each finger</span>
+<span class="t-c">-- gets a numbered ring that keeps its number until the finger lifts.</span>
+<span class="t-c">-- The first touch reveals on-screen buttons (default look, no art</span>
+<span class="t-c">-- needed) that move the player dot like a gamepad would. Fingers on the</span>
+<span class="t-c">-- buttons don't show up as touch points. It lists every input action,</span>
+<span class="t-c">-- so the overlay shows its full layout: the BTN1-4 diamond, the L1/L2</span>
+<span class="t-c">-- and R1/R2 shoulders up top, and SELECT beside the pause button.</span>
+<span class="t-c">-- Native desktop reports no</span>
+<span class="t-c">-- touch points and never shows the buttons; the keyboard still moves</span>
+<span class="t-c">-- the player dot.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> {
+    name = <span class="t-s">"Touch"</span>,
+    touch_buttons = {
+      <span class="t-e">input</span>.LEFT,
+      <span class="t-e">input</span>.RIGHT,
+      <span class="t-e">input</span>.UP,
+      <span class="t-e">input</span>.DOWN,
+      <span class="t-e">input</span>.BTN1,
+      <span class="t-e">input</span>.BTN2,
+      <span class="t-e">input</span>.BTN3,
+      <span class="t-e">input</span>.BTN4,
+      <span class="t-e">input</span>.L1,
+      <span class="t-e">input</span>.L2,
+      <span class="t-e">input</span>.R1,
+      <span class="t-e">input</span>.R2,
+      <span class="t-e">input</span>.SELECT,
+    },
+  }
+<span class="t-k">end</span>
+
+<span class="t-c">-- One color per touch index, so a finger keeps its color too.</span>
+<span class="t-k">local</span> TOUCH_COLORS = {
+  <span class="t-e">gfx</span>.COLOR_RED,
+  <span class="t-e">gfx</span>.COLOR_ORANGE,
+  <span class="t-e">gfx</span>.COLOR_YELLOW,
+  <span class="t-e">gfx</span>.COLOR_GREEN,
+  <span class="t-e">gfx</span>.COLOR_BLUE,
+  <span class="t-e">gfx</span>.COLOR_INDIGO,
+  <span class="t-e">gfx</span>.COLOR_PINK,
+  <span class="t-e">gfx</span>.COLOR_PEACH,
+}
+
+<span class="t-c">-- How long a burst ring stays on screen after a press or lift.</span>
+<span class="t-k">local</span> RING_LIFE = <span class="t-n">0.4</span>
+
+<span class="t-c">-- Player dot speed in pixels per second.</span>
+<span class="t-k">local</span> SPEED = <span class="t-n">60</span>
+
+<span class="t-c">-- Non-direction buttons by their `input` field name, also shown as the</span>
+<span class="t-c">-- last pressed.</span>
+<span class="t-k">local</span> BUTTONS = { <span class="t-s">"BTN1"</span>, <span class="t-s">"BTN2"</span>, <span class="t-s">"BTN3"</span>, <span class="t-s">"BTN4"</span>, <span class="t-s">"L1"</span>, <span class="t-s">"L2"</span>, <span class="t-s">"R1"</span>, <span class="t-s">"R2"</span>, <span class="t-s">"SELECT"</span> }
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    <span class="t-c">-- Expanding rings marking where fingers landed and lifted.</span>
+    rings = {},
+    presses = <span class="t-n">0</span>,
+    mouse_presses = <span class="t-n">0</span>,
+    player = { x = <span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span>, y = <span class="t-e">neko</span>.GAME_H / <span class="t-n">2</span> },
+    <span class="t-c">-- Last button pressed, through keys, pad or the overlay.</span>
+    last_button = <span class="t-s">"none"</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> add_ring(x, y, color)
+  State.rings[#State.rings + <span class="t-n">1</span>] = { x = x, y = y, color = color, t = <span class="t-n">0</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, <span class="t-e">input</span>.MAX_TOUCHES <span class="t-k">do</span>
+    <span class="t-k">local</span> x, y = <span class="t-e">input</span>.touch(i)
+    <span class="t-k">if</span> <span class="t-e">input</span>.touch_pressed(i) <span class="t-k">then</span>
+      State.presses = State.presses + <span class="t-n">1</span>
+      add_ring(x, y, TOUCH_COLORS[i])
+    <span class="t-k">end</span>
+    <span class="t-c">-- On the release frame input.touch still reports the lift spot.</span>
+    <span class="t-k">if</span> <span class="t-e">input</span>.touch_released(i) <span class="t-k">then</span>
+      add_ring(x, y, <span class="t-e">gfx</span>.COLOR_WHITE)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Overlay buttons read like any other input action.</span>
+  <span class="t-k">local</span> player = State.player
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span>
+    player.x = player.x - SPEED * dt
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span>
+    player.x = player.x + SPEED * dt
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.UP) <span class="t-k">then</span>
+    player.y = player.y - SPEED * dt
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.DOWN) <span class="t-k">then</span>
+    player.y = player.y + SPEED * dt
+  <span class="t-k">end</span>
+  player.x = math.max(<span class="t-n">0</span>, math.min(<span class="t-e">neko</span>.GAME_W, player.x))
+  player.y = math.max(<span class="t-n">0</span>, math.min(<span class="t-e">neko</span>.GAME_H, player.y))
+  <span class="t-k">for</span> _, name <span class="t-k">in</span> ipairs(BUTTONS) <span class="t-k">do</span>
+    <span class="t-k">if</span> <span class="t-e">input</span>.pressed(input[name]) <span class="t-k">then</span>
+      State.last_button = name
+      add_ring(player.x, player.y, <span class="t-e">gfx</span>.COLOR_YELLOW)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- A tap outside the overlay still counts as a mouse press on the web.</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.mouse_pressed(<span class="t-e">input</span>.MOUSE_LEFT) <span class="t-k">then</span>
+    State.mouse_presses = State.mouse_presses + <span class="t-n">1</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">for</span> i = #State.rings, <span class="t-n">1</span>, -<span class="t-n">1</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> r = State.rings[i]
+    r.t = r.t + dt
+    <span class="t-k">if</span> r.t &gt;= RING_LIFE <span class="t-k">then</span>
+      table.remove(State.rings, i)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  <span class="t-e">gfx</span>.circ_fill(State.player.x, State.player.y, <span class="t-n">5</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+
+  <span class="t-k">for</span> _, r <span class="t-k">in</span> ipairs(State.rings) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.circ(r.x, r.y, <span class="t-n">6</span> + r.t * <span class="t-n">40</span>, r.color)
+  <span class="t-k">end</span>
+
+  <span class="t-k">local</span> down = <span class="t-n">0</span>
+  <span class="t-k">local</span> held = {}
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, <span class="t-e">input</span>.MAX_TOUCHES <span class="t-k">do</span>
+    <span class="t-k">if</span> <span class="t-e">input</span>.touch_held(i) <span class="t-k">then</span>
+      <span class="t-k">local</span> x, y = <span class="t-e">input</span>.touch(i)
+      assert(x <span class="t-k">and</span> y, <span class="t-s">"a held touch has a position"</span>)
+      down = down + <span class="t-n">1</span>
+      held[#held + <span class="t-n">1</span>] = tostring(i)
+      <span class="t-e">gfx</span>.circ_fill(x, y, <span class="t-n">10</span>, TOUCH_COLORS[i])
+      <span class="t-e">gfx</span>.text(tostring(i), x - <span class="t-n">2</span>, y - <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_BLACK)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Below the overlay's top row (shoulders, SELECT and pause).</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Touch the screen with one or more fingers"</span>, <span class="t-n">4</span>, <span class="t-n">30</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Fingers down: "</span> .. down .. <span class="t-s">"  held: "</span> .. table.concat(held, <span class="t-s">" "</span>), <span class="t-n">4</span>, <span class="t-n">40</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Touch presses: "</span> .. State.presses, <span class="t-n">4</span>, <span class="t-n">50</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Mouse presses: "</span> .. State.mouse_presses, <span class="t-n">4</span>, <span class="t-n">60</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Last button: "</span> .. State.last_button, <span class="t-n">4</span>, <span class="t-n">70</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Hello, Nekomata · Nekomata</title>
+<meta name="description" content="The hello world example.">
+<meta property="og:title" content="Hello, Nekomata · Nekomata">
+<meta property="og:description" content="The hello world example.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Hello, Nekomata</h1>
+  <p class="lead">The hello world example. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/hello_nekomata.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/hello_nekomata.neko" data-player="../engine/player.html" data-title="Hello, Nekomata">
+    <img src="../shots/hello_nekomata.png" alt="Hello, Nekomata, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Live reload preserves globals but re-runs the chunk, so locals get</span>
+<span class="t-c">-- fresh nil bindings each save. Cross-frame mutable data goes in a</span>
+<span class="t-c">-- capitalized global (assigned only in _init); constants stay local.</span>
+<span class="t-c">-- F5 calls _init to reset.</span>
+
+<span class="t-k">local</span> MSG = <span class="t-s">"Hello, Nekomata!"</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Hello, Nekomata!"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    x = <span class="t-n">40</span>,
+    y = <span class="t-n">30</span>,
+    vx = <span class="t-n">120</span>,
+    vy = <span class="t-n">60</span>,
+    sx = <span class="t-n">0</span>,
+    sy = <span class="t-n">0</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.x = State.x + State.vx * dt
+  State.y = State.y + State.vy * dt
+
+  <span class="t-k">if</span> State.x &lt; <span class="t-n">0</span> <span class="t-k">then</span>
+    State.x = <span class="t-n">0</span>
+    State.vx = -State.vx
+  <span class="t-k">elseif</span> State.x + <span class="t-e">neko</span>.SPRITE_SIZE &gt; <span class="t-e">neko</span>.GAME_W <span class="t-k">then</span>
+    State.x = <span class="t-e">neko</span>.GAME_W - <span class="t-e">neko</span>.SPRITE_SIZE
+    State.vx = -State.vx
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> State.y &lt; <span class="t-n">0</span> <span class="t-k">then</span>
+    State.y = <span class="t-n">0</span>
+    State.vy = -State.vy
+  <span class="t-k">elseif</span> State.y + <span class="t-e">neko</span>.SPRITE_SIZE &gt; <span class="t-e">neko</span>.GAME_H <span class="t-k">then</span>
+    State.y = <span class="t-e">neko</span>.GAME_H - <span class="t-e">neko</span>.SPRITE_SIZE
+    State.vy = -State.vy
+  <span class="t-k">end</span>
+
+  <span class="t-k">local</span> cx, cy, r = <span class="t-n">100</span>, <span class="t-n">50</span>, <span class="t-n">20</span>
+  <span class="t-k">local</span> speed = <span class="t-n">2</span> <span class="t-c">-- radians / sec</span>
+  <span class="t-k">local</span> angle = <span class="t-e">neko</span>.elapsed * speed
+  State.sx = cx + math.cos(angle) * r
+  State.sy = cy + math.sin(angle) * r
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-k">local</span> padding = <span class="t-n">10</span>
+  <span class="t-e">gfx</span>.text(MSG, padding, padding, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+  <span class="t-k">if</span> <span class="t-e">neko</span>.IS_DEV <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.text(<span class="t-s">"DEV mode!"</span>, <span class="t-e">neko</span>.GAME_W - <span class="t-e">neko</span>.measure_text(<span class="t-s">"DEV mode!"</span>) - padding, padding, <span class="t-e">gfx</span>.COLOR_PINK)
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">neko</span>.IS_RELEASE <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.text(<span class="t-s">"RELEASE mode!"</span>, <span class="t-e">neko</span>.GAME_W - <span class="t-e">neko</span>.measure_text(<span class="t-s">"RELEASE mode!"</span>) - padding, padding, <span class="t-e">gfx</span>.COLOR_PINK)
+  <span class="t-k">end</span>
+
+  <span class="t-e">gfx</span>.spr(<span class="t-n">1</span>, State.x, State.y)
+  <span class="t-e">gfx</span>.spr(<span class="t-n">2</span>, State.sx, State.sy)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

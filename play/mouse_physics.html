@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Mouse physics · Nekomata</title>
+<meta name="description" content="Drag the boxes and they push each other.">
+<meta property="og:title" content="Mouse physics · Nekomata">
+<meta property="og:description" content="Drag the boxes and they push each other.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Mouse physics</h1>
+  <p class="lead">Drag the boxes and they push each other. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/mouse_physics">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/mouse_physics.neko" data-player="../engine/player.html" data-title="Mouse physics">
+    <img src="../shots/mouse_physics.png" alt="Mouse physics, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Mouse drag with positional AABB collision resolution. Drag any box;</span>
+<span class="t-c">-- it pushes the others along the minimum-translation axis. Pushes</span>
+<span class="t-c">-- cascade through stacks, and walls clamp the play area.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Pure positional resolution: no velocity, no momentum, no friction.</span>
+<span class="t-c">-- Each frame the dragged box snaps to the cursor, then a few passes</span>
+<span class="t-c">-- of pairwise overlap fixes settle the rest.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Mouse Physics"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    boxes = {
+      { x = <span class="t-n">50</span>, y = <span class="t-n">50</span>, w = <span class="t-n">28</span>, h = <span class="t-n">28</span>, color = <span class="t-e">gfx</span>.COLOR_PEACH },
+      { x = <span class="t-n">110</span>, y = <span class="t-n">70</span>, w = <span class="t-n">32</span>, h = <span class="t-n">22</span>, color = <span class="t-e">gfx</span>.COLOR_GREEN },
+      { x = <span class="t-n">170</span>, y = <span class="t-n">90</span>, w = <span class="t-n">24</span>, h = <span class="t-n">36</span>, color = <span class="t-e">gfx</span>.COLOR_PINK },
+      { x = <span class="t-n">230</span>, y = <span class="t-n">60</span>, w = <span class="t-n">30</span>, h = <span class="t-n">30</span>, color = <span class="t-e">gfx</span>.COLOR_YELLOW },
+      { x = <span class="t-n">80</span>, y = <span class="t-n">120</span>, w = <span class="t-n">26</span>, h = <span class="t-n">26</span>, color = <span class="t-e">gfx</span>.COLOR_ORANGE },
+      { x = <span class="t-n">200</span>, y = <span class="t-n">130</span>, w = <span class="t-n">28</span>, h = <span class="t-n">24</span>, color = <span class="t-e">gfx</span>.COLOR_INDIGO },
+    },
+    dragged = <span class="t-k">nil</span>,
+    drag_offset = <span class="t-k">nil</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> point_in_rect(px, py, r)
+  <span class="t-k">return</span> px &gt;= r.x <span class="t-k">and</span> px &lt; r.x + r.w <span class="t-k">and</span> py &gt;= r.y <span class="t-k">and</span> py &lt; r.y + r.h
+<span class="t-k">end</span>
+
+<span class="t-c">-- Returns the (x, y) overlap of two AABBs, or nil if they don't</span>
+<span class="t-c">-- overlap. Both components are positive when there's an overlap;</span>
+<span class="t-c">-- comparing them picks the minimum-translation axis.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> overlap(a, b)
+  <span class="t-k">local</span> ox = math.min(a.x + a.w, b.x + b.w) - math.max(a.x, b.x)
+  <span class="t-k">local</span> oy = math.min(a.y + a.h, b.y + b.h) - math.max(a.y, b.y)
+  <span class="t-k">if</span> ox &lt;= <span class="t-n">0</span> <span class="t-k">or</span> oy &lt;= <span class="t-n">0</span> <span class="t-k">then</span>
+    <span class="t-k">return</span> <span class="t-k">nil</span>
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> ox, oy
+<span class="t-k">end</span>
+
+<span class="t-c">-- Pushes `movable` out of `fixed` along whichever axis has less</span>
+<span class="t-c">-- overlap. Returns true if any movement happened (so the outer pass</span>
+<span class="t-c">-- loop knows to keep iterating).</span>
+<span class="t-k">local</span> <span class="t-k">function</span> push_out(movable, fixed)
+  <span class="t-k">local</span> ox, oy = overlap(movable, fixed)
+  <span class="t-k">if</span> <span class="t-k">not</span> ox <span class="t-k">then</span>
+    <span class="t-k">return</span> <span class="t-k">false</span>
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> m_cx = movable.x + movable.w / <span class="t-n">2</span>
+  <span class="t-k">local</span> m_cy = movable.y + movable.h / <span class="t-n">2</span>
+  <span class="t-k">local</span> f_cx = fixed.x + fixed.w / <span class="t-n">2</span>
+  <span class="t-k">local</span> f_cy = fixed.y + fixed.h / <span class="t-n">2</span>
+  <span class="t-k">if</span> ox &lt; oy <span class="t-k">then</span>
+    <span class="t-k">if</span> m_cx &lt; f_cx <span class="t-k">then</span>
+      movable.x = movable.x - ox
+    <span class="t-k">else</span>
+      movable.x = movable.x + ox
+    <span class="t-k">end</span>
+  <span class="t-k">else</span>
+    <span class="t-k">if</span> m_cy &lt; f_cy <span class="t-k">then</span>
+      movable.y = movable.y - oy
+    <span class="t-k">else</span>
+      movable.y = movable.y + oy
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> <span class="t-k">true</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- When two non-dragged boxes overlap each gets pushed half the</span>
+<span class="t-c">-- overlap, so neither feels privileged. Same axis-pick as push_out.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> push_apart(a, b)
+  <span class="t-k">local</span> ox, oy = overlap(a, b)
+  <span class="t-k">if</span> <span class="t-k">not</span> ox <span class="t-k">then</span>
+    <span class="t-k">return</span> <span class="t-k">false</span>
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> a_cx = a.x + a.w / <span class="t-n">2</span>
+  <span class="t-k">local</span> a_cy = a.y + a.h / <span class="t-n">2</span>
+  <span class="t-k">local</span> b_cx = b.x + b.w / <span class="t-n">2</span>
+  <span class="t-k">local</span> b_cy = b.y + b.h / <span class="t-n">2</span>
+  <span class="t-k">if</span> ox &lt; oy <span class="t-k">then</span>
+    <span class="t-k">local</span> h = ox / <span class="t-n">2</span>
+    <span class="t-k">if</span> a_cx &lt; b_cx <span class="t-k">then</span>
+      a.x = a.x - h
+      b.x = b.x + h
+    <span class="t-k">else</span>
+      a.x = a.x + h
+      b.x = b.x - h
+    <span class="t-k">end</span>
+  <span class="t-k">else</span>
+    <span class="t-k">local</span> h = oy / <span class="t-n">2</span>
+    <span class="t-k">if</span> a_cy &lt; b_cy <span class="t-k">then</span>
+      a.y = a.y - h
+      b.y = b.y + h
+    <span class="t-k">else</span>
+      a.y = a.y + h
+      b.y = b.y - h
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> <span class="t-k">true</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> clamp_to_play_area(b)
+  <span class="t-k">if</span> b.x &lt; <span class="t-n">0</span> <span class="t-k">then</span>
+    b.x = <span class="t-n">0</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> b.y &lt; <span class="t-n">0</span> <span class="t-k">then</span>
+    b.y = <span class="t-n">0</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> b.x + b.w &gt; <span class="t-e">neko</span>.GAME_W <span class="t-k">then</span>
+    b.x = <span class="t-e">neko</span>.GAME_W - b.w
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> b.y + b.h &gt; <span class="t-e">neko</span>.GAME_H <span class="t-k">then</span>
+    b.y = <span class="t-e">neko</span>.GAME_H - b.h
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> MAX_PASSES = <span class="t-n">8</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(_dt)
+  <span class="t-k">local</span> mx, my = <span class="t-e">input</span>.mouse()
+  <span class="t-k">local</span> in_bounds = mx &gt;= <span class="t-n">0</span> <span class="t-k">and</span> mx &lt; <span class="t-e">neko</span>.GAME_W <span class="t-k">and</span> my &gt;= <span class="t-n">0</span> <span class="t-k">and</span> my &lt; <span class="t-e">neko</span>.GAME_H
+
+  <span class="t-c">-- Pick a box to drag on the press edge. Iterate in reverse so the</span>
+  <span class="t-c">-- visually-on-top box (drawn last) gets the click when boxes stack.</span>
+  <span class="t-k">if</span> in_bounds <span class="t-k">and</span> <span class="t-e">input</span>.mouse_pressed(<span class="t-e">input</span>.MOUSE_LEFT) <span class="t-k">and</span> <span class="t-k">not</span> State.dragged <span class="t-k">then</span>
+    <span class="t-k">for</span> i = #State.boxes, <span class="t-n">1</span>, -<span class="t-n">1</span> <span class="t-k">do</span>
+      <span class="t-k">if</span> point_in_rect(mx, my, State.boxes[i]) <span class="t-k">then</span>
+        State.dragged = i
+        State.drag_offset = {
+          x = State.boxes[i].x - mx,
+          y = State.boxes[i].y - my,
+        }
+        <span class="t-k">break</span>
+      <span class="t-k">end</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> State.dragged <span class="t-k">and</span> <span class="t-e">input</span>.mouse_held(<span class="t-e">input</span>.MOUSE_LEFT) <span class="t-k">then</span>
+    <span class="t-k">local</span> b = State.boxes[State.dragged]
+    b.x = mx + State.drag_offset.x
+    b.y = my + State.drag_offset.y
+    clamp_to_play_area(b)
+  <span class="t-k">else</span>
+    State.dragged = <span class="t-k">nil</span>
+    State.drag_offset = <span class="t-k">nil</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Resolve overlaps in passes so cascades settle: dragged pushes A,</span>
+  <span class="t-c">-- A might now overlap B, B might overlap C. Capped at MAX_PASSES so</span>
+  <span class="t-c">-- a pathological wedge can't lock the frame.</span>
+  <span class="t-k">for</span> _ = <span class="t-n">1</span>, MAX_PASSES <span class="t-k">do</span>
+    <span class="t-k">local</span> any_moved = <span class="t-k">false</span>
+    <span class="t-k">for</span> i = <span class="t-n">1</span>, #State.boxes - <span class="t-n">1</span> <span class="t-k">do</span>
+      <span class="t-k">for</span> j = i + <span class="t-n">1</span>, #State.boxes <span class="t-k">do</span>
+        <span class="t-k">local</span> a = State.boxes[i]
+        <span class="t-k">local</span> b = State.boxes[j]
+        <span class="t-k">if</span> i == State.dragged <span class="t-k">then</span>
+          <span class="t-k">if</span> push_out(b, a) <span class="t-k">then</span>
+            any_moved = <span class="t-k">true</span>
+          <span class="t-k">end</span>
+        <span class="t-k">elseif</span> j == State.dragged <span class="t-k">then</span>
+          <span class="t-k">if</span> push_out(a, b) <span class="t-k">then</span>
+            any_moved = <span class="t-k">true</span>
+          <span class="t-k">end</span>
+        <span class="t-k">else</span>
+          <span class="t-k">if</span> push_apart(a, b) <span class="t-k">then</span>
+            any_moved = <span class="t-k">true</span>
+          <span class="t-k">end</span>
+        <span class="t-k">end</span>
+      <span class="t-k">end</span>
+    <span class="t-k">end</span>
+    <span class="t-k">if</span> <span class="t-k">not</span> any_moved <span class="t-k">then</span>
+      <span class="t-k">break</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Final wall clamp on non-dragged boxes. Pushed-into-wall boxes may</span>
+  <span class="t-c">-- visibly overlap the dragged one for a frame; that's the wedge</span>
+  <span class="t-c">-- case and the cursor is the explicit input source so we accept it.</span>
+  <span class="t-k">for</span> i, b <span class="t-k">in</span> ipairs(State.boxes) <span class="t-k">do</span>
+    <span class="t-k">if</span> i ~= State.dragged <span class="t-k">then</span>
+      clamp_to_play_area(b)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  <span class="t-k">for</span> i, b <span class="t-k">in</span> ipairs(State.boxes) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.rect_fill(b.x, b.y, b.w, b.h, b.color)
+    <span class="t-c">-- Brighter outline on the box you're holding so the interaction</span>
+    <span class="t-c">-- State is readable while the cursor moves around.</span>
+    <span class="t-k">local</span> outline
+    <span class="t-k">if</span> i == State.dragged <span class="t-k">then</span>
+      outline = <span class="t-e">gfx</span>.COLOR_WHITE
+    <span class="t-k">else</span>
+      outline = <span class="t-e">gfx</span>.COLOR_DARK_GRAY
+    <span class="t-k">end</span>
+    <span class="t-e">gfx</span>.rect(b.x, b.y, b.w, b.h, outline)
+  <span class="t-k">end</span>
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Drag a box. Push the others around."</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

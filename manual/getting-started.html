@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Getting started · Nekomata</title>
+<meta name="description" content="How to install it and create a project.">
+<meta property="og:title" content="Getting started · Nekomata">
+<meta property="og:description" content="How to install it and create a project.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html" aria-current="page">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="install">Getting started</h1>
+    <p class="lead">How to install it and create a project.</p>
+    <nav class="toc" aria-label="On this page"><a href="#hello-nekomata">Hello, Nekomata</a><a href="#updating-nekomata">Updating Nekomata</a><a href="#goals-and-non-goals">Goals and non-goals</a><a href="#feedback-and-issues">Feedback and Issues</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/hello_nekomata.html">
+  <img src="../shots/hello_nekomata.png" alt="" loading="lazy" width="320" height="180"><b>Hello, Nekomata</b><span>The hello world example.</span></a></li></ul></aside>
+    <div class="prose"><p><strong>Linux, macOS:</strong></p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>curl -fsSL https://github.com/nekomata-engine/nekomata/raw/main/scripts/install.sh | sh</code></pre></div><p><strong>Windows (PowerShell):</strong></p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>irm https://github.com/nekomata-engine/nekomata/raw/main/scripts/install.ps1 | iex</code></pre></div><p>The installer fetches the latest release from GitHub, verifies its SHA-256
+checksum, and installs <code>nekomata</code> to <code>~/.local/bin/</code> (<code>%USERPROFILE%\.local\bin\</code>
+on Windows). On Windows it adds that folder to your user <code>PATH</code>. On Linux and
+macOS it leaves your shell profile alone: if the folder isn&#39;t on <code>PATH</code> yet, it
+prints the <code>export PATH=...</code> line to add yourself.</p>
+<p>Earlier versions of the installer used <code>~/.neko/bin/</code>. If the installer finds
+a copy there, it tells you how to remove it, so only one <code>nekomata</code> is on <code>PATH</code>.</p>
+<p>Manual download:
+<a href="https://github.com/nekomata-engine/nekomata/releases/latest">GitHub Releases</a></p>
+<p>Latest release: <strong>v4.0.0</strong>.</p>
+<p><a href="https://github.com/nekomata-engine/nekomata/blob/main/CHANGELOG.md">View the changelog.</a></p>
+<p><img src="../images/demo.gif" alt="Rotating cube demo" loading="lazy"></p>
+
+<h2 id="hello-nekomata"><a href="#hello-nekomata">Hello, Nekomata</a></h2><p>Bootstrap a project and start it in dev mode:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">nekomata</span> init my_game
+cd my_game
+<span class="t-e">nekomata</span> dev</code></pre></div><p><code>init</code> writes a starter project: <code>main.lua</code> with <code>_init</code> / <code>_update</code> /
+<code>_draw</code> stubs, Lua LSP support, a copy of these docs and guidance for coding
+agents (see <a href="coding-agents.html#working-with-coding-agents">Working with Coding Agents</a>).
+<a href="project-layout.html#project-layout">Project Layout</a> lists every file.</p>
+<p>Edit <code>main.lua</code>, save, and the running game picks up the change without
+restarting or losing state. Drawing &quot;Hello, Nekomata!&quot; looks like:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Hello, Nekomata!"</span>, <span class="t-n">10</span>, <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div>
+<h2 id="updating-nekomata"><a href="#updating-nekomata">Updating Nekomata</a></h2><p>Replace the <code>nekomata</code> binary with a newer release, or run <code>nekomata update</code> to fetch
+the latest. Then run <code>nekomata refresh</code> inside a project to refresh the LSP type
+stubs and embedded docs (<code>meta/nekomata.lua</code>, <code>.luarc.json</code>, <code>NEKOMATA_MANUAL.md</code>,
+<code>NEKOMATA_AGENTS.md</code>). It creates <code>AGENTS.md</code> and <code>CLAUDE.md</code> when they&#39;re
+missing but never overwrites them, and it won&#39;t touch <code>main.lua</code> or <code>.gitignore</code>.
+See <a href="coding-agents.html#working-with-coding-agents">Working with Coding Agents</a> for those files.</p>
+<p><code>nekomata update</code> keeps the binary it replaced next to the new one, in the same
+folder, named after its version: <code>nekomata.v2.0.0.bak</code>
+(<code>nekomata.exe.v2.0.0.bak</code> on Windows). Only the most recent backup is kept. To
+go back, move it over the current binary. With the default install folder:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>mv ~/.local/bin/nekomata.v2.0.0.bak ~/.local/bin/nekomata</code></pre></div><div class="code"><button class="copy" type="button">Copy</button><pre><code>Move-Item -Force <span class="t-s">"$env:USERPROFILE\.local\bin\nekomata.exe.v2.0.0.bak"</span> <span class="t-s">"$env:USERPROFILE\.local\bin\nekomata.exe"</span></code></pre></div>
+<h2 id="goals-and-non-goals"><a href="#goals-and-non-goals">Goals and non-goals</a></h2><p>Nekomata is for rapid 2D pixel-art prototyping in Lua. It&#39;s a great fit if you want
+to quickly try out an idea, if you&#39;re new to game programming, if you&#39;ve hit
+Pico-8&#39;s token limit, or if you want something simpler than Love2D.</p>
+<p>It is <strong>not</strong> a fantasy console or a Love2D replacement. Games export to
+Android, but it isn&#39;t built for touch-first mobile games or VR, nor for
+medium-to-large polished games.</p>
+<p><strong>Why Lua:</strong> small, widely used in game tooling, and powerful enough to stay out
+of your way.</p>
+
+<h2 id="feedback-and-issues"><a href="#feedback-and-issues">Feedback and Issues</a></h2><p>Open a <a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">GitHub issue</a>
+for feedback, requests, and bugs. Search first to avoid duplicates.</p>
+</div>
+    <p class="next"><a class="button" href="project-layout.html">Next: Project layout</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

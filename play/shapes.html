@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Shapes · Nekomata</title>
+<meta name="description" content="All the gfx shape functions.">
+<meta property="og:title" content="Shapes · Nekomata">
+<meta property="og:description" content="All the gfx shape functions.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Shapes</h1>
+  <p class="lead">All the gfx shape functions. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/shapes.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/shapes.neko" data-player="../engine/player.html" data-title="Shapes">
+    <img src="../shots/shapes.png" alt="Shapes, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Kitchen-sink demo of every gfx shape primitive.</span>
+
+<span class="t-k">local</span> STAR_X_MIN, STAR_X_MAX = <span class="t-n">172</span>, <span class="t-n">312</span>
+<span class="t-k">local</span> STAR_Y_MIN, STAR_Y_MAX = <span class="t-n">30</span>, <span class="t-n">88</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Shapes"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> stars = {}
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, <span class="t-n">8</span> <span class="t-k">do</span>
+    stars[i] = {
+      x = math.random(STAR_X_MIN, STAR_X_MAX),
+      y = math.random(STAR_Y_MIN, STAR_Y_MAX),
+      visible = <span class="t-k">true</span>,
+      <span class="t-c">-- Stagger initial timers so they don't all blink in unison.</span>
+      timer = <span class="t-n">0.5</span> + math.random() * <span class="t-n">2.5</span>,
+    }
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">for</span> _, s <span class="t-k">in</span> ipairs(stars) <span class="t-k">do</span>
+    s.timer = s.timer - dt
+    <span class="t-k">if</span> s.timer &lt;= <span class="t-n">0</span> <span class="t-k">then</span>
+      <span class="t-k">if</span> s.visible <span class="t-k">then</span>
+        s.visible = <span class="t-k">false</span>
+        s.timer = <span class="t-n">0.15</span> + math.random() * <span class="t-n">0.35</span>
+      <span class="t-k">else</span>
+        s.visible = <span class="t-k">true</span>
+        s.x = math.random(STAR_X_MIN, STAR_X_MAX)
+        s.y = math.random(STAR_Y_MIN, STAR_Y_MAX)
+        s.timer = <span class="t-n">1.0</span> + math.random() * <span class="t-n">2.0</span>
+      <span class="t-k">end</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"nekomata shape primitives"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+  <span class="t-c">-- gfx.rect (outline)</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"gfx.rect"</span>, <span class="t-n">4</span>, <span class="t-n">18</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.rect(<span class="t-n">4</span>, <span class="t-n">28</span>, <span class="t-n">24</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_RED)
+  <span class="t-e">gfx</span>.rect(<span class="t-n">32</span>, <span class="t-n">28</span>, <span class="t-n">16</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+  <span class="t-e">gfx</span>.rect(<span class="t-n">52</span>, <span class="t-n">28</span>, <span class="t-n">32</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_BLUE)
+  <span class="t-e">gfx</span>.rect(<span class="t-n">52</span>, <span class="t-n">40</span>, <span class="t-n">40</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-e">gfx</span>.rect(<span class="t-n">96</span>, <span class="t-n">28</span>, <span class="t-n">4</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_PINK)
+
+  <span class="t-c">-- gfx.rect_fill</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"gfx.rect_fill"</span>, <span class="t-n">4</span>, <span class="t-n">50</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">4</span>, <span class="t-n">60</span>, <span class="t-n">24</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_RED)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">32</span>, <span class="t-n">60</span>, <span class="t-n">16</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">52</span>, <span class="t-n">60</span>, <span class="t-n">32</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_BLUE)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">52</span>, <span class="t-n">72</span>, <span class="t-n">40</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">96</span>, <span class="t-n">60</span>, <span class="t-n">4</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_PINK)
+
+  <span class="t-c">-- gfx.circ (outline)</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"gfx.circ"</span>, <span class="t-n">4</span>, <span class="t-n">82</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.circ(<span class="t-n">14</span>, <span class="t-n">100</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_ORANGE)
+  <span class="t-e">gfx</span>.circ(<span class="t-n">34</span>, <span class="t-n">100</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.circ(<span class="t-n">58</span>, <span class="t-n">100</span>, <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_INDIGO)
+  <span class="t-e">gfx</span>.circ(<span class="t-n">82</span>, <span class="t-n">100</span>, <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.circ(<span class="t-n">100</span>, <span class="t-n">100</span>, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_DARK_GREEN)
+
+  <span class="t-c">-- gfx.circ_fill</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"gfx.circ_fill"</span>, <span class="t-n">4</span>, <span class="t-n">114</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-n">14</span>, <span class="t-n">132</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_ORANGE)
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-n">34</span>, <span class="t-n">132</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-n">58</span>, <span class="t-n">132</span>, <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_INDIGO)
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-n">82</span>, <span class="t-n">132</span>, <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-n">100</span>, <span class="t-n">132</span>, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_DARK_GREEN)
+
+  <span class="t-c">-- gfx.line</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"gfx.line"</span>, <span class="t-n">4</span>, <span class="t-n">146</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.line(<span class="t-n">4</span>, <span class="t-n">158</span>, <span class="t-n">100</span>, <span class="t-n">158</span>, <span class="t-e">gfx</span>.COLOR_WHITE)       <span class="t-c">-- horizontal</span>
+  <span class="t-e">gfx</span>.line(<span class="t-n">4</span>, <span class="t-n">164</span>, <span class="t-n">4</span>, <span class="t-n">176</span>, <span class="t-e">gfx</span>.COLOR_BROWN)         <span class="t-c">-- vertical</span>
+  <span class="t-e">gfx</span>.line(<span class="t-n">12</span>, <span class="t-n">176</span>, <span class="t-n">60</span>, <span class="t-n">160</span>, <span class="t-e">gfx</span>.COLOR_DARK_PURPLE) <span class="t-c">-- diagonal up</span>
+  <span class="t-e">gfx</span>.line(<span class="t-n">64</span>, <span class="t-n">160</span>, <span class="t-n">112</span>, <span class="t-n">176</span>, <span class="t-e">gfx</span>.COLOR_PINK)       <span class="t-c">-- diagonal down</span>
+
+  <span class="t-c">-- alpha: every gfx drawing call takes an optional trailing opacity</span>
+  <span class="t-c">-- in 0..1. Three overlapping fills at 0.5 blend where they cross.</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"alpha"</span>, <span class="t-n">120</span>, <span class="t-n">18</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-n">136</span>, <span class="t-n">44</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_RED, <span class="t-n">0.5</span>)
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-n">152</span>, <span class="t-n">44</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_GREEN, <span class="t-n">0.5</span>)
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-n">144</span>, <span class="t-n">58</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_BLUE, <span class="t-n">0.5</span>)
+  <span class="t-c">-- outlines fade too; a translucent rect over the fills above.</span>
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">120</span>, <span class="t-n">74</span>, <span class="t-n">40</span>, <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_WHITE, <span class="t-n">0.25</span>)
+  <span class="t-e">gfx</span>.rect(<span class="t-n">120</span>, <span class="t-n">74</span>, <span class="t-n">40</span>, <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_WHITE, <span class="t-n">0.6</span>)
+  <span class="t-c">-- text takes alpha too (as do spr / sspr).</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"faded"</span>, <span class="t-n">120</span>, <span class="t-n">88</span>, <span class="t-e">gfx</span>.COLOR_WHITE, <span class="t-n">0.4</span>)
+
+  <span class="t-c">-- Right column: a small composed scene exercising every primitive</span>
+  <span class="t-c">-- together, so users can see them combine.</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"composed"</span>, <span class="t-n">168</span>, <span class="t-n">18</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-c">-- ground + sky band</span>
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">168</span>, <span class="t-n">28</span>, <span class="t-n">148</span>, <span class="t-n">100</span>, <span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">168</span>, <span class="t-n">110</span>, <span class="t-n">148</span>, <span class="t-n">18</span>, <span class="t-e">gfx</span>.COLOR_DARK_GREEN)
+  <span class="t-c">-- distant mountains via `gfx.tri_fill`. The two triangles use</span>
+  <span class="t-c">-- opposite vertex orderings on purpose so the winding-correction</span>
+  <span class="t-c">-- path inside `tri_fill` gets exercised; both should render</span>
+  <span class="t-c">-- regardless of how the points are ordered.</span>
+  <span class="t-e">gfx</span>.tri_fill(<span class="t-n">176</span>, <span class="t-n">110</span>, <span class="t-n">220</span>, <span class="t-n">70</span>, <span class="t-n">256</span>, <span class="t-n">110</span>, <span class="t-e">gfx</span>.COLOR_DARK_PURPLE) <span class="t-c">-- CCW-ish</span>
+  <span class="t-e">gfx</span>.tri_fill(<span class="t-n">244</span>, <span class="t-n">110</span>, <span class="t-n">308</span>, <span class="t-n">110</span>, <span class="t-n">280</span>, <span class="t-n">78</span>, <span class="t-e">gfx</span>.COLOR_INDIGO)      <span class="t-c">-- reversed order</span>
+  <span class="t-c">-- sun</span>
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-n">296</span>, <span class="t-n">46</span>, <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-e">gfx</span>.circ(<span class="t-n">296</span>, <span class="t-n">46</span>, <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_ORANGE)
+  <span class="t-c">-- moon</span>
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-n">186</span>, <span class="t-n">46</span>, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-c">-- house body + roof (gfx.tri outline) + door + window</span>
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">212</span>, <span class="t-n">80</span>, <span class="t-n">40</span>, <span class="t-n">30</span>, <span class="t-e">gfx</span>.COLOR_BROWN)
+  <span class="t-e">gfx</span>.tri(<span class="t-n">212</span>, <span class="t-n">80</span>, <span class="t-n">232</span>, <span class="t-n">64</span>, <span class="t-n">252</span>, <span class="t-n">80</span>, <span class="t-e">gfx</span>.COLOR_RED)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">228</span>, <span class="t-n">92</span>, <span class="t-n">8</span>, <span class="t-n">18</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+  <span class="t-e">gfx</span>.rect(<span class="t-n">216</span>, <span class="t-n">86</span>, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.rect(<span class="t-n">240</span>, <span class="t-n">86</span>, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-c">-- stars: each blinks out after a moment and respawns at a new spot.</span>
+  <span class="t-k">for</span> _, s <span class="t-k">in</span> ipairs(stars) <span class="t-k">do</span>
+    <span class="t-k">if</span> s.visible <span class="t-k">then</span>
+      <span class="t-e">gfx</span>.circ_fill(s.x, s.y, <span class="t-n">1</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- circ_ex: three concentric thickness-1 rings at adjacent radii.</span>
+  <span class="t-c">-- Layering plain `gfx.circ` here would leave rasterizer-rounding</span>
+  <span class="t-c">-- gaps; `circ_ex` draws real rings so the bands sit flush.</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"circ_ex rings"</span>, <span class="t-n">168</span>, <span class="t-n">146</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.circ_ex(<span class="t-n">196</span>, <span class="t-n">168</span>, <span class="t-n">10</span>, <span class="t-n">1</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.circ_ex(<span class="t-n">196</span>, <span class="t-n">168</span>, <span class="t-n">8</span>, <span class="t-n">1</span>, <span class="t-e">gfx</span>.COLOR_RED)
+  <span class="t-e">gfx</span>.circ_ex(<span class="t-n">196</span>, <span class="t-n">168</span>, <span class="t-n">6</span>, <span class="t-n">1</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+  <span class="t-c">-- One thick example of each _ex variant so the thickness param is</span>
+  <span class="t-c">-- visibly doing something.</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"thick"</span>, <span class="t-n">260</span>, <span class="t-n">146</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.rect_ex(<span class="t-n">240</span>, <span class="t-n">160</span>, <span class="t-n">18</span>, <span class="t-n">14</span>, <span class="t-n">3</span>, <span class="t-e">gfx</span>.COLOR_PINK)
+  <span class="t-e">gfx</span>.circ_ex(<span class="t-n">280</span>, <span class="t-n">168</span>, <span class="t-n">7</span>, <span class="t-n">3</span>, <span class="t-e">gfx</span>.COLOR_ORANGE)
+  <span class="t-e">gfx</span>.line_ex(<span class="t-n">298</span>, <span class="t-n">168</span>, <span class="t-n">314</span>, <span class="t-n">172</span>, <span class="t-n">3</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

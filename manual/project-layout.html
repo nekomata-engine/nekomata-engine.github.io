@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Project layout · Nekomata</title>
+<meta name="description" content="The files and folders of a project.">
+<meta property="og:title" content="Project layout · Nekomata">
+<meta property="og:description" content="The files and folders of a project.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html" aria-current="page">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="project-layout">Project layout</h1>
+    <p class="lead">The files and folders of a project.</p>
+    
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/multifile.html">
+  <img src="../shots/multifile.png" alt="" loading="lazy" width="320" height="180"><b>Several files</b><span>Splitting a game in several files with require.</span></a></li></ul></aside>
+    <div class="prose"><p>An Nekomata game is either a single <code>.lua</code> file or a directory with a <code>main.lua</code> in
+it. Additional <code>.lua</code> files anywhere under the project root can be loaded with
+stock Lua&#39;s <code>require</code>. Optional assets live alongside the source code. Here&#39;s
+what a folder structure could look like for a multi-file project:</p>
+<ul class="tree"><li style="--depth:0"><span class="file" data-kind="folder">my_game/</span><span></span></li><li style="--depth:1"><span class="file" data-kind="lua">main.lua</span><span>required: your game&#39;s entry point</span></li><li style="--depth:1"><span class="file" data-kind="json">.luarc.json</span><span>written by init, updated by refresh: Lua LSP settings</span></li><li style="--depth:1"><span class="file" data-kind="gitignore">.gitignore</span><span>written by init</span></li><li style="--depth:1"><span class="file" data-kind="folder">meta/</span><span></span></li><li style="--depth:2"><span class="file" data-kind="lua">nekomata.lua</span><span>written by init, updated by refresh: API type stubs</span></li><li style="--depth:1"><span class="file" data-kind="md">NEKOMATA_MANUAL.md</span><span>written by init, updated by refresh: this manual</span></li><li style="--depth:1"><span class="file" data-kind="md">NEKOMATA_AGENTS.md</span><span>written by init, updated by refresh: guidance for coding agents</span></li><li style="--depth:1"><span class="file" data-kind="md">AGENTS.md</span><span>written by init, then yours: your notes for agents (see Working with Coding Agents)</span></li><li style="--depth:1"><span class="file" data-kind="md">CLAUDE.md</span><span>written by init, then yours: points Claude Code at AGENTS.md</span></li><li style="--depth:1"><span class="file" data-kind="png">sprites.png</span><span>optional: 16×16 sprite sheet (PNG with alpha)</span></li><li style="--depth:1"><span class="file" data-kind="folder">sprites/</span><span></span></li><li style="--depth:2"><span class="file" data-kind="lua">edits.lua</span><span>optional: the sheet editor&#39;s cell edits (see Sheet editor)</span></li><li style="--depth:1"><span class="file" data-kind="png">palette.png</span><span>optional: custom palette (1px tall, one color per pixel)</span></li><li style="--depth:1"><span class="file" data-kind="folder">palette/</span><span></span></li><li style="--depth:2"><span class="file" data-kind="lua">edits.lua</span><span>optional: palette edits, recoloring the art (see Palette edits)</span></li><li style="--depth:1"><span class="file" data-kind="png">font.png</span><span>optional: custom font (bake with `nekomata font bake`)</span></li><li style="--depth:1"><span class="file" data-kind="lua">sends.lua</span><span>optional: the synth&#39;s reverb and delay settings (see Sends settings)</span></li><li style="--depth:1"><span class="file" data-kind="folder">sends/</span><span></span></li><li style="--depth:2"><span class="file" data-kind="lua">cave.lua</span><span>optional: another space for them, synth.space(&quot;cave&quot;) (see Spaces)</span></li><li style="--depth:1"><span class="file" data-kind="lua">enemies.lua</span><span>optional: require &quot;enemies&quot;</span></li><li style="--depth:1"><span class="file" data-kind="folder">data/</span><span></span></li><li style="--depth:2"><span class="file" data-kind="json">level.json</span><span>optional: JSON data, loadable with `neko.read_json(&quot;level.json&quot;)</span></li><li style="--depth:2"><span class="file" data-kind="txt">dialog.txt</span><span>optional: text data, loadable with `neko.read_text(&quot;dialog.txt&quot;)</span></li><li style="--depth:1"><span class="file" data-kind="folder">scenes/</span><span></span></li><li style="--depth:2"><span class="file" data-kind="lua">main_menu.lua</span><span>optional: require &quot;scenes.main_menu&quot; - source code can be in folders</span></li><li style="--depth:1"><span class="file" data-kind="folder">images/</span><span>optional: .png images of any size, file stems become image names</span></li><li style="--depth:2"><span class="file" data-kind="png">title.png</span><span></span></li><li style="--depth:1"><span class="file" data-kind="folder">sfx/</span><span>optional: .wav files, file stems become sample names (see Samples)</span></li><li style="--depth:2"><span class="file" data-kind="wav">jump.wav</span><span></span></li><li style="--depth:2"><span class="file" data-kind="wav">coin.wav</span><span></span></li><li style="--depth:1"><span class="file" data-kind="folder">music/</span><span>optional: .ogg/.mp3/.wav/.flac, file stems become track names</span></li><li style="--depth:2"><span class="file" data-kind="ogg">overworld.ogg</span><span></span></li><li style="--depth:2"><span class="file" data-kind="ogg">boss.ogg</span><span></span></li><li style="--depth:1"><span class="file" data-kind="folder">shaders/</span><span>optional: post-process GLSL shaders (advanced; see Shaders)</span></li><li style="--depth:2"><span class="file" data-kind="fs">crt.fs</span><span>desktop GLSL 330</span></li><li style="--depth:2"><span class="file" data-kind="fs">crt_es.fs</span><span>web + Android + Linux ARM GLSL ES 100</span></li></ul><p><code>require &quot;name&quot;</code> resolves to <code>name.lua</code> in the project root, falling back to
+<code>name/init.lua</code> if that misses. Dotted names (<code>require &quot;world.tiles&quot;</code>) become
+slash-separated paths. The same lookup works inside a fused / exported build, so
+multi-file projects ship as a single binary or <code>.neko</code> with no extra config.</p>
+<p>Run with:</p>
+<ul>
+<li><code>nekomata init path/to/new_game</code> bootstraps a project: <code>main.lua</code> (with
+<code>_init</code> / <code>_update</code> / <code>_draw</code> stubs), <code>.luarc.json</code> and <code>meta/nekomata.lua</code>
+(the API type stubs) for Lua LSP support, <code>.gitignore</code>, <code>NEKOMATA_MANUAL.md</code>
+(a copy of these docs), guidance for coding agents (see
+<a href="coding-agents.html#working-with-coding-agents">Working with Coding Agents</a>), and empty <code>sfx/</code>,
+<code>music/</code>, <code>data/</code>, <code>images/</code> folders.
+Run it again in an existing project to add the files it lacks; it never
+overwrites one.</li>
+<li><code>nekomata dev path/to/my_game</code> for live-reload development (script, sprites,
+images and sfx reload on save; <a href="live-reload.html#reset">Reset</a> re-runs <code>_init</code>).</li>
+<li><code>nekomata run path/to/my_game</code> to run without live-reload.</li>
+<li><code>nekomata check path/to/my_game</code> runs the game without a window and exits
+non-zero on its first script error: <code>_config</code>, <code>_init</code>, then 60 frames
+(<code>--frames N</code> for more) of <code>_update</code> and <code>_draw</code> at a fixed 1/60 s. The
+error prints as in <code>nekomata dev</code>, followed by the frame it happened in.
+Nothing is drawn (<code>gfx.get_px</code> and <code>gfx.get_spr_px</code> read nil) and no
+button is pressed, so a clean check means the game runs, not that it plays
+right. The game runs as under <code>nekomata dev</code> (<code>neko.IS_DEV</code> is true), on a
+save of its own that starts empty, so your saved game is never touched.
+Loading the game and <code>_init</code>, or any one <code>_update</code> or <code>_draw</code>, running over
+10 seconds fails as a hang. Takes a <code>.neko</code> bundle too.</li>
+<li>Pass <code>--fullscreen</code> to <code>nekomata dev</code> or <code>nekomata run</code> (or to an exported
+game, <code>./my_game --fullscreen</code>) to launch fullscreen, overriding the player&#39;s
+saved preference for that run only; the saved setting is left unchanged.
+Useful for launchers.</li>
+<li><code>nekomata tools [path]</code> opens the Nekomata tools window (instrument and
+song editors, palette, sheet editor, animation editor, save inspector).
+See the <strong>Tools</strong> section below.</li>
+<li><code>nekomata migrate [path]</code> brings a project&#39;s files up to date: it moves its
+patch files from before instruments into <code>instruments/</code> as instrument files,
+turns its patterns&#39; step slides into <code>PSL</code> glides, writes a song file
+for each pattern file, lists the song files whose phrases use the
+<code>HOP</code> that used to jump within a phrase, and turns a song file&#39;s <code>loop</code>
+into a loop back marker. See
+<a href="synth.html#migrating-from-patches">Migrating from patches</a>,
+<a href="synth.html#migrating-from-the-step-slide">Migrating from the step slide</a>,
+<a href="synth.html#migrating-from-patterns">Migrating from patterns</a>,
+<a href="synth.html#migrating-from-the-in-phrase-hop">Migrating from the in-phrase HOP</a> and
+<a href="synth.html#migrating-from-loop">Migrating from <code>loop</code></a>.</li>
+<li><code>nekomata bounce [path] [instrument]</code> bounces instruments to WAV files: each
+<code>instruments/&lt;name&gt;.lua</code> becomes <code>sfx/&lt;name&gt;.wav</code>. See
+<a href="tools.html#bouncing-instruments">Bouncing instruments</a>.</li>
+<li><code>nekomata export path/to/my_game</code> packages a game for distribution: a zip
+for each desktop platform and the web, an Android APK, and a portable <code>.neko</code>
+bundle. See <a href="export.html#export">Export</a>.</li>
+</ul>
+<p>Running the binary with no arguments at all (double-clicking it, or launching a
+<code>.desktop</code> file) opens a small drop window. Drop a project folder or a <code>.lua</code>
+file onto it and Nekomata runs it like <code>nekomata run</code>.</p>
+<p>You can also run Nekomata commands without a path to have them run in the current
+directory, like <code>nekomata dev</code> or <code>nekomata export</code>.</p>
+</div>
+    <p class="next"><a class="button" href="game-loop.html">Next: The game loop</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

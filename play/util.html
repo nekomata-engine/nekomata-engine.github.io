@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Shooter · Nekomata</title>
+<meta name="description" content="A small shooter that uses the util functions.">
+<meta property="og:title" content="Shooter · Nekomata">
+<meta property="og:description" content="A small shooter that uses the util functions.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Shooter</h1>
+  <p class="lead">A small shooter that uses the util functions. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/util.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/util.neko" data-player="../engine/player.html" data-title="Shooter">
+    <img src="../shots/util.png" alt="Shooter, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"><button type="button" tabindex="-1" class="key-left" data-key="65">◀</button><button type="button" tabindex="-1" class="key-up" data-key="87">▲</button><button type="button" tabindex="-1" class="key-down" data-key="83">▼</button><button type="button" tabindex="-1" class="key-right" data-key="68">▶</button></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Util demo: a tiny shooter scene that exercises every util function.</span>
+<span class="t-c">-- Move with WASD, hold BTN1 to fire a 3-bullet spread. The red</span>
+<span class="t-c">-- enemy chases you and lunges when the countdown over its head hits 0,</span>
+<span class="t-c">-- the wall blocks the player and bullets, the green bar tracks your X position, and a tiny</span>
+<span class="t-c">-- dot orbits the corner.</span>
+<span class="t-c">-- Hover the enemy or wall with the mouse to see them outline.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Functions covered:</span>
+<span class="t-c">--   clamp, sign, round, approach, lerp, wrap, flash</span>
+<span class="t-c">--   vec_normalize, vec_dist, vec_dist_sq, vec_from_angle</span>
+<span class="t-c">--   point_in_rect, point_in_circ</span>
+<span class="t-c">--   rect_overlap, circ_overlap, circ_rect_overlap</span>
+<span class="t-c">--   timer, cooldown</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Util Demo"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> PSPEED = <span class="t-n">80</span>
+<span class="t-k">local</span> PACCEL = <span class="t-n">600</span>
+<span class="t-k">local</span> BSPEED = <span class="t-n">140</span>
+<span class="t-k">local</span> BLIFE = <span class="t-n">1.5</span>
+<span class="t-k">local</span> ESPEED = <span class="t-n">28</span>
+<span class="t-k">local</span> DANGER_R = <span class="t-n">40</span>
+<span class="t-k">local</span> FIRE_EVERY = <span class="t-n">0.25</span>
+<span class="t-k">local</span> INVINCIBLE_FOR = <span class="t-n">1.5</span>
+<span class="t-k">local</span> LUNGE_EVERY = <span class="t-n">3</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    p = { x = <span class="t-n">160</span>, y = <span class="t-n">130</span>, vx = <span class="t-n">0</span>, vy = <span class="t-n">0</span>, r = <span class="t-n">4</span>, fx = <span class="t-n">1</span>, fy = <span class="t-n">0</span> },
+    e = { x = <span class="t-n">40</span>, y = <span class="t-n">40</span>, r = <span class="t-n">5</span> },
+    wall = { x = <span class="t-n">130</span>, y = <span class="t-n">60</span>, w = <span class="t-n">60</span>, h = <span class="t-n">8</span> },
+    bullets = {},
+    spinner = <span class="t-n">0</span>,
+    <span class="t-c">-- Timers and cooldowns are plain tables kept in State, so they</span>
+    <span class="t-c">-- survive a live reload. They store no callback: `update` returns</span>
+    <span class="t-c">-- what happened and the game acts on it.</span>
+    gun = <span class="t-e">util</span>.cooldown(FIRE_EVERY),
+    hurt = <span class="t-e">util</span>.cooldown(INVINCIBLE_FOR),
+    lunge = <span class="t-e">util</span>.timer(LUNGE_EVERY),
+    lunges = <span class="t-n">0</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">local</span> p = State.p
+  <span class="t-k">local</span> e = State.e
+  <span class="t-k">local</span> w = State.wall
+
+  <span class="t-c">-- Movement: read input as a direction, approach a target velocity,</span>
+  <span class="t-c">-- step axis-by-axis so the player slides along the wall instead of</span>
+  <span class="t-c">-- sticking on it.</span>
+  <span class="t-k">local</span> tx, ty = <span class="t-n">0</span>, <span class="t-n">0</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT)  <span class="t-k">then</span> tx = tx - <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span> tx = tx + <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.UP)    <span class="t-k">then</span> ty = ty - <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.DOWN)  <span class="t-k">then</span> ty = ty + <span class="t-n">1</span> <span class="t-k">end</span>
+
+  p.vx = <span class="t-e">util</span>.approach(p.vx, tx * PSPEED, PACCEL * dt)
+  p.vy = <span class="t-e">util</span>.approach(p.vy, ty * PSPEED, PACCEL * dt)
+
+  <span class="t-k">local</span> nx = <span class="t-e">util</span>.clamp(p.x + p.vx * dt, p.r, <span class="t-e">neko</span>.GAME_W - p.r)
+  <span class="t-k">if</span> <span class="t-e">util</span>.rect_overlap({ x = nx - p.r, y = p.y - p.r, w = p.r * <span class="t-n">2</span>, h = p.r * <span class="t-n">2</span> }, w) <span class="t-k">then</span>
+    p.vx = <span class="t-n">0</span>
+  <span class="t-k">else</span>
+    p.x = nx
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> ny = <span class="t-e">util</span>.clamp(p.y + p.vy * dt, p.r, <span class="t-e">neko</span>.GAME_H - p.r)
+  <span class="t-k">if</span> <span class="t-e">util</span>.rect_overlap({ x = p.x - p.r, y = ny - p.r, w = p.r * <span class="t-n">2</span>, h = p.r * <span class="t-n">2</span> }, w) <span class="t-k">then</span>
+    p.vy = <span class="t-n">0</span>
+  <span class="t-k">else</span>
+    p.y = ny
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Facing follows input direction. vec_normalize handles the</span>
+  <span class="t-c">-- diagonal case so facing length stays at 1.</span>
+  <span class="t-k">if</span> tx ~= <span class="t-n">0</span> <span class="t-k">or</span> ty ~= <span class="t-n">0</span> <span class="t-k">then</span>
+    <span class="t-k">local</span> n = <span class="t-e">util</span>.vec_normalize({ x = tx, y = ty })
+    p.fx, p.fy = n.x, n.y
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Shoot: hold to auto-fire, once per gun cooldown. A 3-bullet</span>
+  <span class="t-c">-- spread built with vec_from_angle.</span>
+  State.gun:update(dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.BTN1) <span class="t-k">and</span> State.gun:ready() <span class="t-k">then</span>
+    State.gun:reset()
+    <span class="t-k">local</span> angle = math.atan(p.fy, p.fx)
+    <span class="t-k">for</span> _, spread <span class="t-k">in</span> ipairs({ -<span class="t-n">0.2</span>, <span class="t-n">0</span>, <span class="t-n">0.2</span> }) <span class="t-k">do</span>
+      <span class="t-k">local</span> v = <span class="t-e">util</span>.vec_from_angle(angle + spread, BSPEED)
+      table.insert(State.bullets, {
+        x = p.x, y = p.y, vx = v.x, vy = v.y, r = <span class="t-n">1</span>, life = BLIFE,
+      })
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Enemy chases via normalized direction toward the player.</span>
+  <span class="t-k">local</span> n = <span class="t-e">util</span>.vec_normalize({ x = p.x - e.x, y = p.y - e.y })
+  e.x = e.x + n.x * ESPEED * dt
+  e.y = e.y + n.y * ESPEED * dt
+
+  <span class="t-c">-- Lunge: the timer's update returns true on the one frame it runs</span>
+  <span class="t-c">-- out; the enemy jumps toward the player and the countdown restarts.</span>
+  <span class="t-k">if</span> State.lunge:update(dt) <span class="t-k">then</span>
+    <span class="t-k">local</span> jump = <span class="t-e">util</span>.vec_from_angle(math.atan(p.y - e.y, p.x - e.x), <span class="t-n">16</span>)
+    e.x = e.x + jump.x
+    e.y = e.y + jump.y
+    State.lunges = State.lunges + <span class="t-n">1</span>
+    State.lunge:reset()
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Bullets: integrate, then test against wall (circ_rect_overlap)</span>
+  <span class="t-c">-- and enemy (circ_overlap). Knock the enemy back via vec_from_angle.</span>
+  <span class="t-k">for</span> i = #State.bullets, <span class="t-n">1</span>, -<span class="t-n">1</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> b = State.bullets[i]
+    b.x = b.x + b.vx * dt
+    b.y = b.y + b.vy * dt
+    b.life = b.life - dt
+
+    <span class="t-k">local</span> kill = b.life &lt;= <span class="t-n">0</span>
+    <span class="t-k">if</span> <span class="t-k">not</span> kill <span class="t-k">and</span> <span class="t-e">util</span>.circ_rect_overlap({ x = b.x, y = b.y, r = b.r }, w) <span class="t-k">then</span>
+      kill = <span class="t-k">true</span>
+    <span class="t-k">end</span>
+    <span class="t-k">if</span> <span class="t-k">not</span> kill <span class="t-k">and</span> <span class="t-e">util</span>.circ_overlap({ x = b.x, y = b.y, r = b.r }, e) <span class="t-k">then</span>
+      kill = <span class="t-k">true</span>
+      <span class="t-k">local</span> kn = <span class="t-e">util</span>.vec_from_angle(math.atan(e.y - b.y, e.x - b.x), <span class="t-n">18</span>)
+      e.x = e.x + kn.x
+      e.y = e.y + kn.y
+    <span class="t-k">end</span>
+    <span class="t-k">if</span> kill <span class="t-k">then</span> table.remove(State.bullets, i) <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Player invincibility: a cooldown that is ready while the player</span>
+  <span class="t-c">-- can be hit. Collision via circ_overlap.</span>
+  State.hurt:update(dt)
+  <span class="t-k">if</span> State.hurt:ready() <span class="t-k">and</span> <span class="t-e">util</span>.circ_overlap(p, e) <span class="t-k">then</span>
+    State.hurt:reset()
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Spinner uses wrap to keep the angle in [0, 2π).</span>
+  State.spinner = <span class="t-e">util</span>.wrap(State.spinner + <span class="t-n">2</span> * dt, <span class="t-n">0</span>, math.pi * <span class="t-n">2</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-k">local</span> p = State.p
+  <span class="t-k">local</span> e = State.e
+  <span class="t-k">local</span> w = State.wall
+
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  <span class="t-c">-- Mouse-hover hit tests: point_in_rect for the wall, point_in_circ</span>
+  <span class="t-c">-- for the enemy. Hovered shapes get a yellow outline.</span>
+  <span class="t-k">local</span> mx, my = <span class="t-e">input</span>.mouse()
+  <span class="t-k">local</span> mouse = { x = mx, y = my }
+  <span class="t-k">local</span> hover_wall = <span class="t-e">util</span>.point_in_rect(mouse, w)
+  <span class="t-k">local</span> hover_enemy = <span class="t-e">util</span>.point_in_circ(mouse, e)
+
+  <span class="t-c">-- Wall (with hover ring).</span>
+  <span class="t-e">gfx</span>.rect_fill(w.x, w.y, w.w, w.h, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+  <span class="t-k">if</span> hover_wall <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.rect(w.x - <span class="t-n">1</span>, w.y - <span class="t-n">1</span>, w.w + <span class="t-n">2</span>, w.h + <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Enemy (with hover ring).</span>
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-e">util</span>.round(e.x), <span class="t-e">util</span>.round(e.y), e.r, <span class="t-e">gfx</span>.COLOR_RED)
+  <span class="t-k">if</span> hover_enemy <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.circ(<span class="t-e">util</span>.round(e.x), <span class="t-e">util</span>.round(e.y), e.r + <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Lunge countdown: the timer's `left` shown as whole seconds (3, 2,</span>
+  <span class="t-c">-- 1) over the enemy's head, blinking red in the last second.</span>
+  <span class="t-k">local</span> left = State.lunge.left
+  <span class="t-k">local</span> warn = left &lt;= <span class="t-n">1</span>
+  <span class="t-k">if</span> <span class="t-k">not</span> warn <span class="t-k">or</span> <span class="t-e">util</span>.flash(left, <span class="t-n">6</span>) <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.text(tostring(math.ceil(left)), <span class="t-e">util</span>.round(e.x) - <span class="t-n">2</span>, <span class="t-e">util</span>.round(e.y) - <span class="t-n">14</span>,
+      warn <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_RED <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_ORANGE)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Player (round on draw for pixel snap, flash during invincibility).</span>
+  <span class="t-k">local</span> visible = State.hurt:ready() <span class="t-k">or</span> <span class="t-e">util</span>.flash(State.hurt.left, <span class="t-n">8</span>)
+  <span class="t-k">if</span> visible <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.circ_fill(<span class="t-e">util</span>.round(p.x), <span class="t-e">util</span>.round(p.y), p.r, <span class="t-e">gfx</span>.COLOR_WHITE)
+    <span class="t-e">gfx</span>.line(
+      <span class="t-e">util</span>.round(p.x), <span class="t-e">util</span>.round(p.y),
+      <span class="t-e">util</span>.round(p.x + p.fx * <span class="t-n">10</span>), <span class="t-e">util</span>.round(p.y + p.fy * <span class="t-n">10</span>),
+      <span class="t-e">gfx</span>.COLOR_PEACH
+    )
+    <span class="t-c">-- Enemy-direction indicator: sign(dx) gives -1 / 0 / 1 so the</span>
+    <span class="t-c">-- arrow always points the right way regardless of distance.</span>
+    <span class="t-k">local</span> side = <span class="t-e">util</span>.sign(e.x - p.x)
+    <span class="t-k">if</span> side ~= <span class="t-n">0</span> <span class="t-k">then</span>
+      <span class="t-e">gfx</span>.text(side &gt; <span class="t-n">0</span> <span class="t-k">and</span> <span class="t-s">"&gt;"</span> <span class="t-k">or</span> <span class="t-s">"&lt;"</span>, <span class="t-e">util</span>.round(p.x) - <span class="t-n">2</span>, <span class="t-e">util</span>.round(p.y) - <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_RED)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Bullets.</span>
+  <span class="t-k">for</span> _, b <span class="t-k">in</span> ipairs(State.bullets) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.circ_fill(<span class="t-e">util</span>.round(b.x), <span class="t-e">util</span>.round(b.y), b.r, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Spinner: dot orbiting a fixed center via vec_from_angle + wrap.</span>
+  <span class="t-k">local</span> sp = <span class="t-e">util</span>.vec_from_angle(State.spinner, <span class="t-n">8</span>)
+  <span class="t-e">gfx</span>.px(<span class="t-e">util</span>.round(<span class="t-n">300</span> + sp.x), <span class="t-e">util</span>.round(<span class="t-n">20</span> + sp.y), <span class="t-e">gfx</span>.COLOR_GREEN)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"WRAP"</span>, <span class="t-n">286</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+
+  <span class="t-c">-- HUD: distance text uses vec_dist; danger flag uses vec_dist_sq.</span>
+  <span class="t-k">local</span> shoot_label = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN1) <span class="t-k">or</span> <span class="t-s">"?"</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"MOVE: WASD  SHOOT: "</span> .. shoot_label, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+
+  <span class="t-k">local</span> d = <span class="t-e">util</span>.vec_dist(p, e)
+  <span class="t-k">local</span> danger = <span class="t-e">util</span>.vec_dist_sq(p, e) &lt; DANGER_R * DANGER_R
+  <span class="t-k">local</span> danger_text = danger <span class="t-k">and</span> <span class="t-s">"  DANGER"</span> <span class="t-k">or</span> <span class="t-s">""</span>
+  <span class="t-e">gfx</span>.text(string.format(<span class="t-s">"DIST %d%s"</span>, <span class="t-e">util</span>.round(d), danger_text), <span class="t-n">4</span>, <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(string.format(<span class="t-s">"LUNGES %d"</span>, State.lunges), <span class="t-n">4</span>, <span class="t-n">24</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+
+  <span class="t-c">-- Lerp demo: a green bar whose width tracks the player's X position.</span>
+  <span class="t-k">local</span> t = <span class="t-e">util</span>.clamp(p.x / <span class="t-e">neko</span>.GAME_W, <span class="t-n">0</span>, <span class="t-n">1</span>)
+  <span class="t-k">local</span> bar_w = <span class="t-e">util</span>.round(<span class="t-e">util</span>.lerp(<span class="t-n">0</span>, <span class="t-n">80</span>, t))
+  <span class="t-e">gfx</span>.rect(<span class="t-n">4</span>, <span class="t-n">168</span>, <span class="t-n">80</span>, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">4</span>, <span class="t-n">168</span>, bar_w, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"LERP"</span>, <span class="t-n">88</span>, <span class="t-n">168</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

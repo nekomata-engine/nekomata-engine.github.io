@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Waypoint · Nekomata</title>
+<meta name="description" content="Click to add waypoints and a unit walks to them.">
+<meta property="og:title" content="Waypoint · Nekomata">
+<meta property="og:description" content="Click to add waypoints and a unit walks to them.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Waypoint</h1>
+  <p class="lead">Click to add waypoints and a unit walks to them. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/waypoint">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/waypoint.neko" data-player="../engine/player.html" data-title="Waypoint">
+    <img src="../shots/waypoint.png" alt="Waypoint, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Click anywhere to drop a waypoint. The unit walks the waypoints in the order</span>
+<span class="t-c">-- they were placed, consuming each one as it arrives. Right-click clears the</span>
+<span class="t-c">-- queue.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Waypoint"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    waypoints = {},
+    unit = {
+      x = <span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span>,
+      y = <span class="t-e">neko</span>.GAME_H / <span class="t-n">2</span>,
+      spd = <span class="t-n">60</span>,
+    },
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> WAYPOINT_RADIUS = <span class="t-n">4</span>
+<span class="t-k">local</span> UNIT_RADIUS = <span class="t-n">3</span>
+<span class="t-k">local</span> ARRIVE_DISTANCE = WAYPOINT_RADIUS + UNIT_RADIUS
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">local</span> mx, my = <span class="t-e">input</span>.mouse()
+  <span class="t-k">local</span> in_bounds = mx &gt;= <span class="t-n">0</span> <span class="t-k">and</span> mx &lt; <span class="t-e">neko</span>.GAME_W <span class="t-k">and</span> my &gt;= <span class="t-n">0</span> <span class="t-k">and</span> my &lt; <span class="t-e">neko</span>.GAME_H
+
+  <span class="t-k">if</span> in_bounds <span class="t-k">and</span> <span class="t-e">input</span>.mouse_pressed(<span class="t-e">input</span>.MOUSE_LEFT) <span class="t-k">then</span>
+    State.waypoints[#State.waypoints + <span class="t-n">1</span>] = { x = mx, y = my }
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-e">input</span>.mouse_pressed(<span class="t-e">input</span>.MOUSE_RIGHT) <span class="t-k">then</span>
+    State.waypoints = {}
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Walk toward the next waypoint at a constant speed. When close</span>
+  <span class="t-c">-- enough, pop it and the next one becomes the target. dt-based step</span>
+  <span class="t-c">-- so movement stays consistent across frame rates.</span>
+  <span class="t-k">local</span> next_wp = State.waypoints[<span class="t-n">1</span>]
+  <span class="t-k">if</span> next_wp <span class="t-k">then</span>
+    <span class="t-k">local</span> dx = next_wp.x - State.unit.x
+    <span class="t-k">local</span> dy = next_wp.y - State.unit.y
+    <span class="t-k">local</span> dist = math.sqrt(dx * dx + dy * dy)
+    <span class="t-k">if</span> dist &lt;= ARRIVE_DISTANCE <span class="t-k">then</span>
+      table.remove(State.waypoints, <span class="t-n">1</span>)
+    <span class="t-k">else</span>
+      <span class="t-k">local</span> step = State.unit.spd * dt
+      State.unit.x = State.unit.x + (dx / dist) * step
+      State.unit.y = State.unit.y + (dy / dist) * step
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  <span class="t-c">-- Path between queued waypoints, so the player can read the route</span>
+  <span class="t-c">-- the unit will take.</span>
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, #State.waypoints - <span class="t-n">1</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> a = State.waypoints[i]
+    <span class="t-k">local</span> b = State.waypoints[i + <span class="t-n">1</span>]
+    <span class="t-e">gfx</span>.line(a.x, a.y, b.x, b.y, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Live tether from the unit to its current target, in a brighter</span>
+  <span class="t-c">-- color so the immediate goal stands out from the rest of the path.</span>
+  <span class="t-k">local</span> target = State.waypoints[<span class="t-n">1</span>]
+  <span class="t-k">if</span> target <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.line(State.unit.x, State.unit.y, target.x, target.y, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-k">end</span>
+
+  <span class="t-k">for</span> i, w <span class="t-k">in</span> ipairs(State.waypoints) <span class="t-k">do</span>
+    <span class="t-c">-- Highlight the active waypoint in pink; the rest are indigo. A</span>
+    <span class="t-c">-- gentle pulse on the active one, for vibes.</span>
+    <span class="t-k">local</span> color
+    <span class="t-k">if</span> i == <span class="t-n">1</span> <span class="t-k">then</span>
+      color = <span class="t-e">gfx</span>.COLOR_PINK
+    <span class="t-k">else</span>
+      color = <span class="t-e">gfx</span>.COLOR_INDIGO
+    <span class="t-k">end</span>
+    <span class="t-k">local</span> r = WAYPOINT_RADIUS
+    <span class="t-k">if</span> i == <span class="t-n">1</span> <span class="t-k">then</span>
+      r = WAYPOINT_RADIUS + math.sin(<span class="t-e">neko</span>.elapsed * <span class="t-n">6</span>) * <span class="t-n">1.5</span>
+    <span class="t-k">end</span>
+    <span class="t-e">gfx</span>.circ_fill(w.x, w.y, r, color)
+  <span class="t-k">end</span>
+
+  <span class="t-e">gfx</span>.circ_fill(State.unit.x, State.unit.y, UNIT_RADIUS, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Left click: drop waypoint   Right click: clear"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Queued: "</span> .. #State.waypoints, <span class="t-n">4</span>, <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

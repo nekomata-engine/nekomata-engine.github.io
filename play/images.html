@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Images · Nekomata</title>
+<meta name="description" content="Drawing image files of any size.">
+<meta property="og:title" content="Images · Nekomata">
+<meta property="og:description" content="Drawing image files of any size.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Images</h1>
+  <p class="lead">Drawing image files of any size. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/images">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/images.neko" data-player="../engine/player.html" data-title="Images">
+    <img src="../shots/images.png" alt="Images, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-a" data-key="65">A</button><button type="button" tabindex="-1" class="key-d" data-key="68">D</button><button type="button" tabindex="-1" class="key-w" data-key="87">W</button><button type="button" tabindex="-1" class="key-s" data-key="83">S</button><button type="button" tabindex="-1" class="key-j" data-key="74">J</button><button type="button" tabindex="-1" class="key-l" data-key="76">L</button><button type="button" tabindex="-1" class="key-i" data-key="73">I</button><button type="button" tabindex="-1" class="key-k" data-key="75">K</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Images: PNGs in `images/`, drawn by name. No grid, no sprite index.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- images/player.png and images/enemy.png are animation strips of</span>
+<span class="t-c">-- 256x256 frames in one row, drawn scaled down with `gfx.img_sspr_ex`.</span>
+<span class="t-c">-- images/arrow.png is a small image that shows the other draw calls:</span>
+<span class="t-c">-- whole, sub-rect, flip, rotate, tint and alpha.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- WASD moves the player, IJKL the enemy. In `nekomata dev`, edit a PNG</span>
+<span class="t-c">-- and save: only that image reloads.</span>
+
+<span class="t-c">-- Source frame size in the strips.</span>
+<span class="t-k">local</span> FRAME_W, FRAME_H = <span class="t-n">256</span>, <span class="t-n">256</span>
+<span class="t-c">-- Drawn size in game pixels.</span>
+<span class="t-k">local</span> DISPLAY_SIZE = <span class="t-n">32</span>
+<span class="t-c">-- Seconds per animation frame.</span>
+<span class="t-k">local</span> FRAME_TIME = <span class="t-n">0.10</span>
+<span class="t-c">-- Walking speed in game pixels per second.</span>
+<span class="t-k">local</span> MOVE_SPEED = <span class="t-n">90</span>
+<span class="t-c">-- Actors stay in the top band, above the text and arrow demos.</span>
+<span class="t-k">local</span> PLAY_AREA_H = <span class="t-n">90</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Images"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> new_actor(name, x, y)
+  <span class="t-c">-- The strip's width tells us how many frames it holds.</span>
+  <span class="t-k">local</span> w = <span class="t-e">gfx</span>.img_size(name) <span class="t-k">or</span> FRAME_W
+  <span class="t-k">return</span> {
+    name = name,
+    x = x,
+    y = y,
+    speed = MOVE_SPEED,
+    frames = w // FRAME_W,
+    frame = <span class="t-n">1</span>,
+    anim_t = <span class="t-n">0</span>,
+    flip_x = <span class="t-k">false</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    player = new_actor(<span class="t-s">"player"</span>, <span class="t-n">40</span>, <span class="t-n">40</span>),
+    enemy = new_actor(<span class="t-s">"enemy"</span>, <span class="t-n">240</span>, <span class="t-n">40</span>),
+    t = <span class="t-n">0</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> update_actor(actor, dt, left, right, up, down)
+  <span class="t-k">local</span> dx, dy = <span class="t-n">0</span>, <span class="t-n">0</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.key_held(left) <span class="t-k">then</span> dx = dx - <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.key_held(right) <span class="t-k">then</span> dx = dx + <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.key_held(up) <span class="t-k">then</span> dy = dy - <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.key_held(down) <span class="t-k">then</span> dy = dy + <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> dx ~= <span class="t-n">0</span> <span class="t-k">then</span> actor.flip_x = dx &lt; <span class="t-n">0</span> <span class="t-k">end</span>
+
+  actor.x = <span class="t-e">util</span>.clamp(actor.x + dx * actor.speed * dt, <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_W - DISPLAY_SIZE)
+  actor.y = <span class="t-e">util</span>.clamp(actor.y + dy * actor.speed * dt, <span class="t-n">0</span>, PLAY_AREA_H - DISPLAY_SIZE)
+
+  <span class="t-c">-- Images animate by hand: step through the strip's frames on a timer.</span>
+  <span class="t-c">-- Sprite-sheet animation has an engine API instead: `anim.player`</span>
+  <span class="t-c">-- (see examples/animation).</span>
+  <span class="t-k">if</span> dx ~= <span class="t-n">0</span> <span class="t-k">or</span> dy ~= <span class="t-n">0</span> <span class="t-k">then</span>
+    actor.anim_t = actor.anim_t + dt
+    <span class="t-k">while</span> actor.anim_t &gt;= FRAME_TIME <span class="t-k">do</span>
+      actor.anim_t = actor.anim_t - FRAME_TIME
+      actor.frame = actor.frame % actor.frames + <span class="t-n">1</span>
+    <span class="t-k">end</span>
+  <span class="t-k">else</span>
+    actor.frame = <span class="t-n">1</span>
+    actor.anim_t = <span class="t-n">0</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.t = State.t + dt
+  update_actor(State.player, dt, <span class="t-e">input</span>.KEY_A, <span class="t-e">input</span>.KEY_D, <span class="t-e">input</span>.KEY_W, <span class="t-e">input</span>.KEY_S)
+  update_actor(State.enemy, dt, <span class="t-e">input</span>.KEY_J, <span class="t-e">input</span>.KEY_L, <span class="t-e">input</span>.KEY_I, <span class="t-e">input</span>.KEY_K)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_actor(actor)
+  <span class="t-e">gfx</span>.img_sspr_ex(
+    actor.name,
+    (actor.frame - <span class="t-n">1</span>) * FRAME_W, <span class="t-n">0</span>, FRAME_W, FRAME_H, <span class="t-c">-- source rect: one frame</span>
+    actor.x, actor.y, DISPLAY_SIZE, DISPLAY_SIZE, <span class="t-c">-- dest rect: scaled down</span>
+    actor.flip_x, <span class="t-k">false</span>,
+    <span class="t-n">0</span>,
+    <span class="t-e">gfx</span>.COLOR_TRUE_WHITE,
+    <span class="t-n">1.0</span>
+  )
+<span class="t-k">end</span>
+
+<span class="t-c">-- One labelled cell in the bottom row of arrow demos.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> label(text, x)
+  <span class="t-e">gfx</span>.text(text, x, <span class="t-n">148</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  draw_actor(State.player)
+  draw_actor(State.enemy)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"WASD: player  IJKL: enemy"</span>, <span class="t-n">6</span>, <span class="t-n">92</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+  <span class="t-k">local</span> aw, ah = <span class="t-e">gfx</span>.img_size(<span class="t-s">"arrow"</span>)
+  assert(aw <span class="t-k">and</span> ah, <span class="t-s">"images/arrow.png is missing"</span>)
+  <span class="t-e">gfx</span>.text(
+    string.format(<span class="t-s">"arrow is %dx%d, has_img(\"missing\") = %s"</span>, aw, ah, <span class="t-e">gfx</span>.has_img(<span class="t-s">"missing"</span>)),
+    <span class="t-n">6</span>, <span class="t-n">104</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY
+  )
+
+  <span class="t-k">local</span> y = <span class="t-n">124</span>
+  <span class="t-k">local</span> white = <span class="t-e">gfx</span>.COLOR_TRUE_WHITE
+  <span class="t-e">gfx</span>.img(<span class="t-s">"arrow"</span>, <span class="t-n">8</span>, y)
+  label(<span class="t-s">"img"</span>, <span class="t-n">8</span>)
+  <span class="t-e">gfx</span>.img_sspr(<span class="t-s">"arrow"</span>, <span class="t-n">0</span>, <span class="t-n">0</span>, aw // <span class="t-n">2</span>, ah // <span class="t-n">2</span>, <span class="t-n">50</span>, y) <span class="t-c">-- top-left quarter</span>
+  label(<span class="t-s">"sspr"</span>, <span class="t-n">46</span>)
+  <span class="t-e">gfx</span>.img_ex(<span class="t-s">"arrow"</span>, <span class="t-n">88</span>, y, <span class="t-k">true</span>, <span class="t-k">false</span>, <span class="t-n">0</span>, white, <span class="t-n">1.0</span>)
+  label(<span class="t-s">"flip x"</span>, <span class="t-n">84</span>)
+  <span class="t-e">gfx</span>.img_ex(<span class="t-s">"arrow"</span>, <span class="t-n">132</span>, y, <span class="t-k">false</span>, <span class="t-k">true</span>, <span class="t-n">0</span>, white, <span class="t-n">1.0</span>)
+  label(<span class="t-s">"flip y"</span>, <span class="t-n">128</span>)
+  <span class="t-e">gfx</span>.img_ex(<span class="t-s">"arrow"</span>, <span class="t-n">176</span>, y, <span class="t-k">false</span>, <span class="t-k">false</span>, State.t * <span class="t-n">2</span>, white, <span class="t-n">1.0</span>)
+  label(<span class="t-s">"rotate"</span>, <span class="t-n">172</span>)
+  <span class="t-e">gfx</span>.img_ex(<span class="t-s">"arrow"</span>, <span class="t-n">220</span>, y, <span class="t-k">false</span>, <span class="t-k">false</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_GREEN, <span class="t-n">1.0</span>)
+  label(<span class="t-s">"tint"</span>, <span class="t-n">220</span>)
+  <span class="t-k">local</span> pulse = <span class="t-n">0.5</span> + <span class="t-n">0.5</span> * math.sin(State.t * <span class="t-n">3</span>)
+  <span class="t-e">gfx</span>.img(<span class="t-s">"arrow"</span>, <span class="t-n">262</span>, y, pulse)
+  label(<span class="t-s">"alpha"</span>, <span class="t-n">260</span>)
+  <span class="t-c">-- Twice the size, from the sspr_ex form.</span>
+  <span class="t-e">gfx</span>.img_sspr_ex(<span class="t-s">"arrow"</span>, <span class="t-n">0</span>, <span class="t-n">0</span>, aw, ah, <span class="t-n">270</span>, <span class="t-n">60</span>, aw * <span class="t-n">2</span>, ah * <span class="t-n">2</span>, <span class="t-k">false</span>, <span class="t-k">false</span>, <span class="t-n">0</span>, white, <span class="t-n">1.0</span>)
+
+  <span class="t-c">-- A missing image draws nothing.</span>
+  <span class="t-e">gfx</span>.img(<span class="t-s">"missing"</span>, <span class="t-n">0</span>, <span class="t-n">0</span>)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

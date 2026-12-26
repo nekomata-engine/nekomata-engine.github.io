@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Presets · Nekomata</title>
+<meta name="description" content="All the factory instruments, and songs in different genres.">
+<meta property="og:title" content="Presets · Nekomata">
+<meta property="og:description" content="All the factory instruments, and songs in different genres.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Presets</h1>
+  <p class="lead">All the factory instruments, and songs in different genres. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/presets">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/presets.neko" data-player="../engine/player.html" data-title="Presets">
+    <img src="../shots/presets.png" alt="Presets, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Presets example: every factory preset, by its file name. The files in</span>
+<span class="t-c">-- instruments/ are the engine's factory presets, their only copy: the</span>
+<span class="t-c">-- instrument editor's factory preset picker lists them, and its New copies</span>
+<span class="t-c">-- one into your project as `&lt;name&gt;_1`.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Open them with `nekomata tools examples/presets`; a saved edit plays here</span>
+<span class="t-c">-- at the next live reload.</span>
+<span class="t-c">--</span>
+<span class="t-c">--   UP / DOWN    : pick a preset</span>
+<span class="t-c">--   BTN1 (J / A) : play it at its own pitch</span>
+<span class="t-c">--   BTN2 (K / B) : stop every sound and the demo</span>
+<span class="t-c">--   BTN3 (L / Y) : stop what plays, then play the next genre demo</span>
+<span class="t-c">--                  (songs/); after the last, stop</span>
+
+<span class="t-c">-- Every file in instruments/, in the picker's order: by category, then by</span>
+<span class="t-c">-- name. A new preset file goes here too. Global, like `Demos`, `Play`,</span>
+<span class="t-c">-- `PlayDemo` and `StopAll` below, so the engine's tests can check the list against the</span>
+<span class="t-c">-- factory presets and play each one.</span>
+Presets = {
+  <span class="t-s">"drums_analog_hat"</span>,
+  <span class="t-s">"drums_analog_hat_open"</span>,
+  <span class="t-s">"drums_analog_kick"</span>,
+  <span class="t-s">"drums_analog_snare"</span>,
+  <span class="t-s">"drums_analog_snare_bright"</span>,
+  <span class="t-s">"drums_analog_snare_full"</span>,
+  <span class="t-s">"drums_clap"</span>,
+  <span class="t-s">"drums_clap_dark"</span>,
+  <span class="t-s">"drums_click_kick"</span>,
+  <span class="t-s">"drums_concert_bass_drum"</span>,
+  <span class="t-s">"drums_crack_snare"</span>,
+  <span class="t-s">"drums_crash_bright"</span>,
+  <span class="t-s">"drums_crushed_snare"</span>,
+  <span class="t-s">"drums_deep_kick"</span>,
+  <span class="t-s">"drums_driven_kick"</span>,
+  <span class="t-s">"drums_dry_kick"</span>,
+  <span class="t-s">"drums_dry_snare"</span>,
+  <span class="t-s">"drums_fm_kick"</span>,
+  <span class="t-s">"drums_grain_hat"</span>,
+  <span class="t-s">"drums_hat_open"</span>,
+  <span class="t-s">"drums_hat_tight"</span>,
+  <span class="t-s">"drums_kick_beater"</span>,
+  <span class="t-s">"drums_noise_hat"</span>,
+  <span class="t-s">"drums_punch_snare"</span>,
+  <span class="t-s">"drums_ride_bell"</span>,
+  <span class="t-s">"drums_ride_wash"</span>,
+  <span class="t-s">"drums_sampled_crash"</span>,
+  <span class="t-s">"drums_sampled_hat"</span>,
+  <span class="t-s">"drums_sampled_hat_open"</span>,
+  <span class="t-s">"drums_shaker"</span>,
+  <span class="t-s">"drums_snap_kick"</span>,
+  <span class="t-s">"drums_snappy_snare"</span>,
+  <span class="t-s">"drums_snare_room"</span>,
+  <span class="t-s">"drums_soft_kick"</span>,
+  <span class="t-s">"drums_sweep_kick"</span>,
+  <span class="t-s">"drums_tight_kick"</span>,
+  <span class="t-s">"drums_tom_floor"</span>,
+  <span class="t-s">"drums_wood_tap"</span>,
+  <span class="t-s">"bass_acid"</span>,
+  <span class="t-s">"bass_acid_squelch"</span>,
+  <span class="t-s">"bass_contrabass"</span>,
+  <span class="t-s">"bass_fold"</span>,
+  <span class="t-s">"bass_fold_swell"</span>,
+  <span class="t-s">"bass_pick"</span>,
+  <span class="t-s">"bass_pizzicato"</span>,
+  <span class="t-s">"bass_soft_round"</span>,
+  <span class="t-s">"bass_sub"</span>,
+  <span class="t-s">"bass_sub_chip"</span>,
+  <span class="t-s">"lead_air_whistle"</span>,
+  <span class="t-s">"lead_drive"</span>,
+  <span class="t-s">"lead_glass_pd"</span>,
+  <span class="t-s">"lead_hollow_pulse"</span>,
+  <span class="t-s">"lead_power_chord"</span>,
+  <span class="t-s">"lead_supersaw"</span>,
+  <span class="t-s">"lead_sync"</span>,
+  <span class="t-s">"lead_sync_scream"</span>,
+  <span class="t-s">"lead_violin"</span>,
+  <span class="t-s">"keys_bell"</span>,
+  <span class="t-s">"keys_epiano"</span>,
+  <span class="t-s">"keys_epiano_soft"</span>,
+  <span class="t-s">"keys_organ_church"</span>,
+  <span class="t-s">"keys_organ_drawbar"</span>,
+  <span class="t-s">"pad_bell_glass"</span>,
+  <span class="t-s">"pad_chord"</span>,
+  <span class="t-s">"pad_drone"</span>,
+  <span class="t-s">"pad_drone_dark"</span>,
+  <span class="t-s">"pad_glass"</span>,
+  <span class="t-s">"pad_rain"</span>,
+  <span class="t-s">"pad_shimmer"</span>,
+  <span class="t-s">"pad_strings_section"</span>,
+  <span class="t-s">"pad_supersaw"</span>,
+  <span class="t-s">"pad_terrain"</span>,
+  <span class="t-s">"pad_warm"</span>,
+  <span class="t-s">"pad_wind"</span>,
+  <span class="t-s">"pluck_chip"</span>,
+  <span class="t-s">"pluck_fm_arp"</span>,
+  <span class="t-s">"pluck_glass"</span>,
+  <span class="t-s">"pluck_mallet"</span>,
+  <span class="t-s">"pluck_palm_mute"</span>,
+  <span class="t-s">"pluck_saw"</span>,
+  <span class="t-s">"pluck_wavetable"</span>,
+  <span class="t-s">"orch_brass_section"</span>,
+  <span class="t-s">"orch_clarinet"</span>,
+  <span class="t-s">"orch_flute"</span>,
+  <span class="t-s">"orch_harp"</span>,
+  <span class="t-s">"orch_horn"</span>,
+  <span class="t-s">"orch_oboe"</span>,
+  <span class="t-s">"orch_reverse_crash"</span>,
+  <span class="t-s">"orch_string_choir"</span>,
+  <span class="t-s">"orch_strings_staccato"</span>,
+  <span class="t-s">"orch_timpani"</span>,
+  <span class="t-s">"fx_alarm"</span>,
+  <span class="t-s">"fx_blip"</span>,
+  <span class="t-s">"fx_bounce"</span>,
+  <span class="t-s">"fx_bubble"</span>,
+  <span class="t-s">"fx_cancel"</span>,
+  <span class="t-s">"fx_charge"</span>,
+  <span class="t-s">"fx_clang"</span>,
+  <span class="t-s">"fx_coin"</span>,
+  <span class="t-s">"fx_confirm"</span>,
+  <span class="t-s">"fx_crate_break"</span>,
+  <span class="t-s">"fx_dash"</span>,
+  <span class="t-s">"fx_double_jump"</span>,
+  <span class="t-s">"fx_enemy_defeat"</span>,
+  <span class="t-s">"fx_engine"</span>,
+  <span class="t-s">"fx_error"</span>,
+  <span class="t-s">"fx_explosion"</span>,
+  <span class="t-s">"fx_explosion_big"</span>,
+  <span class="t-s">"fx_explosion_small"</span>,
+  <span class="t-s">"fx_extra_life"</span>,
+  <span class="t-s">"fx_fire"</span>,
+  <span class="t-s">"fx_fireball"</span>,
+  <span class="t-s">"fx_footstep"</span>,
+  <span class="t-s">"fx_footstep_gravel"</span>,
+  <span class="t-s">"fx_freeze"</span>,
+  <span class="t-s">"fx_game_over"</span>,
+  <span class="t-s">"fx_gem"</span>,
+  <span class="t-s">"fx_glass_break"</span>,
+  <span class="t-s">"fx_gunshot"</span>,
+  <span class="t-s">"fx_heal"</span>,
+  <span class="t-s">"fx_hit"</span>,
+  <span class="t-s">"fx_hurt"</span>,
+  <span class="t-s">"fx_jump"</span>,
+  <span class="t-s">"fx_land"</span>,
+  <span class="t-s">"fx_laser"</span>,
+  <span class="t-s">"fx_level_up"</span>,
+  <span class="t-s">"fx_notify"</span>,
+  <span class="t-s">"fx_powerdown"</span>,
+  <span class="t-s">"fx_powerup"</span>,
+  <span class="t-s">"fx_punch"</span>,
+  <span class="t-s">"fx_secret"</span>,
+  <span class="t-s">"fx_select"</span>,
+  <span class="t-s">"fx_shoot"</span>,
+  <span class="t-s">"fx_spell"</span>,
+  <span class="t-s">"fx_splash"</span>,
+  <span class="t-s">"fx_swing"</span>,
+  <span class="t-s">"fx_switch"</span>,
+  <span class="t-s">"fx_teleport"</span>,
+  <span class="t-s">"fx_text"</span>,
+  <span class="t-s">"fx_thunder"</span>,
+  <span class="t-s">"fx_zap"</span>,
+  <span class="t-s">"voice_aah"</span>,
+  <span class="t-s">"voice_choir"</span>,
+  <span class="t-s">"voice_formant_pad"</span>,
+  <span class="t-s">"voice_robot"</span>,
+  <span class="t-s">"voice_talk"</span>,
+}
+
+<span class="t-k">local</span> ROW_H = <span class="t-n">10</span>
+<span class="t-k">local</span> TOP = <span class="t-n">20</span>
+
+<span class="t-k">local</span> instruments = {}
+<span class="t-k">for</span> i, name <span class="t-k">in</span> ipairs(Presets) <span class="t-k">do</span>
+  instruments[i] = require(<span class="t-s">"instruments."</span> .. name)
+<span class="t-k">end</span>
+
+<span class="t-c">-- Plays preset `i` at its own pitch and returns its voice.</span>
+<span class="t-k">function</span> Play(i)
+  <span class="t-k">return</span> <span class="t-e">synth</span>.sfx(instruments[i])
+<span class="t-k">end</span>
+
+<span class="t-c">-- One short demo per genre in songs/, made only of factory presets.</span>
+Demos = {
+  { name = <span class="t-s">"rock"</span>, song = require(<span class="t-s">"songs.rock"</span>) },
+  { name = <span class="t-s">"symphonic"</span>, song = require(<span class="t-s">"songs.symphonic"</span>) },
+  { name = <span class="t-s">"electro"</span>, song = require(<span class="t-s">"songs.electro"</span>) },
+  { name = <span class="t-s">"ambient"</span>, song = require(<span class="t-s">"songs.ambient"</span>) },
+}
+
+<span class="t-c">-- Each demo's length in steps, for the progress bar: its longest phrase,</span>
+<span class="t-c">-- and the track (from 0) that plays it. Each song is one row of</span>
+<span class="t-c">-- one-phrase chains.</span>
+<span class="t-k">for</span> _, demo <span class="t-k">in</span> ipairs(Demos) <span class="t-k">do</span>
+  demo.steps, demo.track = <span class="t-n">1</span>, <span class="t-n">0</span>
+  <span class="t-k">for</span> t, chain <span class="t-k">in</span> ipairs(demo.<span class="t-e">song</span>.rows[<span class="t-n">1</span>]) <span class="t-k">do</span>
+    <span class="t-k">local</span> phrase = demo.<span class="t-e">song</span>.phrases[demo.<span class="t-e">song</span>.chains[chain][<span class="t-n">1</span>]]
+    <span class="t-k">if</span> #phrase.steps &gt; demo.steps <span class="t-k">then</span> demo.steps, demo.track = #phrase.steps, t - <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- Stops the demo playing, if one is.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> stop_demo()
+  <span class="t-k">if</span> State.playing <span class="t-k">then</span> <span class="t-e">song</span>.stop(State.playing) <span class="t-k">end</span>
+  State.playing = <span class="t-k">nil</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- Plays demo `i` alone and returns its handle. Everything playing stops</span>
+<span class="t-c">-- first: the demo before it and any preset still sounding. Stopping</span>
+<span class="t-c">-- releases notes, so a long pad tail can still fade under the new demo.</span>
+<span class="t-k">function</span> PlayDemo(i)
+  stop_demo()
+  <span class="t-e">synth</span>.stop_all()
+  State.demo = i
+  State.playing = <span class="t-e">song</span>.compile(Demos[i].song)
+  <span class="t-e">song</span>.play(State.playing)
+  <span class="t-k">return</span> State.playing
+<span class="t-k">end</span>
+
+<span class="t-c">-- Stops every sound: held presets, ringing ones and the demo. The demo</span>
+<span class="t-c">-- button then starts again from the first demo.</span>
+<span class="t-k">function</span> StopAll()
+  stop_demo()
+  <span class="t-e">synth</span>.stop_all()
+  State.demo = #Demos + <span class="t-n">1</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- How many preset rows fit on the screen.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> visible_rows()
+  <span class="t-k">return</span> math.floor((<span class="t-e">neko</span>.GAME_H - TOP - <span class="t-n">30</span>) / ROW_H)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> {
+    name = <span class="t-s">"Presets -- the factory presets"</span>,
+    touch_buttons = { <span class="t-e">input</span>.UP, <span class="t-e">input</span>.DOWN, <span class="t-e">input</span>.BTN1, <span class="t-e">input</span>.BTN2, <span class="t-e">input</span>.BTN3 },
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  <span class="t-c">-- at: the picked preset; scroll: the rows above the screen; demo: the</span>
+  <span class="t-c">-- demo last started (past the last: none); playing: its song handle.</span>
+  State = { at = <span class="t-n">1</span>, scroll = <span class="t-n">0</span>, demo = #Demos + <span class="t-n">1</span>, playing = <span class="t-k">nil</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">local</span> n = #Presets
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.DOWN) <span class="t-k">then</span> State.at = State.at % n + <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.UP) <span class="t-k">then</span> State.at = (State.at - <span class="t-n">2</span>) % n + <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span> Play(State.at) <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN2) <span class="t-k">then</span> StopAll() <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN3) <span class="t-k">then</span>
+    <span class="t-c">-- The next demo, or silence after the last.</span>
+    State.demo = State.demo % (#Demos + <span class="t-n">1</span>) + <span class="t-n">1</span>
+    <span class="t-k">if</span> State.demo &lt;= #Demos <span class="t-k">then</span>
+      PlayDemo(State.demo)
+    <span class="t-k">else</span>
+      stop_demo()
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Keep the picked row on screen.</span>
+  <span class="t-k">local</span> rows = visible_rows()
+  <span class="t-k">if</span> State.at &lt;= State.scroll <span class="t-k">then</span> State.scroll = State.at - <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> State.at &gt; State.scroll + rows <span class="t-k">then</span> State.scroll = State.at - rows <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- The demo line at `y`: which demo plays, and how far through it is.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> draw_demo(y)
+  <span class="t-k">if</span> <span class="t-k">not</span> State.playing <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.text(<span class="t-s">"demo: none"</span>, <span class="t-n">8</span>, y, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+    <span class="t-k">return</span>
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> demo = Demos[State.demo]
+  <span class="t-k">local</span> label = <span class="t-s">"demo "</span> .. State.demo .. <span class="t-s">"/"</span> .. #Demos .. <span class="t-s">": "</span> .. demo.name
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">4</span>, y - <span class="t-n">2</span>, <span class="t-e">neko</span>.GAME_W - <span class="t-n">8</span>, ROW_H + <span class="t-n">1</span>, <span class="t-e">gfx</span>.COLOR_DARK_GREEN)
+  <span class="t-e">gfx</span>.text(label, <span class="t-n">8</span>, y, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-c">-- The bar fills as the demo plays, and the head blinks on each beat.</span>
+  <span class="t-k">local</span> _, _, step = <span class="t-e">song</span>.position(State.playing, demo.track)
+  step = step <span class="t-k">or</span> <span class="t-n">0</span>
+  <span class="t-k">local</span> x0, x1 = math.floor(<span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span>), <span class="t-e">neko</span>.GAME_W - <span class="t-n">10</span>
+  <span class="t-k">local</span> head = x0 + math.floor((x1 - x0) * (step + <span class="t-n">1</span>) / demo.steps)
+  <span class="t-e">gfx</span>.rect(x0, y, x1 - x0, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.rect_fill(x0, y, head - x0, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+  <span class="t-k">if</span> step % <span class="t-n">4</span> == <span class="t-n">0</span> <span class="t-k">then</span> <span class="t-e">gfx</span>.rect_fill(head - <span class="t-n">2</span>, y - <span class="t-n">1</span>, <span class="t-n">3</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_YELLOW) <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"factory presets: instruments/&lt;name&gt;.lua"</span>, <span class="t-n">8</span>, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-k">for</span> row = <span class="t-n">1</span>, visible_rows() <span class="t-k">do</span>
+    <span class="t-k">local</span> i = State.scroll + row
+    <span class="t-k">local</span> name = Presets[i]
+    <span class="t-k">if</span> <span class="t-k">not</span> name <span class="t-k">then</span> <span class="t-k">break</span> <span class="t-k">end</span>
+    <span class="t-k">local</span> y = TOP + (row - <span class="t-n">1</span>) * ROW_H
+    <span class="t-k">local</span> color = <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY
+    <span class="t-k">if</span> i == State.at <span class="t-k">then</span>
+      <span class="t-e">gfx</span>.rect_fill(<span class="t-n">4</span>, y - <span class="t-n">1</span>, <span class="t-e">neko</span>.GAME_W - <span class="t-n">8</span>, ROW_H, <span class="t-e">gfx</span>.COLOR_DARK_PURPLE)
+      color = <span class="t-e">gfx</span>.COLOR_YELLOW
+    <span class="t-k">end</span>
+    <span class="t-e">gfx</span>.text(name .. <span class="t-s">".lua"</span>, <span class="t-n">8</span>, y, color)
+  <span class="t-k">end</span>
+  draw_demo(<span class="t-e">neko</span>.GAME_H - <span class="t-n">27</span>)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"UP/DOWN pick  BTN1 play  BTN2 stop  BTN3 demo"</span>, <span class="t-n">8</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

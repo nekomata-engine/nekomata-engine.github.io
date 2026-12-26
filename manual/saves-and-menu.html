@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Saves and menu · Nekomata</title>
+<meta name="description" content="Save data, custom menu items and platform info.">
+<meta property="og:title" content="Saves and menu · Nekomata">
+<meta property="og:description" content="Save data, custom menu items and platform info.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html" aria-current="page">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="neko">Saves and menu</h1>
+    <p class="lead">Save data, custom menu items and platform info.</p>
+    
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/save.html">
+  <img src="../shots/save.png" alt="" loading="lazy" width="320" height="180"><b>Saves</b><span>Saving and loading data.</span></a></li><li><a class="card" href="../play/menu_item.html">
+  <img src="../shots/menu_item.png" alt="" loading="lazy" width="320" height="180"><b>Menu items</b><span>Adding items to the pause menu.</span></a></li></ul></aside>
+    <div class="prose"><p>Engine-level info.</p>
+<ul>
+<li><p><code>neko.GAME_W</code>, <code>neko.GAME_H</code> — game render dimensions (320, 180).</p>
+</li>
+<li><p><code>neko.SPRITE_SIZE</code> — side length, in pixels, of one cell in <code>sprites.png</code>
+(default 16, set via <code>_config().sprite_size</code>). Use it for tile-grid math
+instead of hardcoding 16:
+<code>gfx.spr(idx, col * neko.SPRITE_SIZE, row * neko.SPRITE_SIZE)</code>.</p>
+</li>
+<li><p><code>neko.IS_DEV</code> — <code>true</code> when running under <code>nekomata dev</code>; <code>false</code> under
+<code>nekomata run</code> and inside exported binaries. Useful for gating debug overlays,
+dev menus, verbose logging:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">if</span> <span class="t-e">neko</span>.IS_DEV <span class="t-k">then</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"debug"</span>, <span class="t-n">0</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+<span class="t-k">end</span></code></pre></div></li>
+<li><p><code>neko.IS_RELEASE</code> — the inverse of <code>neko.IS_DEV</code>. Reads nicer than
+<code>not neko.IS_DEV</code> when gating release-only code.</p>
+</li>
+<li><p><code>neko.elapsed</code> — wall-clock seconds since the session started, updated once
+per frame before <code>_update</code>. Frame-stable (every read in one frame returns the
+same value). Survives <a href="live-reload.html#reset">Reset</a>.</p>
+</li>
+<li><p><code>neko.measure_text(text, scale?, spacing?)</code> — returns two values,
+<code>width, height</code> in pixels, for <code>text</code> rendered in the game&#39;s font, exactly as
+<code>gfx.text_ex</code> draws it at <code>scale</code> (default <code>1</code>) and <code>spacing</code> (default <code>0</code>).
+It lives on <code>neko</code> rather than <code>gfx</code> because it draws nothing: call it from
+<code>_init</code> to pre-compute layouts, or from <code>_update</code> / <code>_draw</code> for dynamic
+strings.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> w, h = <span class="t-e">neko</span>.measure_text(<span class="t-s">"Game Over"</span>)
+<span class="t-e">gfx</span>.text(<span class="t-s">"Game Over"</span>, (<span class="t-e">neko</span>.GAME_W - w) / <span class="t-n">2</span>, (<span class="t-e">neko</span>.GAME_H - h) / <span class="t-n">2</span>,
+         <span class="t-e">gfx</span>.COLOR_WHITE)</code></pre></div></li>
+<li><p><code>neko.debug.set(key, value)</code> — show <code>key: value</code> as a row on the <strong>debug
+overlay</strong> (press <strong>~</strong>), under the frame rate. <code>value</code> is turned into text the
+way <code>gfx.text</code> does, so numbers, booleans and <code>nil</code> need no <code>tostring</code>. Rows
+keep the order each key was first set; setting a key again updates its row in
+place. Rows draw only in dev mode, so a shipped game never shows them, but
+<code>set</code> and <code>get</code> work in every build. <a href="live-reload.html#reset">Reset</a> clears them; live reload
+keeps them.</p>
+</li>
+<li><p><code>neko.debug.get(key)</code> — the text last set for <code>key</code>, or <code>nil</code>.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-e">neko</span>.debug.set(<span class="t-s">"x"</span>, math.floor(State.x))
+  <span class="t-e">neko</span>.debug.set(<span class="t-s">"on ground"</span>, State.on_ground)
+<span class="t-k">end</span></code></pre></div><p>See
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/examples/debug.lua"><code>examples/debug.lua</code></a>.</p>
+</li>
+<li><p><code>neko.save(t)</code> — serialize a Lua table as JSON and persist it. Saves are
+per-game (namespaced by <code>game_id</code> in <code>_config()</code>) so games made with nekomata
+don&#39;t clobber each other.</p>
+</li>
+<li><p><code>neko.load()</code> — return the previously saved table, or <code>nil</code> on first run.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"My Game"</span>, game_id = <span class="t-s">"com.you.mygame"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = <span class="t-e">neko</span>.load() <span class="t-k">or</span> { score = <span class="t-n">0</span>, best = <span class="t-n">0</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-c">-- ... gameplay updates State.score, State.best ...</span>
+  <span class="t-e">neko</span>.save(State)  <span class="t-c">-- call whenever you want to persist</span>
+<span class="t-k">end</span></code></pre></div><p>Save data is one JSON file. Nest your own structure inside it (settings,
+unlocks, run state). There are no slots at the engine level.</p>
+<p>Where saves live:</p>
+<ul>
+<li>Linux: <code>~/.local/share/&lt;game_id&gt;/save.json</code></li>
+<li>macOS: <code>~/Library/Application Support/&lt;game_id&gt;/save.json</code></li>
+<li>Windows: <code>%APPDATA%\&lt;game_id&gt;\save.json</code></li>
+<li>Web: <code>localStorage</code>, key <code>neko.save.&lt;game_id&gt;</code></li>
+</ul>
+<p><code>neko.save</code> and <code>neko.load</code> need a <a href="game-loop.html#_config"><code>game_id</code></a>.</p>
+<p>Native writes are atomic (<code>save.json.tmp</code> + rename), so a crash mid-write
+leaves the previous save intact. JSON values must be representable: tables,
+strings, numbers, booleans, nil. Functions, userdata, NaN, and circular tables
+raise an error.</p>
+<p><strong>Table keys must be either all strings (a map) or a dense <code>1..n</code> integer
+array.</strong> JSON has no integer-keyed map type, so sparse integer keys like
+<code>{[6]=1, [7]=2}</code> and gaps like <code>{[1]=&quot;x&quot;, [3]=&quot;z&quot;}</code> raise a clear error
+instead of silently truncating. If you want a map indexed by integers,
+stringify the keys (<code>{[tostring(level)] = time}</code>); if you want a list, fill
+<code>1..n</code>.</p>
+</li>
+</ul>
+</div>
+    <p class="next"><a class="button" href="game-data.html">Next: Game data</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Randomness · Nekomata</title>
+<meta name="description" content="Random numbers with and without a seed.">
+<meta property="og:title" content="Randomness · Nekomata">
+<meta property="og:description" content="Random numbers with and without a seed.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Randomness</h1>
+  <p class="lead">Random numbers with and without a seed. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/rng.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/rng.neko" data-player="../engine/player.html" data-title="Randomness">
+    <img src="../shots/rng.png" alt="Randomness, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button><button type="button" tabindex="-1" class="key-btn2" data-key="75">K</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Lua's `math.random` is already wired up: nekomata's Lua State auto-seeds</span>
+<span class="t-c">-- the PRNG at startup, so a fresh launch produces a fresh sequence.</span>
+<span class="t-c">-- Press BTN1 to reroll the scene from the current PRNG. Press BTN2</span>
+<span class="t-c">-- to pin `math.randomseed(42)` so you can watch the same sequence</span>
+<span class="t-c">-- replay across runs.</span>
+
+<span class="t-k">local</span> DOTS = <span class="t-n">180</span>
+<span class="t-k">local</span> SAMPLES = <span class="t-n">6</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"RNG"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> reroll()
+  State.dots = {}
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, DOTS <span class="t-k">do</span>
+    State.dots[i] = {
+      x = math.random(<span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_W - <span class="t-n">1</span>),
+      y = math.random(<span class="t-n">20</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">1</span>),
+      c = math.random(<span class="t-n">1</span>, <span class="t-n">15</span>),
+      r = math.random(<span class="t-n">1</span>, <span class="t-n">3</span>),
+    }
+  <span class="t-k">end</span>
+
+  State.samples = {}
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, SAMPLES <span class="t-k">do</span>
+    State.samples[i] = math.random(<span class="t-n">0</span>, <span class="t-n">999</span>)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { pinned = <span class="t-k">false</span> }
+  reroll()
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(_dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    reroll()
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN2) <span class="t-k">then</span>
+    math.randomseed(<span class="t-n">42</span>)
+    State.pinned = <span class="t-k">true</span>
+    reroll()
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+
+  <span class="t-k">for</span> _, d <span class="t-k">in</span> ipairs(State.dots) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.circ_fill(d.x, d.y, d.r, d.c)
+  <span class="t-k">end</span>
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"rng demo"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+  <span class="t-k">local</span> label = <span class="t-s">"samples:"</span>
+  <span class="t-k">for</span> _, n <span class="t-k">in</span> ipairs(State.samples) <span class="t-k">do</span>
+    label = label .. <span class="t-s">" "</span> .. n
+  <span class="t-k">end</span>
+  <span class="t-e">gfx</span>.text(label, <span class="t-n">4</span>, <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+
+  <span class="t-k">local</span> b1 = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN1) <span class="t-k">or</span> <span class="t-s">"BTN1"</span>
+  <span class="t-k">local</span> b2 = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN2) <span class="t-k">or</span> <span class="t-s">"BTN2"</span>
+  <span class="t-k">local</span> hint = b1 .. <span class="t-s">": reroll  "</span> .. b2 .. <span class="t-s">": seed(42)"</span>
+  <span class="t-k">if</span> State.pinned <span class="t-k">then</span>
+    hint = hint .. <span class="t-s">"  [pinned]"</span>
+  <span class="t-k">end</span>
+  <span class="t-e">gfx</span>.text(hint, <span class="t-n">4</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

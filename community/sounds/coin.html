@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Coin · Nekomata</title>
+<meta name="description" content="A two-note coin pickup sound.">
+<meta property="og:title" content="Coin · Nekomata">
+<meta property="og:description" content="A two-note coin pickup sound.">
+<link rel="icon" href="../../images/icon.png">
+<link rel="preload" href="../../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<script type="module" src="../../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../../index.html"><img src="../../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../../manual/index.html">Manual</a><a href="../../play/index.html">Examples</a><a href="../../community/index.html" aria-current="page">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="../index.html">Community</a> / Sound effects</p>
+  <h1>Coin</h1>
+  <p class="lead">A two-note coin pickup sound.</p>
+  <div class="split item"><div><div class="sounds one"><button type="button" class="sound" data-sound="../../sounds/community-coin.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 8.3V23.7M5.5 8.3V23.7M9.5 8.3V23.7M13.5 8.3V23.7M17.5 8.3V23.7M21.5 8.3V23.7M25.5 8.3V23.7M29.5 8.5V23.5M33.5 8.9V23.1M37.5 2.0V30.0M41.5 2.2V29.8M45.5 2.5V29.5M49.5 2.8V29.2M53.5 3.0V29.0M57.5 3.3V28.7M61.5 3.6V28.4M65.5 4.0V28.0M69.5 4.7V27.3M73.5 5.2V26.8M77.5 5.8V26.2M81.5 6.4V25.6M85.5 7.0V25.0M89.5 7.6V24.4M93.5 8.3V23.7M97.5 8.9V23.1M101.5 9.5V22.5M105.5 10.0V22.0M109.5 10.7V21.3M113.5 11.3V20.7M117.5 11.9V20.1M121.5 12.6V19.4M125.5 13.1V18.9M129.5 13.5V18.5M133.5 13.8V18.2M137.5 14.1V17.9M141.5 14.4V17.6M145.5 14.7V17.3M149.5 15.0V17.0M153.5 15.3V16.7M157.5 15.7V16.3"/></svg>
+    <span>Listen</span></button></div><div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">return</span> {
+  freq = <span class="t-n">988</span>,
+  volume = <span class="t-n">0.7</span>,
+  parts = {
+    {
+      model = <span class="t-e">synth</span>.VA,
+      harmonics = <span class="t-n">0.5</span>,
+      timbre = <span class="t-n">0.5</span>,
+      morph = <span class="t-n">1</span>,
+      amp = <span class="t-n">1</span>,
+      aux = <span class="t-n">0</span>,
+      mods = {
+        { shape = <span class="t-e">synth</span>.AHD, dest = <span class="t-e">synth</span>.LEVEL, amount = <span class="t-n">1</span>, attack = <span class="t-n">1</span>, hold = <span class="t-n">40</span>, decay = <span class="t-n">160</span> },
+      },
+    },
+    {
+      model = <span class="t-e">synth</span>.VA,
+      harmonics = <span class="t-n">0.5</span>,
+      timbre = <span class="t-n">0.5</span>,
+      morph = <span class="t-n">1</span>,
+      transpose = <span class="t-n">5</span>,
+      delay = <span class="t-n">60</span>,
+      amp = <span class="t-n">1</span>,
+      aux = <span class="t-n">0</span>,
+      mods = {
+        { shape = <span class="t-e">synth</span>.AHD, dest = <span class="t-e">synth</span>.LEVEL, amount = <span class="t-n">1</span>, attack = <span class="t-n">1</span>, hold = <span class="t-n">40</span>, decay = <span class="t-n">160</span> },
+      },
+    },
+  },
+}</code></pre></div></div><div class="about">
+    <h2>Use it</h2><p>Save it as <code>instruments/coin.lua</code> and play it:</p><div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">synth</span>.sfx(require(<span class="t-s">"instruments.coin"</span>))</code></pre></div>
+    <p><a class="button" href="../../community/sounds/coin.zip" download>Download .zip</a></p>
+    <dl class="facts">
+      <dt>By</dt><dd>Nekomata</dd>
+      <dt>License</dt><dd><a href="https://opensource.org/license/mit">MIT</a></dd>
+      <dt>Tags</dt><dd>effect</dd>
+      <dt>Files</dt><dd><a href="https://github.com/nekomata-engine/nekomata/tree/main/site/community/sounds/coin">On GitHub</a></dd>
+    </dl>
+  </div></div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../../manual/index.html">Manual</a></li>
+      <li><a href="../../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Menu items · Nekomata</title>
+<meta name="description" content="Adding items to the pause menu.">
+<meta property="og:title" content="Menu items · Nekomata">
+<meta property="og:description" content="Adding items to the pause menu.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Menu items</h1>
+  <p class="lead">Adding items to the pause menu. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/menu_item.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/menu_item.neko" data-player="../engine/player.html" data-title="Menu items">
+    <img src="../shots/menu_item.png" alt="Menu items, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- neko.menu_item demo: register custom pause-menu rows that are</span>
+<span class="t-c">-- *contextual* to the current scene. Title screen has no game-action</span>
+<span class="t-c">-- items registered; entering gameplay registers three items at the</span>
+<span class="t-c">-- 3-item cap, including one that uses the stay-open escape hatch.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Items appear between Continue and Settings on the pause menu's Top</span>
+<span class="t-c">-- view. The callback fires when the player picks the row; the menu</span>
+<span class="t-c">-- closes by default. Return Lua `true` from the callback to keep it</span>
+<span class="t-c">-- open, which "Add 10 Coins" does so the player can spam-add without</span>
+<span class="t-c">-- reopening the menu each tap.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Items auto-clear right before each `_init` re-run (Reset Game / F5).</span>
+<span class="t-c">-- `neko.clear_menu_items()` is for swapping the registered set</span>
+<span class="t-c">-- mid-game, which is what this demo uses on scene transitions.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Menu Item Demo"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> state
+<span class="t-k">local</span> level
+<span class="t-k">local</span> coins
+
+<span class="t-k">local</span> <span class="t-k">function</span> enter_title()
+  state = <span class="t-s">"title"</span>
+  level = <span class="t-n">1</span>
+  coins = <span class="t-n">0</span>
+  <span class="t-c">-- Title scene has no game actions in the pause menu, so wipe any</span>
+  <span class="t-c">-- previously-registered items. Calling clear when none are</span>
+  <span class="t-c">-- registered is a safe no-op.</span>
+  <span class="t-e">neko</span>.clear_menu_items()
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> enter_playing()
+  state = <span class="t-s">"playing"</span>
+  <span class="t-e">neko</span>.clear_menu_items()
+
+  <span class="t-e">neko</span>.menu_item(<span class="t-s">"Title Screen"</span>, enter_title)
+
+  <span class="t-e">neko</span>.menu_item(<span class="t-s">"Skip Level"</span>, <span class="t-k">function</span>()
+    level = level + <span class="t-n">1</span>
+  <span class="t-k">end</span>)
+
+  <span class="t-c">-- Stay-open variant: returning `true` from the callback keeps the</span>
+  <span class="t-c">-- pause menu open so the player can hammer the row to rack up</span>
+  <span class="t-c">-- coins without reopening the menu between presses. Also prints</span>
+  <span class="t-c">-- to the terminal each call so the developer can confirm the</span>
+  <span class="t-c">-- callback fired in the log.</span>
+  <span class="t-e">neko</span>.menu_item(<span class="t-s">"Add 10 Coins"</span>, <span class="t-k">function</span>()
+    coins = coins + <span class="t-n">10</span>
+    print(<span class="t-s">"[menu_item demo] coins = "</span> .. coins)
+    <span class="t-k">return</span> <span class="t-k">true</span>
+  <span class="t-k">end</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  enter_title()
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">if</span> state == <span class="t-s">"title"</span> <span class="t-k">then</span>
+    <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+      enter_playing()
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-k">if</span> state == <span class="t-s">"title"</span> <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.text(<span class="t-s">"Menu Item Demo"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+    <span class="t-e">gfx</span>.text(<span class="t-s">"Press BTN1 to start"</span>, <span class="t-n">4</span>, <span class="t-n">20</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+    <span class="t-e">gfx</span>.text(<span class="t-s">"(no game items in pause yet)"</span>, <span class="t-n">4</span>, <span class="t-n">36</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+  <span class="t-k">else</span>
+    <span class="t-e">gfx</span>.text(<span class="t-s">"Level "</span> .. level, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+    <span class="t-e">gfx</span>.text(<span class="t-s">"Coins "</span> .. coins, <span class="t-n">4</span>, <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+    <span class="t-e">gfx</span>.text(<span class="t-s">"Press P to pause"</span>, <span class="t-n">4</span>, <span class="t-n">32</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+    <span class="t-e">gfx</span>.text(<span class="t-s">"Try the 3 custom items:"</span>, <span class="t-n">4</span>, <span class="t-n">48</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+    <span class="t-e">gfx</span>.text(<span class="t-s">"Title / Skip / Add Coins"</span>, <span class="t-n">4</span>, <span class="t-n">58</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

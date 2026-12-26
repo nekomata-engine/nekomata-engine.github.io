@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sections · Nekomata</title>
+<meta name="description" content="Changing the section of a song during the game.">
+<meta property="og:title" content="Sections · Nekomata">
+<meta property="og:description" content="Changing the section of a song during the game.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Sections</h1>
+  <p class="lead">Changing the section of a song during the game. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/sections">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/sections.neko" data-player="../engine/player.html" data-title="Sections">
+    <img src="../shots/sections.png" alt="Sections, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Sections example: one level song in sections, switched by game state.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- songs/level.lua marks its rows with row markers: an intro that plays</span>
+<span class="t-c">-- once, a calm loop, a two-row combat loop and an outro that stops the</span>
+<span class="t-c">-- song. The game picks a section with `song.jump`, which waits for the</span>
+<span class="t-c">-- playing row to end, so the music changes on the bar, never mid-note.</span>
+<span class="t-c">--</span>
+<span class="t-c">--   BTN1 (J / A) : calm</span>
+<span class="t-c">--   BTN2 (K / B) : combat</span>
+<span class="t-c">--   BTN3 (L / Y) : end (the outro, then silence); after it, BTN1 or</span>
+<span class="t-c">--                  BTN2 starts the song again at that section</span>
+<span class="t-c">--</span>
+<span class="t-c">-- The screen shows the row playing (`song.row`), the section waiting to</span>
+<span class="t-c">-- start, and a dot that pulses on every beat.</span>
+
+<span class="t-k">local</span> LEVEL = require(<span class="t-s">"songs.level"</span>)
+
+<span class="t-c">-- The section each row belongs to; the combat loop spans rows 2 and 3.</span>
+<span class="t-k">local</span> SECTION_OF = { [<span class="t-n">0</span>] = <span class="t-s">"intro"</span>, <span class="t-s">"calm"</span>, <span class="t-s">"combat"</span>, <span class="t-s">"combat"</span>, <span class="t-s">"outro"</span> }
+<span class="t-c">-- The row each section the player can pick starts on.</span>
+<span class="t-k">local</span> FIRST_ROW = { calm = <span class="t-n">1</span>, combat = <span class="t-n">2</span>, outro = <span class="t-n">4</span> }
+<span class="t-c">-- Where each looping row goes when nothing is pending: the row its</span>
+<span class="t-c">-- markers send play to. A jump there cancels a pending one.</span>
+<span class="t-k">local</span> LOOP_NEXT = { [<span class="t-n">1</span>] = <span class="t-n">1</span>, [<span class="t-n">2</span>] = <span class="t-n">3</span>, [<span class="t-n">3</span>] = <span class="t-n">2</span> }
+<span class="t-k">local</span> TRACKS = <span class="t-n">6</span>
+
+<span class="t-k">local</span> COLORS = {
+  intro = <span class="t-e">gfx</span>.COLOR_YELLOW,
+  calm = <span class="t-e">gfx</span>.COLOR_BLUE,
+  combat = <span class="t-e">gfx</span>.COLOR_RED,
+  outro = <span class="t-e">gfx</span>.COLOR_PINK,
+}
+
+<span class="t-c">-- Live reload stops every song, leaving the old handle dead; this flag</span>
+<span class="t-c">-- asks `_update` to start the song again. The handle lives outside</span>
+<span class="t-c">-- `State` because it only lasts until the next reload.</span>
+SongStale = <span class="t-k">true</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> start(row)
+  Song = <span class="t-e">song</span>.compile(LEVEL)
+  <span class="t-e">song</span>.play(Song, row)
+  SongStale = <span class="t-k">false</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- Asks for `section`. A song that has ended starts again there; a playing</span>
+<span class="t-c">-- one jumps there when its row ends.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> choose(section)
+  <span class="t-k">local</span> row = <span class="t-e">song</span>.row(Song)
+  <span class="t-k">if</span> row == <span class="t-k">nil</span> <span class="t-k">then</span>
+    <span class="t-k">if</span> section ~= <span class="t-s">"outro"</span> <span class="t-k">then</span> start(FIRST_ROW[section]) <span class="t-k">end</span>
+    State.pending = <span class="t-k">nil</span>
+  <span class="t-k">elseif</span> SECTION_OF[row] == section <span class="t-k">then</span>
+    <span class="t-c">-- Already here: undo any pending jump by jumping where the loop goes.</span>
+    <span class="t-k">if</span> State.pending <span class="t-k">and</span> LOOP_NEXT[row] <span class="t-k">then</span> <span class="t-e">song</span>.jump(Song, LOOP_NEXT[row]) <span class="t-k">end</span>
+    State.pending = <span class="t-k">nil</span>
+  <span class="t-k">else</span>
+    <span class="t-e">song</span>.jump(Song, FIRST_ROW[section])
+    State.pending = section
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> {
+    name = <span class="t-s">"Sections -- a song in sections"</span>,
+    touch_buttons = { <span class="t-e">input</span>.BTN1, <span class="t-e">input</span>.BTN2, <span class="t-e">input</span>.BTN3 },
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { pending = <span class="t-k">nil</span> }
+  SongStale = <span class="t-k">true</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">if</span> SongStale <span class="t-k">then</span> start(<span class="t-n">0</span>) <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span> choose(<span class="t-s">"calm"</span>) <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN2) <span class="t-k">then</span> choose(<span class="t-s">"combat"</span>) <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN3) <span class="t-k">then</span> choose(<span class="t-s">"outro"</span>) <span class="t-k">end</span>
+  <span class="t-c">-- The pending section has started (or the song has ended).</span>
+  <span class="t-k">local</span> row = <span class="t-e">song</span>.row(Song)
+  <span class="t-k">if</span> row == <span class="t-k">nil</span> <span class="t-k">or</span> SECTION_OF[row] == State.pending <span class="t-k">then</span> State.pending = <span class="t-k">nil</span> <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- The step the song is on within its beat (0 to 3) and the beat of the</span>
+<span class="t-c">-- bar (0 to 3), from the first track playing on this row (every phrase is</span>
+<span class="t-c">-- a bar of 16 steps); nothing once the song has ended.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> step_in_beat()
+  <span class="t-k">for</span> track = <span class="t-n">0</span>, TRACKS - <span class="t-n">1</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> _, _, step = <span class="t-e">song</span>.position(Song, track)
+    <span class="t-k">if</span> step <span class="t-k">then</span> <span class="t-k">return</span> step % <span class="t-n">4</span>, math.floor(step / <span class="t-n">4</span>) <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-k">local</span> row = <span class="t-e">song</span>.row(Song)
+  <span class="t-k">local</span> section = row <span class="t-k">and</span> SECTION_OF[row] <span class="t-k">or</span> <span class="t-s">"ended"</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"section: "</span> .. section, <span class="t-n">8</span>, <span class="t-n">8</span>, COLORS[section] <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-k">if</span> State.pending <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.text(<span class="t-s">"next: "</span> .. State.pending, <span class="t-n">8</span>, <span class="t-n">20</span>, COLORS[State.pending])
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- The song's rows: the playing one filled, the pending one outlined.</span>
+  <span class="t-k">local</span> w = math.floor((<span class="t-e">neko</span>.GAME_W - <span class="t-n">16</span>) / <span class="t-n">5</span>)
+  <span class="t-k">for</span> r = <span class="t-n">0</span>, <span class="t-n">4</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> x, y = <span class="t-n">8</span> + r * w, <span class="t-n">46</span>
+    <span class="t-k">local</span> name = SECTION_OF[r]
+    <span class="t-k">if</span> r == row <span class="t-k">then</span>
+      <span class="t-e">gfx</span>.rect_fill(x, y, w - <span class="t-n">2</span>, <span class="t-n">24</span>, COLORS[name])
+    <span class="t-k">else</span>
+      <span class="t-e">gfx</span>.rect(x, y, w - <span class="t-n">2</span>, <span class="t-n">24</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+    <span class="t-k">end</span>
+    <span class="t-k">if</span> State.pending <span class="t-k">and</span> r == FIRST_ROW[State.pending] <span class="t-k">then</span>
+      <span class="t-e">gfx</span>.rect(x - <span class="t-n">1</span>, y - <span class="t-n">1</span>, w, <span class="t-n">26</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+    <span class="t-k">end</span>
+    <span class="t-e">gfx</span>.text(<span class="t-s">"row "</span> .. r, x + <span class="t-n">2</span>, y - <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+    <span class="t-e">gfx</span>.text(name, x + <span class="t-n">3</span>, y + <span class="t-n">8</span>, r == row <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_BLACK <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- A dot that is biggest on the beat and shrinks until the next one, and</span>
+  <span class="t-c">-- the beat of the bar, 1 to 4.</span>
+  <span class="t-k">local</span> sub, beat = step_in_beat()
+  <span class="t-k">if</span> sub <span class="t-k">then</span>
+    <span class="t-k">local</span> cx, cy = math.floor(<span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span>), <span class="t-n">100</span>
+    <span class="t-e">gfx</span>.circ_fill(cx, cy, <span class="t-n">12</span> - sub * <span class="t-n">3</span>, COLORS[section])
+    <span class="t-k">for</span> b = <span class="t-n">0</span>, <span class="t-n">3</span> <span class="t-k">do</span>
+      <span class="t-k">local</span> color = b == beat <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_WHITE <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_DARK_GRAY
+      <span class="t-e">gfx</span>.circ_fill(cx - <span class="t-n">18</span> + b * <span class="t-n">12</span>, cy + <span class="t-n">22</span>, <span class="t-n">3</span>, color)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"BTN1: calm   BTN2: combat   BTN3: end"</span>, <span class="t-n">8</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">14</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

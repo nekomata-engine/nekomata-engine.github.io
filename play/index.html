@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Examples · Nekomata</title>
+<meta name="description" content="Nekomata examples you can play and edit in the browser.">
+<meta property="og:title" content="Examples · Nekomata">
+<meta property="og:description" content="Nekomata examples you can play and edit in the browser.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <h1>Examples</h1>
+  <p class="lead">Open an example to play it. You can edit its code and run it again.</p>
+  <section><h2>Small games</h2><ul class="cards"><li><a class="card" href="../play/snake.html">
+  <img src="../shots/snake.png" alt="" loading="lazy" width="320" height="180"><b>Snake</b><span>Snake in one short file, with a fixed tick.</span></a></li><li><a class="card" href="../play/notetris.html">
+  <img src="../shots/notetris.png" alt="" loading="lazy" width="320" height="180"><b>Notetris</b><span>A falling blocks game with hold, ghost piece, music and a shader.</span></a></li><li><a class="card" href="../play/jumper.html">
+  <img src="../shots/jumper.png" alt="" loading="lazy" width="320" height="180"><b>Jumper</b><span>A small platformer. All the sounds use the synth.</span></a></li><li><a class="card" href="../play/waypoint.html">
+  <img src="../shots/waypoint.png" alt="" loading="lazy" width="320" height="180"><b>Waypoint</b><span>Click to add waypoints and a unit walks to them.</span></a></li><li><a class="card" href="../play/util.html">
+  <img src="../shots/util.png" alt="" loading="lazy" width="320" height="180"><b>Shooter</b><span>A small shooter that uses the util functions.</span></a></li></ul></section><section><h2>Drawing</h2><ul class="cards"><li><a class="card" href="../play/hello_nekomata.html">
+  <img src="../shots/hello_nekomata.png" alt="" loading="lazy" width="320" height="180"><b>Hello, Nekomata</b><span>The hello world example.</span></a></li><li><a class="card" href="../play/shapes.html">
+  <img src="../shots/shapes.png" alt="" loading="lazy" width="320" height="180"><b>Shapes</b><span>All the gfx shape functions.</span></a></li><li><a class="card" href="../play/spr.html">
+  <img src="../shots/spr.png" alt="" loading="lazy" width="320" height="180"><b>Sprites</b><span>Drawing sprites with flip, tint, rotation and scale.</span></a></li><li><a class="card" href="../play/text.html">
+  <img src="../shots/text.png" alt="" loading="lazy" width="320" height="180"><b>Text</b><span>Text with scale, rotation and spacing.</span></a></li><li><a class="card" href="../play/images.html">
+  <img src="../shots/images.png" alt="" loading="lazy" width="320" height="180"><b>Images</b><span>Drawing image files of any size.</span></a></li><li><a class="card" href="../play/scrolling.html">
+  <img src="../shots/scrolling.png" alt="" loading="lazy" width="320" height="180"><b>Scrolling</b><span>A camera in a world bigger than the screen.</span></a></li><li><a class="card" href="../play/animation.html">
+  <img src="../shots/animation.png" alt="" loading="lazy" width="320" height="180"><b>Animation</b><span>A cat animated from an animation file.</span></a></li><li><a class="card" href="../play/palette_swap.html">
+  <img src="../shots/palette_swap.png" alt="" loading="lazy" width="320" height="180"><b>Palette swap</b><span>The same sprites with a different palette.</span></a></li><li><a class="card" href="../play/custom_font.html">
+  <img src="../shots/custom_font.png" alt="" loading="lazy" width="320" height="180"><b>Custom font</b><span>Using your own font, with different scripts.</span></a></li><li><a class="card" href="../play/custom_sprite_size.html">
+  <img src="../shots/custom_sprite_size.png" alt="" loading="lazy" width="320" height="180"><b>Sprite size</b><span>Using 32x32 sprites.</span></a></li><li><a class="card" href="../play/effect.html">
+  <img src="../shots/effect.png" alt="" loading="lazy" width="320" height="180"><b>Effects</b><span>Hitstop, shake, flash and slow-mo.</span></a></li><li><a class="card" href="../play/shader.html">
+  <img src="../shots/shader.png" alt="" loading="lazy" width="320" height="180"><b>Shader</b><span>Post-processing shaders.</span></a></li><li><a class="card" href="../play/playdate.html">
+  <img src="../shots/playdate.png" alt="" loading="lazy" width="320" height="180"><b>One-bit screen</b><span>A Playdate-like screen made with a shader.</span></a></li><li><a class="card" href="../play/spinning_tri.html">
+  <img src="../shots/spinning_tri.png" alt="" loading="lazy" width="320" height="180"><b>Spinning triangle</b><span>Rotating a triangle by moving its points.</span></a></li><li><a class="card" href="../play/px.html">
+  <img src="../shots/px.png" alt="" loading="lazy" width="320" height="180"><b>Reading pixels</b><span>Reading colors from the screen and the sprite sheet.</span></a></li><li><a class="card" href="../play/demoscene.html">
+  <img src="../shots/demoscene.png" alt="" loading="lazy" width="320" height="180"><b>Demoscene</b><span>A wireframe cube with a starfield.</span></a></li><li><a class="card" href="../play/catmark.html">
+  <img src="../shots/catmark.png" alt="" loading="lazy" width="320" height="180"><b>Catmark</b><span>A benchmark: add cats until it slows down.</span></a></li></ul></section><section><h2>Sound</h2><ul class="cards"><li><a class="card" href="../play/band.html">
+  <img src="../shots/band.png" alt="" loading="lazy" width="320" height="180"><b>Band</b><span>Two songs made with song and instrument files.</span></a></li><li><a class="card" href="../play/presets.html">
+  <img src="../shots/presets.png" alt="" loading="lazy" width="320" height="180"><b>Presets</b><span>All the factory instruments, and songs in different genres.</span></a></li><li><a class="card" href="../play/sections.html">
+  <img src="../shots/sections.png" alt="" loading="lazy" width="320" height="180"><b>Sections</b><span>Changing the section of a song during the game.</span></a></li><li><a class="card" href="../play/sound.html">
+  <img src="../shots/sound.png" alt="" loading="lazy" width="320" height="180"><b>Sound effects</b><span>Playing sound effects with different pitch and volume.</span></a></li><li><a class="card" href="../play/glide.html">
+  <img src="../shots/glide.png" alt="" loading="lazy" width="320" height="180"><b>Glide</b><span>Sliding from one note to another.</span></a></li><li><a class="card" href="../play/music.html">
+  <img src="../shots/music.png" alt="" loading="lazy" width="320" height="180"><b>Music</b><span>Playing, looping and fading music files.</span></a></li></ul></section><section><h2>Input</h2><ul class="cards"><li><a class="card" href="../play/input.html">
+  <img src="../shots/input.png" alt="" loading="lazy" width="320" height="180"><b>Actions</b><span>Moving with the keyboard or a gamepad.</span></a></li><li><a class="card" href="../play/input_test.html">
+  <img src="../shots/input_test.png" alt="" loading="lazy" width="320" height="180"><b>Input test</b><span>Shows all the actions, sticks and triggers.</span></a></li><li><a class="card" href="../play/mouse.html">
+  <img src="../shots/mouse.png" alt="" loading="lazy" width="320" height="180"><b>Mouse</b><span>Position, buttons and wheel.</span></a></li><li><a class="card" href="../play/mouse_ui.html">
+  <img src="../shots/mouse_ui.png" alt="" loading="lazy" width="320" height="180"><b>Mouse UI</b><span>Buttons, color swatches, a menu and a draggable box.</span></a></li><li><a class="card" href="../play/mouse_physics.html">
+  <img src="../shots/mouse_physics.png" alt="" loading="lazy" width="320" height="180"><b>Mouse physics</b><span>Drag the boxes and they push each other.</span></a></li><li><a class="card" href="../play/versus.html">
+  <img src="../shots/versus.png" alt="" loading="lazy" width="320" height="180"><b>Versus</b><span>Two players on one machine, each with a gamepad or the keyboard.</span></a></li><li><a class="card" href="../play/touch.html">
+  <img src="../shots/touch.png" alt="" loading="lazy" width="320" height="180"><b>Touch</b><span>Touch points and on-screen buttons.</span></a></li><li><a class="card" href="../play/keyboard.html">
+  <img src="../shots/keyboard.png" alt="" loading="lazy" width="320" height="180"><b>Keyboard</b><span>Shows the keys you are pressing.</span></a></li></ul></section><section><h2>Structure and data</h2><ul class="cards"><li><a class="card" href="../play/multifile.html">
+  <img src="../shots/multifile.png" alt="" loading="lazy" width="320" height="180"><b>Several files</b><span>Splitting a game in several files with require.</span></a></li><li><a class="card" href="../play/scene_switching.html">
+  <img src="../shots/scene_switching.png" alt="" loading="lazy" width="320" height="180"><b>Scenes</b><span>Switching between menu, game and credits.</span></a></li><li><a class="card" href="../play/state_machine.html">
+  <img src="../shots/state_machine.png" alt="" loading="lazy" width="320" height="180"><b>State machine</b><span>A player with a state machine.</span></a></li><li><a class="card" href="../play/save.html">
+  <img src="../shots/save.png" alt="" loading="lazy" width="320" height="180"><b>Saves</b><span>Saving and loading data.</span></a></li><li><a class="card" href="../play/menu_item.html">
+  <img src="../shots/menu_item.png" alt="" loading="lazy" width="320" height="180"><b>Menu items</b><span>Adding items to the pause menu.</span></a></li><li><a class="card" href="../play/custom_menu.html">
+  <img src="../shots/custom_menu.png" alt="" loading="lazy" width="320" height="180"><b>Custom pause menu</b><span>Replacing the built-in pause menu.</span></a></li><li><a class="card" href="../play/dialog.html">
+  <img src="../shots/dialog.png" alt="" loading="lazy" width="320" height="180"><b>Dialog</b><span>A typewriter text box.</span></a></li><li><a class="card" href="../play/level_from_json.html">
+  <img src="../shots/level_from_json.png" alt="" loading="lazy" width="320" height="180"><b>Level from JSON</b><span>Loading tile maps from JSON files.</span></a></li><li><a class="card" href="../play/level_from_csv.html">
+  <img src="../shots/level_from_csv.png" alt="" loading="lazy" width="320" height="180"><b>Level from CSV</b><span>Loading a simple level from a CSV file.</span></a></li><li><a class="card" href="../play/to_json.html">
+  <img src="../shots/to_json.png" alt="" loading="lazy" width="320" height="180"><b>To JSON</b><span>Converting a Lua table to JSON.</span></a></li><li><a class="card" href="../play/localization.html">
+  <img src="../shots/localization.png" alt="" loading="lazy" width="320" height="180"><b>Localization</b><span>Changing the language while the game runs.</span></a></li><li><a class="card" href="../play/operators.html">
+  <img src="../shots/operators.png" alt="" loading="lazy" width="320" height="180"><b>Operators</b><span>Compound assignment operators, like +=.</span></a></li><li><a class="card" href="../play/rng.html">
+  <img src="../shots/rng.png" alt="" loading="lazy" width="320" height="180"><b>Randomness</b><span>Random numbers with and without a seed.</span></a></li><li><a class="card" href="../play/debug.html">
+  <img src="../shots/debug.png" alt="" loading="lazy" width="320" height="180"><b>Debug overlay</b><span>Showing values on screen while you play.</span></a></li><li><a class="card" href="../play/pico8.html">
+  <img src="../shots/pico8.png" alt="" loading="lazy" width="320" height="180"><b>Pico-8 shim</b><span>Using Pico-8 function names like cls, spr and btn.</span></a></li></ul></section>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

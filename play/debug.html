@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Debug overlay · Nekomata</title>
+<meta name="description" content="Showing values on screen while you play.">
+<meta property="og:title" content="Debug overlay · Nekomata">
+<meta property="og:description" content="Showing values on screen while you play.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Debug overlay</h1>
+  <p class="lead">Showing values on screen while you play. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/debug.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/debug.neko" data-player="../engine/player.html" data-title="Debug overlay">
+    <img src="../shots/debug.png" alt="Debug overlay, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Debug overlay: press ` (backtick) to show the frame rate plus the</span>
+<span class="t-c">-- values set with neko.debug.set. Rows show only in dev mode</span>
+<span class="t-c">-- (`just example debug`), in the order each key was first set. F5</span>
+<span class="t-c">-- (reset) clears them; saving the file (live reload) keeps them.</span>
+
+<span class="t-k">local</span> BALL_RADIUS = <span class="t-n">4</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"debug overlay"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    x = <span class="t-n">40</span>,
+    y = <span class="t-n">30</span>,
+    vx = <span class="t-n">60</span>,
+    vy = <span class="t-n">40</span>,
+    bounces = <span class="t-n">0</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.x = State.x + State.vx * dt
+  State.y = State.y + State.vy * dt
+
+  <span class="t-k">local</span> max_x = <span class="t-e">neko</span>.GAME_W - BALL_RADIUS
+  <span class="t-k">local</span> max_y = <span class="t-e">neko</span>.GAME_H - BALL_RADIUS
+  <span class="t-k">if</span> State.x &lt; BALL_RADIUS <span class="t-k">or</span> State.x &gt; max_x <span class="t-k">then</span>
+    State.x = <span class="t-e">util</span>.clamp(State.x, BALL_RADIUS, max_x)
+    State.vx = -State.vx
+    State.bounces = State.bounces + <span class="t-n">1</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> State.y &lt; BALL_RADIUS <span class="t-k">or</span> State.y &gt; max_y <span class="t-k">then</span>
+    State.y = <span class="t-e">util</span>.clamp(State.y, BALL_RADIUS, max_y)
+    State.vy = -State.vy
+    State.bounces = State.bounces + <span class="t-n">1</span>
+  <span class="t-k">end</span>
+
+  <span class="t-e">neko</span>.debug.set(<span class="t-s">"x"</span>, math.floor(State.x))
+  <span class="t-e">neko</span>.debug.set(<span class="t-s">"y"</span>, math.floor(State.y))
+  <span class="t-e">neko</span>.debug.set(<span class="t-s">"bounces"</span>, State.bounces)
+  <span class="t-e">neko</span>.debug.set(<span class="t-s">"moving right"</span>, State.vx &gt; <span class="t-n">0</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Press ` for the debug overlay"</span>, <span class="t-n">4</span>, <span class="t-e">neko</span>.GAME_H - <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.circ_fill(State.x, State.y, BALL_RADIUS, <span class="t-e">gfx</span>.COLOR_PINK)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

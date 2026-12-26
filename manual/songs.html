@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Songs · Nekomata</title>
+<meta name="description" content="Writing songs with phrases and chains.">
+<meta property="og:title" content="Songs · Nekomata">
+<meta property="og:description" content="Writing songs with phrases and chains.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html" aria-current="page">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="song">Songs</h1>
+    <p class="lead">Writing songs with phrases and chains.</p>
+    
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/band.html">
+  <img src="../shots/band.png" alt="" loading="lazy" width="320" height="180"><b>Band</b><span>Two songs made with song and instrument files.</span></a></li><li><a class="card" href="../play/sections.html">
+  <img src="../shots/sections.png" alt="" loading="lazy" width="320" height="180"><b>Sections</b><span>Changing the section of a song during the game.</span></a></li></ul></aside>
+    <div class="prose"><p>Synth music arranged as a <strong>song</strong> (ADR 0028): rows by up to 8 <strong>tracks</strong>,
+where each cell names a <strong>chain</strong> or is empty, a chain is a list of
+<strong>phrases</strong>, and a phrase is one track&#39;s steps with its own step rate and
+instrument. A song is written as data, the same shape a song file under
+<code>songs/</code> holds. Songs play on the <strong>Music</strong> bus (the pause-menu Music
+slider), keep time with the audio rather than the frame rate, and pause with
+the pause menu. The tools window&#39;s <a href="tools.html#songs">Song tab</a> writes song files you
+<code>require</code>.</p>
+<p>Rows line up in time (ADR 0036): every track plays the same row at the
+same time. A track plays its chain&#39;s entries in turn, each phrase
+transposed by its entry&#39;s <code>transpose</code>. A row lasts as long as its longest
+chain, in beats; a shorter chain starts again to fill the row and is cut
+off where the row ends. An empty song cell is silence for its row, so a
+track can come in late or drop out for a few rows, and a row of empty song
+cells takes no time.</p>
+<p>Each row can carry <strong>row markers</strong>, keys on its table beside its song cells,
+acting at the row&#39;s end: <code>loop_start = true</code> marks where a loop goes back
+to, <code>loop_back = true</code> sends play to the nearest loop start at or above
+it (or to row 0 without one), and <code>stop = true</code> ends the song. Without a
+marker play goes on to the next row, and after the last row the song
+stops. Several loop start and loop back pairs divide a song into
+sections: an intro, a loop, an ending.
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/sections"><code>examples/sections</code></a>
+plays a level song in sections and switches between them with <code>song.jump</code>.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>rows = {
+  { <span class="t-s">"intro"</span>, <span class="t-s">"pad"</span> },                       <span class="t-c">-- plays once</span>
+  { <span class="t-s">"verse"</span>, <span class="t-s">"drums"</span>, loop_start = <span class="t-k">true</span> },
+  { <span class="t-s">"chorus"</span>, <span class="t-s">"drums"</span>, loop_back = <span class="t-k">true</span> },  <span class="t-c">-- back to the verse</span>
+},</code></pre></div><p>A song that still has the older <code>loop</code> field is an error; see
+<a href="synth.html#migrating-from-loop">Migrating from <code>loop</code></a>.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> TUNE = {
+  bpm = <span class="t-n">100</span>,
+  instruments = {
+    bass = { model = <span class="t-e">synth</span>.VA, morph = <span class="t-n">1</span>, decay = <span class="t-n">120</span> },
+    lead = { model = <span class="t-e">synth</span>.VA, shape = <span class="t-e">synth</span>.ADSR, volume = <span class="t-n">0.35</span> },
+  },
+  phrases = {
+    <span class="t-c">-- Half-time bass under a lead in triplets.</span>
+    [<span class="t-s">"01"</span>] = { steps = <span class="t-s">"A2, -, E2, -"</span>, steps_per_beat = <span class="t-n">2</span>, instrument = <span class="t-s">"bass"</span> },
+    [<span class="t-s">"02"</span>] = {
+      <span class="t-c">-- The last step plays the bass, and so would any after it.</span>
+      steps = { <span class="t-s">"A4"</span>, <span class="t-s">"C5"</span>, { note = <span class="t-s">"E5"</span>, cmd = <span class="t-s">"ARP37"</span> }, <span class="t-s">"&amp;"</span>, <span class="t-s">"-"</span>, { note = <span class="t-s">"G4"</span>, instrument = <span class="t-s">"bass"</span> } },
+      steps_per_beat = <span class="t-n">3</span>,
+      instrument = <span class="t-s">"lead"</span>,
+    },
+  },
+  chains = {
+    <span class="t-c">-- The bass, then the bass a fourth up: four beats on track 1.</span>
+    [<span class="t-s">"01"</span>] = { <span class="t-s">"01"</span>, { phrase = <span class="t-s">"01"</span>, transpose = <span class="t-n">5</span> } },
+    [<span class="t-s">"02"</span>] = { <span class="t-s">"02"</span> },
+  },
+  rows = {
+    <span class="t-c">-- Row 1 lasts track 1's four beats, track 2's two-beat chain playing</span>
+    <span class="t-c">-- twice under it; on row 2 track 1 rests for two beats, then the</span>
+    <span class="t-c">-- song loops back to row 1.</span>
+    { <span class="t-s">"01"</span>, <span class="t-s">"02"</span> },
+    { <span class="t-k">false</span>, <span class="t-s">"02"</span>, loop_back = <span class="t-k">true</span> },
+  },
+}
+
+TuneStale = <span class="t-k">true</span> <span class="t-c">-- a live reload or reset re-runs this file</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> TuneStale <span class="t-k">then</span>
+    Tune = <span class="t-e">song</span>.compile(TUNE)
+    <span class="t-e">song</span>.play(Tune)
+    TuneStale = <span class="t-k">false</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-k">local</span> _, _, step = <span class="t-e">song</span>.position(Tune, <span class="t-n">1</span>)
+  <span class="t-k">if</span> step <span class="t-k">then</span> <span class="t-e">gfx</span>.text(<span class="t-s">"lead step "</span> .. step, <span class="t-n">4</span>, <span class="t-n">4</span>) <span class="t-k">end</span>
+<span class="t-k">end</span></code></pre></div><ul>
+<li><code>song.compile(data)</code> — checks a song and returns an integer handle.
+Everything is checked here, so a mistake shows up while you develop: an
+unknown phrase, chain or instrument name, a bad step, or a row of more
+than 8 tracks is an error that names what is wrong and where (<code>phrase &#39;02&#39;: step 3: ...</code>, <code>chain &#39;01&#39;: entry 2: unknown phrase &#39;03&#39;</code>, <code>row 1, track 2: unknown chain &#39;04&#39;</code>).<ul>
+<li><code>bpm</code> beats per minute (default <code>120</code>).</li>
+<li><code>instruments</code> maps a name to an instrument: the same fields as
+<code>synth.sfx</code> opts, often <code>require(&quot;instruments.&lt;name&gt;&quot;)</code> of an
+instrument file.</li>
+<li><code>phrases</code> maps a name to a phrase: <code>steps</code> (see &quot;Steps&quot; below);
+<code>steps_per_beat</code> (default <code>4</code>); and <code>instrument</code>, the name of the
+instrument it starts on. A step table can name one too
+(<code>{ note = &quot;C4&quot;, instrument = &quot;bass&quot; }</code>): see &quot;An instrument per step&quot;
+below.</li>
+<li><code>chains</code> maps a name to a list of entries, each a phrase&#39;s name or
+<code>{ phrase = name, transpose = semitones }</code>; <code>transpose</code> (default <code>0</code>)
+shifts every note of the phrase, up or down.</li>
+<li><code>rows</code> is a list of rows, each a list of up to 8 song cells, left to right
+(<code>song.play</code>, <code>song.jump</code>, <code>song.row</code> and <code>song.position</code> count them
+from 0):
+a chain&#39;s name, or <code>false</code> (or <code>&quot;&quot;</code>) for an empty one, and the row
+markers <code>loop_start</code>, <code>loop_back</code> and <code>stop</code>, each <code>true</code> or <code>false</code>.
+Another key on a row, a marker that isn&#39;t a boolean, or a loop whose
+rows hold no chain is an error naming the row.</li>
+<li>A song that still has the retired <code>loop</code> field is an error naming
+<code>nekomata migrate</code> (see <a href="synth.html#migrating-from-loop">Migrating from <code>loop</code></a>).</li>
+</ul>
+</li>
+<li><code>song.play(handle, row)</code> — starts the song at once from row <code>row</code>,
+0-based, or from its first row without one; a playing song plays on.
+At most 8 songs play at once: playing another while 8 play does nothing
+and logs a warning.</li>
+<li><code>song.jump(handle, row)</code> — moves a playing song to row <code>row</code>, 0-based,
+when the row it&#39;s on ends, so a game changes section on the beat. The
+jump wins over that row&#39;s <code>loop_back</code> and <code>stop</code>, and after it the
+target row&#39;s own markers apply. A second jump before the row ends
+replaces the first. On a song that isn&#39;t playing it does nothing.
+Both <code>song.play</code> and <code>song.jump</code> raise an error on a row the song
+doesn&#39;t have (<code>song.jump: row 4 is past the song&#39;s 3 rows (0 to 2)</code>).</li>
+<li><code>song.stop(handle)</code> — stops one song and releases its voices.</li>
+<li><code>song.stop_all()</code> — stops every song. Live reload and reset already call
+it, and every handle is dead afterwards, so recompile (as above).</li>
+<li><code>song.row(handle)</code> — the row the song is on, 0-based, the same for
+every track: nothing before it plays and once it has ended. Poll it to
+sync to a section.</li>
+<li><code>song.position(handle, track)</code> — where track <code>track</code> (0 to 7, a row&#39;s
+song cells from the left) is: the song&#39;s row, the entry of that row&#39;s chain,
+and the step of that entry&#39;s phrase, all 0-based: the step that last
+started, even when a <code>DEL</code> holds back what it plays or a <code>HOP</code> started
+the phrase part-way in. Every track reports the same row. A track silent
+on its row (an empty song cell, or after a <code>HOPFF</code>) gives <code>row, nil, nil</code>;
+a song not yet played, one that has ended, or a dead handle gives
+nothing. Safe to poll
+each frame to sync visuals.</li>
+</ul>
+<p>Each track plays its phrase at the phrase&#39;s <code>steps_per_beat</code> against the
+song&#39;s <code>bpm</code>: a phrase at 2 steps a beat plays half-time against one at 4,
+and one at 3 plays triplets. Every track starts on the same sample and
+keeps time on its own, so the tracks meet exactly on every beat, and every
+track starts the next row on the same sample. Once a song has ended, at a
+<code>stop</code> or after its last row, its handle goes.
+A chain whose phrases step at different rates stays on the beat too: each
+phrase starts exactly where the one before it ended. A <code>TPO</code> step command
+in any phrase sets the whole song&#39;s tempo, on every track, from its step on
+(see <code>TPO</code> under step commands).</p>
+<p><strong>An instrument per step.</strong> A step table can name one of the song&#39;s
+instruments: <code>{ note = &quot;G4&quot;, instrument = &quot;bass&quot; }</code>. The step plays it, and
+so does every step after it that names none, until a step names another.
+Before the first step that names one, the phrase plays its starting
+<code>instrument</code>; a phrase whose first step names one needs no starting one.
+Each time a phrase starts, it starts on its own instrument again,
+whichever its last pass, or the phrase before it, ended on, so a phrase
+sounds the same on its own as in a song. Every note retriggers on its
+instrument as usual: a tie (<code>&quot;&amp;&quot;</code>) holds the note before it, on that
+note&#39;s instrument, and a <code>PSL</code> glides into its note, legato on the same
+instrument and from a fresh voice into another. A rest or tie can name an
+instrument too, for the notes after it. An unknown name is an error naming
+the step (<code>phrase &#39;02&#39;: step 6: unknown instrument &#39;bas&#39;</code>).</p>
+<p><strong>Steps.</strong> A phrase&#39;s <code>steps</code> is a <strong>step string</strong>: comma-separated tokens,
+one per step. A token is a note in scientific pitch (<code>&quot;A3&quot;</code>, <code>&quot;C#4&quot;</code>,
+<code>&quot;Db4&quot;</code>), a rest <code>&quot;-&quot;</code> (releases the voice), or a tie <code>&quot;&amp;&quot;</code> (holds the
+previous note). It may instead be an array of tokens, where any element can be
+a step table such as <code>{ note = &quot;A3&quot;, volume = 0.2, cmd = &quot;PSL03&quot; }</code>.</p>
+<ul>
+<li>A glide between notes is the <code>PSL</code> step command on the note it glides into
+(see &quot;Step commands&quot;); <code>examples/glide.lua</code> plays a legato and a
+retriggered line. The step slide (<code>slide = true</code>) is retired: a step with
+<code>slide</code> is an error that says to run <code>nekomata migrate</code> (see
+<a href="synth.html#migrating-from-the-step-slide">Migrating from the step slide</a>).</li>
+<li><code>volume</code> in a step table is the step&#39;s volume, a number from 0 to 1 that
+scales the step&#39;s instrument volume: the step plays at instrument volume ×
+step volume, so <code>1</code> (or no <code>volume</code>) plays at the instrument&#39;s level and
+turning the instrument down turns every step down with it. A step can&#39;t be
+louder than its instrument: for accents, set the instrument to the loudest
+level and the other steps below it. On a note it holds for that note. On a
+tie (<code>{ note = &quot;&amp;&quot;, volume = 0.2 }</code>) it changes the held note&#39;s volume from
+that step on, ramping over about 5 ms; the pitch stays put, so a run of
+ties can fade a long note. A tie with no note to hold (the first step, or
+after a rest) does nothing. A <code>volume</code> that isn&#39;t a number from 0 to 1 is
+an error naming the phrase and step.</li>
+<li><code>cmd</code>, <code>cmd2</code> and <code>cmd3</code> in a step table are the step&#39;s <strong>step
+commands</strong>, one per <strong>command column</strong>, such as
+<code>{ note = &quot;C4&quot;, cmd = &quot;DEL02&quot; }</code> or <code>{ note = &quot;-&quot;, cmd = &quot;KIL03&quot; }</code>: see
+&quot;Step commands&quot; below.</li>
+<li>Use <code>shape = synth.ADSR</code> on an instrument to let tied notes ring out.</li>
+</ul>
+<p><code>util.note(name)</code> and <code>util.midi_to_freq(midi)</code> expose the same pitch math
+for hand-rolled <code>synth</code> scheduling.</p>
+<h2 id="step-commands"><a href="#step-commands">Step commands</a></h2><p>A step can carry up to three <strong>step commands</strong>, as on the Dirtywave M8: three
+upper-case letters for its type and two upper-case hex digits for its value,
+written <code>cmd = &quot;ARP37&quot;</code> in a note, tie or rest table. A step has three
+<strong>command columns</strong>, <code>cmd</code>, <code>cmd2</code> and <code>cmd3</code>, each holding one command or
+none: <code>{ note = &quot;C4&quot;, cmd = &quot;ARP37&quot;, cmd3 = &quot;ARC12&quot; }</code> leaves the second
+empty. Step strings can&#39;t carry one; use a token array. The Song tab&#39;s phrase
+screen shows a step&#39;s three columns after its volume.</p>
+<ul>
+<li><strong>Any command goes in any column.</strong> Which kinds of step allow a type (the
+table below) holds for each column on its own.</li>
+<li><strong>Of two commands of the same type in one step, the rightmost plays</strong>; the
+phrase screen dims the other. <code>PVB</code> and <code>PVX</code> count as one type here.</li>
+<li><strong>Commands of different types all apply.</strong> The step&#39;s note plays first,
+with its <code>PIT</code> and <code>PSL</code>, and the rest act on it: <code>ARP</code> with <code>PSL</code> glides
+into the note and arpeggiates from it.</li>
+<li><strong><code>CHA</code> and <code>DEL</code> act on the whole step</strong>, in whichever column. When <code>CHA</code>
+skips the step, none of its commands apply. <code>DEL</code> delays the whole step,
+and the other commands count their ticks from the delayed start:
+<code>DEL02</code> with <code>RET02</code> plays on tick 2 and again on tick 4.</li>
+</ul>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> beat = <span class="t-e">song</span>.compile({
+  bpm = <span class="t-n">100</span>,
+  instruments = { lead = require(<span class="t-s">"instruments.lead"</span>) },
+  phrases = {
+    lead = {
+      instrument = <span class="t-s">"lead"</span>,
+      steps = {
+        { note = <span class="t-s">"C4"</span>, cmd = <span class="t-s">"OFF03"</span> }, <span class="t-c">-- released halfway through its step</span>
+        { note = <span class="t-s">"E4"</span>, cmd = <span class="t-s">"DEL02"</span> }, <span class="t-c">-- starts two ticks late</span>
+        <span class="t-s">"&amp;"</span>,
+        { note = <span class="t-s">"-"</span>, cmd = <span class="t-s">"KIL01"</span> }, <span class="t-c">-- cuts the release tail a tick in</span>
+      },
+    },
+  },
+  chains = { lead = { <span class="t-s">"lead"</span> } },
+  rows = { { <span class="t-s">"lead"</span> } },
+})</code></pre></div><p>A step has six <strong>ticks</strong>. Commands that count time count in ticks, and each
+tick starts on its exact sample, as steps do. Ticks stop at the next step, so a
+value that reaches it does nothing there (<code>KIL06</code> never kills), except that a
+<code>DEL</code> of a step or more plays on the last tick, as <code>DEL05</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Cmd</th>
+<th>Value</th>
+<th>Meaning</th>
+<th>Note</th>
+<th>Tie</th>
+<th>Rest</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ARP</code></td>
+<td><code>xy</code></td>
+<td>Arpeggio: the note, +x, +y semitones, one per tick</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>ARC</code></td>
+<td><code>xy</code></td>
+<td>How the <code>ARP</code> plays: x the direction and octaves, y the ticks per note</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>RET</code></td>
+<td><code>xy</code></td>
+<td>Retrigger every y ticks; x 0–7 lowers, 8–F raises the volume each time. y = 0: one retrigger after x ticks</td>
+<td>✓</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>DEL</code></td>
+<td><code>xx</code></td>
+<td>Delay the step by xx ticks, at most 05</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>KIL</code></td>
+<td><code>xx</code></td>
+<td>Stop the voice dead after xx ticks</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>OFF</code></td>
+<td><code>xx</code></td>
+<td>Release the voice after xx ticks</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>CHA</code></td>
+<td><code>xx</code></td>
+<td>The step plays with chance xx/FF; otherwise the track holds</td>
+<td>✓</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>HOP</code></td>
+<td><code>xx</code></td>
+<td>After this step, end the phrase: the next phrase starts at step xx. <code>FF</code> silences the track until its row ends</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>TPO</code></td>
+<td><code>xx</code></td>
+<td>Song tempo in bpm</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>PIT</code></td>
+<td><code>xx</code></td>
+<td>Transpose this note by xx semitones, signed</td>
+<td>✓</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>PSL</code></td>
+<td><code>xx</code></td>
+<td>Glide into this note over xx ticks</td>
+<td>✓</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>PBN</code></td>
+<td><code>xx</code></td>
+<td>Continuous bend, 00–7F up, 80–FF down, until the next note</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>PVB</code></td>
+<td><code>xy</code></td>
+<td>Vibrato, x speed, y depth</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>PVX</code></td>
+<td><code>xy</code></td>
+<td><code>PVB</code> at 4× the speed and 4× the depth</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>HAR</code> <code>TBR</code> <code>MOR</code></td>
+<td><code>xx</code></td>
+<td>Set the model&#39;s harmonics, timbre, morph</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>STA</code> <code>LOP</code> <code>LEN</code> <code>DEG</code></td>
+<td><code>xx</code></td>
+<td>Set a sample&#39;s start, loop start, length; any part&#39;s degrade</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>SLI</code></td>
+<td><code>xx</code></td>
+<td>Cue slice xx of a sliced sample, from its start</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>PLY</code></td>
+<td><code>xx</code></td>
+<td>Set a sample&#39;s play mode, 00 to 05</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>CUT</code> <code>RES</code> <code>AUX</code></td>
+<td><code>xx</code></td>
+<td>Set the cutoff, resonance, aux mix</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>PAN</code></td>
+<td><code>xx</code></td>
+<td>Move the voice from its instrument&#39;s pan: 00 hard left, 80 none, FF hard right</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>SRV</code> <code>SDL</code></td>
+<td><code>xx</code></td>
+<td>Set how much of the voice feeds the reverb, the delay</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+</tbody></table>
+</div><p>The rules for every command:</p>
+<ul>
+<li><strong>The kind of step decides what&#39;s allowed.</strong> ✓ marks where each type may
+go. An unknown type, anything but two upper-case hex digits, a type the
+kind of step doesn&#39;t allow, or a <code>PLY</code> past <code>05</code> is an error naming the
+phrase and step, so it shows up while you develop.</li>
+<li><strong>A value that does nothing does nothing.</strong> <code>DEL00</code>, <code>PSL00</code>, <code>TPO00</code>,
+<code>ARP00</code>, <code>RET00</code> and <code>PIT00</code> play as if the command weren&#39;t there; they&#39;re
+never an error.</li>
+<li><strong>What a command sets lasts until the track&#39;s next note</strong>: through the ties
+after its note, and from its step on when it&#39;s on a tie. The next note starts
+from the instrument&#39;s own values again, so a phrase sounds the same every
+time it plays, and a step without a command plays exactly as its instrument says.</li>
+</ul>
+<p>Each command:</p>
+<ul>
+<li><p><strong><code>ARP xy</code></strong> — arpeggio: the note, then x semitones up, then y up, one a
+tick, round and round. A step has six ticks, so every step plays the three
+pitches twice (<code>ARP37</code> on a C plays C, E♭, G, C, E♭, G: a minor chord). On
+a note it goes on through the ties after the note, until the next note or
+rest; on a tie it arpeggiates the held note from that tie on. <code>ARP00</code> on a
+note plays a plain note, and on a tie it stops an arpeggio and goes back to
+the note&#39;s pitch. An <code>ARC</code> in another column shapes it.</p>
+</li>
+<li><p><strong><code>ARC xy</code></strong> — how the <code>ARP</code> plays. x is the direction and range: <code>0</code> up,
+<code>1</code> down, <code>2</code> up and down; <code>3</code>–<code>5</code> the same three over one more octave,
+<code>6</code>–<code>8</code> over two, <code>9</code>–<code>B</code> over three, <code>C</code>–<code>E</code> over four; <code>F</code> up over five.
+Over more octaves the arpeggio plays its three notes, then the same three
+an octave higher, up to the top octave, then starts over or turns (<code>ARP37</code>
+with <code>ARC30</code> on a C plays C, E♭, G, C&#39;, E♭&#39;, G&#39;). Up and down doesn&#39;t play
+the top or bottom note twice. y is the ticks each arpeggio note holds (<code>0</code>
+is one, as <code>ARP</code>). The arpeggio runs on through the ties after its note
+without starting over. Without an <code>ARP</code>, <code>ARC</code> does nothing; like every
+command it lasts until the track&#39;s next note, so an <code>ARC</code> on a note shapes
+an <code>ARP</code> on a tie after it, and an <code>ARC</code> on a tie reshapes the arpeggio
+already running, from its first note. <code>ARC00</code> is the plain <code>ARP</code>.</p>
+</li>
+<li><p><strong><code>RET xy</code></strong> — retrigger: plays the note again every y ticks, within its
+step (<code>RET02</code> plays it on ticks 0, 2 and 4: a roll). Each time, x moves the
+step volume: 0–7 lower it by x sixteenths (0 keeps it), 8–F raise it by 1
+to 8 sixteenths (8 by one, F by eight), stopping at silence and full. A
+note without a <code>volume</code> is already full, so 8–F only raise a note given a
+lower <code>volume</code> (<code>{ note = &quot;C4&quot;, volume = 0.25, cmd = &quot;RETF2&quot; }</code>). With
+y = 0 the note plays once more, x ticks in, at its own volume (<code>RET30</code>: a
+flam). A rate of 6 or more, or <code>RET00</code>, plays a plain note.</p>
+</li>
+<li><p><strong><code>DEL xx</code></strong> — waits xx ticks before playing the step. On a note it delays
+the note and the release of the note before it, so the note before rings
+on until then; on a tie it delays the tie&#39;s volume change; on a rest it
+delays the release, so the note before plays longer by part of a step.
+Delaying a few steps by a tick or two adds swing or flams. The step
+always plays: past <code>DEL05</code> it waits five ticks, as the tick rule says.</p>
+</li>
+<li><p><strong><code>KIL xx</code></strong> — stops the track&#39;s voice dead xx ticks into the step: no
+release, just a fade of about 5 ms so it doesn&#39;t click. On a note or tie it
+stops the note (<code>KIL00</code> on a note stops it as it starts); on a rest, which
+releases the note before, it cuts that note&#39;s release tail short. What the
+voice already fed the <a href="synth.html#reverb">reverb</a> and <a href="synth.html#delay">delay</a> rings on.</p>
+</li>
+<li><p><strong><code>OFF xx</code></strong> — releases the track&#39;s voice xx ticks into the step, as a rest
+would: the instrument plays its release. Use it to play a sustained
+instrument shorter than a step without a click.</p>
+</li>
+<li><p><strong><code>CHA xx</code></strong> — the note plays with chance xx/FF: <code>CHAFF</code> always plays, <code>CHA80</code>
+about half the time, <code>CHA00</code> never. When it doesn&#39;t, the track holds as if the
+step weren&#39;t there: the note before rings on, with no release, and its
+arpeggio, sound and bend go on as through a tie. The draw is random on every
+playback, so a looping hi-hat line with a few <code>CHA</code> steps varies by itself,
+and a game&#39;s music doesn&#39;t repeat exactly. There is no seed.</p>
+</li>
+<li><p><strong><code>HOP xx</code></strong> — as on the M8: after this step, the phrase ends, and the
+track plays its next phrase (the chain&#39;s next entry, or in the chain&#39;s
+last entry the chain again, as it repeats to fill its row) from step xx
+(0-based) instead of from step 0. The other tracks play on where they
+are. Use it to cut a phrase short (an odd-length bar, a fill) or to start
+the next phrase part-way in. Where the next phrase has no step xx, it
+starts from step 0. <strong><code>HOPFF</code></strong> silences the track until its row ends:
+its note is released, and on the next row it plays whatever chain is
+there, so a chain can play once and rest for the rest of its row. A
+row&#39;s length counts <code>HOP</code>s: a chain lasts one pass from step 0,
+following its <code>HOP</code>s and ending at a <code>HOPFF</code>. A <code>CHA</code> step the dice
+skip doesn&#39;t <code>HOP</code>.</p>
+</li>
+<li><p><strong><code>TPO xx</code></strong> — sets the song&#39;s tempo to xx bpm (hex: <code>TPO78</code> is 120 bpm,
+<code>TPOFF</code> 255), on every track, from the start of its step: a track
+part-way through a step plays the rest of it at the new tempo, and each
+track keeps its own <code>steps_per_beat</code>, so the tracks still meet on the
+beat. When two tracks set a tempo on the same tick, the rightmost wins.
+The tempo holds into the phrases that follow, until the next <code>TPO</code> or
+until <code>song.play</code> starts the song fresh from its <code>bpm</code>. Instruments the
+song starts from then on sync their LFOs to the new tempo. For a tempo
+that isn&#39;t a whole bpm, or above 255, use the song&#39;s <code>bpm</code>.</p>
+</li>
+<li><p><strong><code>PIT xx</code></strong> — transposes the note by xx semitones: 00–7F up, 80–FF down,
+counting back from FF (<code>PIT07</code> up a fifth, <code>PITFF</code> down a semitone,
+<code>PITF4</code> down an octave). The ties after the note hold the transposed
+pitch. <code>PIT00</code> plays the note as written.</p>
+</li>
+<li><p><strong><code>PSL xx</code></strong> — glides into the note over xx ticks, from the pitch the
+track last played: across rests and ties, and on a loop wrap from the end
+of the previous pass. A playback&#39;s first note has nothing to glide from and
+plays plain. While the track&#39;s voice
+still sounds (a held or sustaining note, or a tie), the same voice moves to
+the new pitch with no new attack: the legato line of a 303. Once that
+voice has ended (a pluck that has died away, or a rest or <code>OFF</code> before the
+note), a new voice starts at the old pitch and glides, so short plucks
+glide too. The glide can run past its step: <code>PSL0C</code> takes two steps, at
+the tempo a <code>TPO</code> last set. The note&#39;s own <code>volume</code> still applies, and a
+legato note starts from the instrument&#39;s sound again, undoing a sound
+command (<code>HAR</code> … <code>SDL</code>) earlier on that voice, and stops a <code>PBN</code> bend or
+<code>PVB</code> vibrato, gliding from the bent pitch.</p>
+</li>
+<li><p><strong><code>PBN xx</code></strong> — bend. The pitch moves steadily from the step on: <code>00</code>–<code>7F</code>
+up, <code>80</code>–<code>FF</code> down, by xx sixteenths of a semitone a tick (<code>PBN10</code> rises a
+semitone a tick, six a step; <code>PBNF0</code> falls as fast; <code>PBNFF</code> is the slowest
+fall). It goes on through the ties after it, up to four octaves away, and
+the next note starts on its own pitch. On a tie it bends the held note from
+where it is; a new <code>PBN</code> on a later tie changes the rate from there. Bends
+are counted in ticks, so they follow the tempo. Use it for dives and risers.</p>
+</li>
+<li><p><strong><code>PVB xy</code></strong> — vibrato. The pitch swings y eighths of a semitone either
+side of the note (<code>PVB_4</code> half a semitone), a cycle every 64/x ticks
+(<code>PVB8_</code> a cycle every 8 ticks, three every four steps; <code>PVBF_</code> is the
+fastest). It lasts through the ties after it, on top of any bend, until the
+next note. On a tie it starts on the held note; a later <code>PVB</code> changes the
+speed and depth without restarting the swing. With x or y <code>0</code> it does nothing.</p>
+</li>
+<li><p><strong><code>PVX xy</code></strong> — <code>PVB</code> four times as fast and four times as deep (<code>PVX84</code>
+a cycle every 2 ticks, two semitones either side): a trill or a warble.</p>
+<p><code>PBN00</code> and <code>PVB00</code> do nothing: a tie with one leaves the bend or vibrato
+before it running.</p>
+</li>
+<li><p><strong><code>HAR</code> <code>TBR</code> <code>MOR</code> <code>xx</code></strong> — set the model&#39;s harmonics, timbre and morph
+to xx/FF (<code>00</code> is 0, <code>80</code> about 0.5, <code>FF</code> 1), on every part of the
+instrument. On the chord model <code>HAR</code> picks the chord; on the speech model
+speaking words it picks the word, when the word starts (so on a note, not
+mid-word on a tie).</p>
+</li>
+<li><p><strong><code>CUT</code> <code>RES</code> <code>AUX</code> <code>xx</code></strong> — set the filter&#39;s cutoff and resonance and the
+aux mix the same way. A part without a filter has no cutoff or resonance
+to move.</p>
+</li>
+<li><p><strong><code>STA</code> <code>LOP</code> <code>LEN</code> <code>DEG</code> <code>xx</code></strong> — set a <a href="synth.html#samples">sample</a> part&#39;s
+<code>start</code>, <code>loop_start</code> and <code>length</code>, and any part&#39;s <a href="synth.html#tone"><code>degrade</code></a>, to
+xx/FF the same way, as the M8&#39;s sampler commands do. <code>STA80</code> on a note starts the sample half way in;
+on a tie it moves the stretch the held note plays.</p>
+</li>
+<li><p><strong><code>SLI xx</code></strong> — cue slice xx of a sliced sample part (<code>SLI00</code> is the first,
+the one C0 picks): it plays that slice from the start of its stretch, in
+place of the one the note picked, or on a tie in place of the slice the
+held note plays, even one that has run out. A slice past the part&#39;s last,
+or a part without <code>slices</code>, plays on as it was.</p>
+</li>
+<li><p><strong><code>PLY xx</code></strong> — set a sample part&#39;s play mode, numbered as the
+<code>play_mode</code> constants: <code>00</code> forward, <code>01</code> reverse, <code>02</code> forward loop, <code>03</code>
+reverse loop, <code>04</code> ping-pong, <code>05</code> reverse ping-pong. On a tie the held
+note plays on from where it is, in the new mode&#39;s direction.</p>
+<p><code>HAR</code>, <code>TBR</code>, <code>MOR</code> and <code>AUX</code> do nothing on a sample part, and the five
+sample commands nothing on a model part; on an instrument layering both,
+each moves the parts it applies to.</p>
+</li>
+<li><p><strong><code>PAN xx</code></strong> — move the voice left or right of its instrument&#39;s
+<a href="synth.html#pan">pan</a>: <code>00</code> hard left, <code>80</code> no move, <code>FF</code> hard right, as on the M8.
+Unlike the others it <em>adds</em> to the instrument&#39;s value and each part&#39;s own
+<code>pan</code> (clamped), so an
+instrument set a little right stays a little right of where <code>PAN</code> puts it.</p>
+<p>The part sound commands <em>set</em> the control, they don&#39;t add to it, and
+the part&#39;s modulators still move it from the new value. On a note the value
+holds for the note and the ties after it; on a tie it changes the held
+note from that step on, gliding there over about 5 ms so it doesn&#39;t
+click; on a rest it shapes the release tail of the note the rest
+released. The
+model, the filter type and the low-pass gate stay as the instrument says.</p>
+</li>
+<li><p><strong><code>SRV</code> <code>SDL</code> <code>xx</code></strong> — set how much of the voice feeds the
+<a href="synth.html#reverb">reverb</a> and the <a href="synth.html#delay">delay</a>, xx/FF, in place of the
+instrument&#39;s <code>reverb</code> and <code>delay_send</code>, as the M8&#39;s send commands do.
+<code>SRV00</code> plays the note dry; <code>SDLFF</code> sends all of it to the delay. Like
+the sound commands, on a note the level holds through its ties, on a tie
+it changes the held note&#39;s level from that step, gliding over about
+5 ms. On a
+rest they change what the released note&#39;s tail still sends, so
+<code>{ note = &quot;-&quot;, cmd = &quot;SRVFF&quot; }</code> lets a note&#39;s release bloom into the
+room. Echoes and tails already in the sends keep going.</p>
+</li>
+</ul>
+</div>
+    <p class="next"><a class="button" href="sound-files.html">Next: Sound files</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Notetris · Nekomata</title>
+<meta name="description" content="A falling blocks game with hold, ghost piece, music and a shader.">
+<meta property="og:title" content="Notetris · Nekomata">
+<meta property="og:description" content="A falling blocks game with hold, ghost piece, music and a shader.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Notetris</h1>
+  <p class="lead">A falling blocks game with hold, ghost piece, music and a shader. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/notetris">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/notetris.neko" data-player="../engine/player.html" data-title="Notetris">
+    <img src="../shots/notetris.png" alt="Notetris, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"><button type="button" tabindex="-1" class="key-left" data-key="65">◀</button><button type="button" tabindex="-1" class="key-up" data-key="87">▲</button><button type="button" tabindex="-1" class="key-down" data-key="83">▼</button><button type="button" tabindex="-1" class="key-right" data-key="68">▶</button></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button><button type="button" tabindex="-1" class="key-btn2" data-key="75">K</button><button type="button" tabindex="-1" class="key-btn3" data-key="76">L</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Tetris-alike. 10x20 board, 7-bag piece randomizer, ghost piece,</span>
+<span class="t-c">-- DAS/ARR horizontal autorepeat, soft + hard drop. Logic split across</span>
+<span class="t-c">-- siblings: config, scoring, pieces, board, effects, draw.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- LEFT/RIGHT  move          (auto-repeats after DAS)</span>
+<span class="t-c">-- DOWN        soft drop     (held)</span>
+<span class="t-c">-- UP          hard drop</span>
+<span class="t-c">-- BTN1        rotate CW</span>
+<span class="t-c">-- BTN2        rotate CCW</span>
+<span class="t-c">-- BTN3        hold (swap active piece with held; once per piece)</span>
+
+<span class="t-k">local</span> cfg = require(<span class="t-s">"config"</span>)
+<span class="t-k">local</span> pieces = require(<span class="t-s">"pieces"</span>)
+<span class="t-k">local</span> board = require(<span class="t-s">"board"</span>)
+<span class="t-k">local</span> scoring = require(<span class="t-s">"scoring"</span>)
+<span class="t-k">local</span> effects = require(<span class="t-s">"effects"</span>)
+<span class="t-k">local</span> draw = require(<span class="t-s">"draw"</span>)
+
+<span class="t-c">-- One instrument per sound effect, each playing its sfx/&lt;name&gt;.wav.</span>
+<span class="t-k">local</span> SFX = {}
+<span class="t-k">for</span> _, name <span class="t-k">in</span> ipairs({
+  <span class="t-s">"clear"</span>, <span class="t-s">"drop"</span>, <span class="t-s">"gameover"</span>, <span class="t-s">"hold"</span>, <span class="t-s">"levelup"</span>, <span class="t-s">"lock"</span>, <span class="t-s">"rotate"</span>, <span class="t-s">"tetris"</span>,
+}) <span class="t-k">do</span>
+  SFX[name] = require(<span class="t-s">"instruments."</span> .. name)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> POPUP_LABELS = { <span class="t-s">"single"</span>, <span class="t-s">"double"</span>, <span class="t-s">"triple"</span>, <span class="t-s">"tetris"</span> }
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"notetris"</span>, game_id = <span class="t-s">"com.example.notetris"</span>, icon = <span class="t-n">1</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> spawn(key)
+  State.piece = pieces.new(key)
+  State.fall_timer = <span class="t-n">0</span>
+  State.hold_used = <span class="t-k">false</span>
+  <span class="t-k">if</span> board.collides(State.board, State.piece, <span class="t-n">0</span>, <span class="t-n">0</span>) <span class="t-k">then</span>
+    State.alive = <span class="t-k">false</span>
+    <span class="t-e">synth</span>.sfx(SFX.gameover)
+    <span class="t-e">effect</span>.screen_shake(<span class="t-n">0.25</span>, <span class="t-n">1</span>)
+    <span class="t-e">neko</span>.save({ high_score = State.high_score })
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> spawn_next()
+  <span class="t-k">local</span> key = State.next <span class="t-k">or</span> pieces.pull(State.bag)
+  State.next = pieces.pull(State.bag)
+  spawn(key)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> commit_piece()
+  board.lock(State.board, State.piece)
+  <span class="t-k">local</span> rows = board.detect_full_rows(State.board)
+  <span class="t-k">local</span> n = #rows
+  <span class="t-k">if</span> n &gt; <span class="t-n">0</span> <span class="t-k">then</span>
+    State.clearing_rows = rows
+    State.clear_timer = cfg.CLEAR_FLASH_DURATION
+    State.piece = <span class="t-k">nil</span>
+
+    <span class="t-k">local</span> gain = scoring.score_for_lines(n, State.level)
+    State.score = State.score + gain
+    State.lines = State.lines + n
+    <span class="t-k">local</span> prev_level = State.level
+    State.level = scoring.level_for_lines(State.lines)
+    <span class="t-k">if</span> State.level &gt; prev_level <span class="t-k">then</span>
+      <span class="t-e">synth</span>.sfx(SFX.levelup)
+    <span class="t-k">end</span>
+
+    <span class="t-k">local</span> cy = cfg.BOARD_Y + (rows[<span class="t-n">1</span>] - <span class="t-n">1</span>) * cfg.CELL
+    <span class="t-k">local</span> cx = cfg.BOARD_X + cfg.BOARD_W / <span class="t-n">2</span>
+    effects.add_popup(State.fx, <span class="t-s">"+"</span> .. gain, cx, cy - <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+    effects.add_popup(State.fx, POPUP_LABELS[n], cx, cy + <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+    <span class="t-e">synth</span>.sfx(n == <span class="t-n">4</span> <span class="t-k">and</span> SFX.tetris <span class="t-k">or</span> SFX.clear)
+    <span class="t-k">if</span> n == <span class="t-n">4</span> <span class="t-k">then</span>
+      <span class="t-e">effect</span>.screen_shake(<span class="t-n">0.1</span>, <span class="t-n">1</span>)
+      <span class="t-k">local</span> sum_y = <span class="t-n">0</span>
+      <span class="t-k">for</span> _, r <span class="t-k">in</span> ipairs(rows) <span class="t-k">do</span>
+        sum_y = sum_y + (cfg.BOARD_Y + (r - <span class="t-n">1</span>) * cfg.CELL + cfg.CELL / <span class="t-n">2</span>)
+      <span class="t-k">end</span>
+      effects.trigger_pulse(State.fx, (sum_y / n) / <span class="t-e">neko</span>.GAME_H, <span class="t-n">0.5</span>, <span class="t-n">1.0</span>)
+    <span class="t-k">end</span>
+  <span class="t-k">else</span>
+    <span class="t-e">synth</span>.sfx(SFX.lock)
+    spawn_next()
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  <span class="t-e">music</span>.loop(<span class="t-s">"korobeiniki"</span>)
+  <span class="t-e">gfx</span>.shader_set(<span class="t-s">"notetris"</span>)
+
+  <span class="t-k">local</span> saved = <span class="t-e">neko</span>.load()
+  <span class="t-k">local</span> prev_high = (saved <span class="t-k">and</span> saved.high_score) <span class="t-k">or</span> <span class="t-n">0</span>
+  State = {
+    board = board.new(),
+    bag = pieces.new_bag(),
+    next = <span class="t-k">nil</span>,
+    piece = <span class="t-k">nil</span>,
+    hold = <span class="t-k">nil</span>,
+    hold_used = <span class="t-k">false</span>,
+    fall_timer = <span class="t-n">0</span>,
+    move_timer = <span class="t-n">0</span>,
+    move_dir = <span class="t-n">0</span>,
+    score = <span class="t-n">0</span>,
+    high_score = prev_high,
+    prev_high = prev_high,
+    t = <span class="t-n">0</span>,
+    lines = <span class="t-n">0</span>,
+    level = <span class="t-n">1</span>,
+    alive = <span class="t-k">true</span>,
+    clearing_rows = <span class="t-k">nil</span>,
+    clear_timer = <span class="t-n">0</span>,
+    fx = effects.new(),
+  }
+  State.next = pieces.pull(State.bag)
+  spawn_next()
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> do_hold()
+  <span class="t-k">if</span> State.hold_used <span class="t-k">then</span>
+    <span class="t-k">return</span>
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> current = State.piece.key
+  <span class="t-k">if</span> State.hold <span class="t-k">then</span>
+    <span class="t-k">local</span> swap = State.hold
+    State.hold = current
+    spawn(swap)
+  <span class="t-k">else</span>
+    State.hold = current
+    spawn_next()
+  <span class="t-k">end</span>
+  State.hold_used = <span class="t-k">true</span>
+  <span class="t-e">synth</span>.sfx(SFX.hold)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> try_move(dx, dy)
+  <span class="t-k">if</span> <span class="t-k">not</span> board.collides(State.board, State.piece, dx, dy) <span class="t-k">then</span>
+    State.piece.x = State.piece.x + dx
+    State.piece.y = State.piece.y + dy
+    <span class="t-k">return</span> <span class="t-k">true</span>
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> <span class="t-k">false</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> try_rotate(dir)
+  <span class="t-k">local</span> rot = (dir &gt; <span class="t-n">0</span>) <span class="t-k">and</span> pieces.rotate_cw(State.piece.grid) <span class="t-k">or</span> pieces.rotate_ccw(State.piece.grid)
+  <span class="t-c">-- Wall kicks: try the rotated shape at center, then nudged ±1, ±2 cols.</span>
+  <span class="t-k">local</span> kicks = { <span class="t-n">0</span>, <span class="t-n">1</span>, -<span class="t-n">1</span>, <span class="t-n">2</span>, -<span class="t-n">2</span> }
+  <span class="t-k">for</span> _, kx <span class="t-k">in</span> ipairs(kicks) <span class="t-k">do</span>
+    <span class="t-k">if</span> <span class="t-k">not</span> board.collides(State.board, State.piece, kx, <span class="t-n">0</span>, rot) <span class="t-k">then</span>
+      State.piece.grid = rot
+      State.piece.x = State.piece.x + kx
+      <span class="t-e">synth</span>.sfx(SFX.rotate)
+      <span class="t-k">return</span> <span class="t-k">true</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> <span class="t-k">false</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> hard_drop()
+  <span class="t-k">local</span> d = board.ghost_drop_distance(State.board, State.piece)
+  State.piece.y = State.piece.y + d
+  State.score = State.score + d * <span class="t-n">2</span>
+  commit_piece()
+  <span class="t-e">synth</span>.sfx(SFX.drop)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> step_gravity()
+  <span class="t-k">if</span> <span class="t-k">not</span> try_move(<span class="t-n">0</span>, <span class="t-n">1</span>) <span class="t-k">then</span>
+    commit_piece()
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  effects.update(State.fx, dt)
+  State.t = State.t + dt
+  <span class="t-k">if</span> State.score &gt; State.high_score <span class="t-k">then</span>
+    State.high_score = State.score
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> State.clearing_rows <span class="t-k">then</span>
+    State.clear_timer = State.clear_timer - dt
+    <span class="t-k">if</span> State.clear_timer &lt;= <span class="t-n">0</span> <span class="t-k">then</span>
+      board.remove_rows(State.board, State.clearing_rows)
+      State.clearing_rows = <span class="t-k">nil</span>
+      State.clear_timer = <span class="t-n">0</span>
+      spawn_next()
+    <span class="t-k">end</span>
+    <span class="t-k">return</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-k">not</span> State.alive <span class="t-k">then</span>
+    <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+      <span class="t-f">_init</span>()
+    <span class="t-k">end</span>
+    <span class="t-k">return</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Horizontal: pressed = immediate move, then DAS delay before ARR autorepeat.</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span>
+    try_move(-<span class="t-n">1</span>, <span class="t-n">0</span>)
+    State.move_dir = -<span class="t-n">1</span>
+    State.move_timer = -cfg.DAS
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span>
+    try_move(<span class="t-n">1</span>, <span class="t-n">0</span>)
+    State.move_dir = <span class="t-n">1</span>
+    State.move_timer = -cfg.DAS
+  <span class="t-k">end</span>
+
+  <span class="t-k">local</span> dir = <span class="t-n">0</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span>
+    dir = dir - <span class="t-n">1</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span>
+    dir = dir + <span class="t-n">1</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> dir ~= <span class="t-n">0</span> <span class="t-k">and</span> dir == State.move_dir <span class="t-k">then</span>
+    State.move_timer = State.move_timer + dt
+    <span class="t-k">while</span> State.move_timer &gt;= cfg.ARR <span class="t-k">do</span>
+      State.move_timer = State.move_timer - cfg.ARR
+      <span class="t-k">if</span> <span class="t-k">not</span> try_move(dir, <span class="t-n">0</span>) <span class="t-k">then</span>
+        <span class="t-k">break</span>
+      <span class="t-k">end</span>
+    <span class="t-k">end</span>
+  <span class="t-k">else</span>
+    State.move_timer = <span class="t-n">0</span>
+    State.move_dir = <span class="t-n">0</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    try_rotate(<span class="t-n">1</span>)
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN2) <span class="t-k">then</span>
+    try_rotate(-<span class="t-n">1</span>)
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN3) <span class="t-k">then</span>
+    do_hold()
+    <span class="t-k">if</span> <span class="t-k">not</span> State.alive <span class="t-k">then</span>
+      <span class="t-k">return</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.UP) <span class="t-k">then</span>
+    hard_drop()
+    <span class="t-k">return</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.DOWN) <span class="t-k">then</span>
+    State.fall_timer = <span class="t-n">0</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">local</span> interval = scoring.gravity_interval(State.level)
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.DOWN) <span class="t-k">then</span>
+    interval = math.min(interval, cfg.SOFT_DROP_INTERVAL)
+  <span class="t-k">end</span>
+
+  State.fall_timer = State.fall_timer + dt
+  <span class="t-k">while</span> State.fall_timer &gt;= interval <span class="t-k">do</span>
+    State.fall_timer = State.fall_timer - interval
+    <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.DOWN) <span class="t-k">then</span>
+      State.score = State.score + <span class="t-n">1</span>
+    <span class="t-k">end</span>
+    step_gravity()
+    <span class="t-k">if</span> <span class="t-k">not</span> State.alive <span class="t-k">or</span> State.clearing_rows <span class="t-k">then</span>
+      <span class="t-k">break</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> row_is_clearing(r)
+  <span class="t-k">if</span> <span class="t-k">not</span> State.clearing_rows <span class="t-k">then</span>
+    <span class="t-k">return</span> <span class="t-k">false</span>
+  <span class="t-k">end</span>
+  <span class="t-k">for</span> _, fr <span class="t-k">in</span> ipairs(State.clearing_rows) <span class="t-k">do</span>
+    <span class="t-k">if</span> fr == r <span class="t-k">then</span>
+      <span class="t-k">return</span> <span class="t-k">true</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> <span class="t-k">false</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.shader_uniform(<span class="t-s">"u_time"</span>, State.t)
+  <span class="t-e">gfx</span>.shader_uniform(<span class="t-s">"u_pulse"</span>, effects.pulse_value(State.fx))
+  <span class="t-e">gfx</span>.shader_uniform(<span class="t-s">"u_pulse_y"</span>, State.fx.pulse_y)
+
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  <span class="t-k">local</span> bx = cfg.BOARD_X
+  <span class="t-k">local</span> by = cfg.BOARD_Y
+
+  <span class="t-c">-- Playfield: dark border, then black interior.</span>
+  <span class="t-e">gfx</span>.rect_fill(bx - <span class="t-n">2</span>, by - <span class="t-n">2</span>, cfg.BOARD_W + <span class="t-n">4</span>, cfg.BOARD_H + <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.rect_fill(bx, by, cfg.BOARD_W, cfg.BOARD_H, <span class="t-e">gfx</span>.COLOR_BLACK)
+
+  <span class="t-c">-- Flash cleared rows on/off across the brief pre-removal window.</span>
+  <span class="t-k">local</span> flash_on = State.clearing_rows <span class="t-k">and</span> (math.floor(State.clear_timer * <span class="t-n">30</span>) % <span class="t-n">2</span> == <span class="t-n">0</span>) <span class="t-k">or</span> <span class="t-k">false</span>
+
+  <span class="t-k">for</span> r = <span class="t-n">1</span>, cfg.ROWS <span class="t-k">do</span>
+    <span class="t-k">for</span> c = <span class="t-n">1</span>, cfg.COLS <span class="t-k">do</span>
+      <span class="t-k">if</span> State.board[r][c] ~= <span class="t-n">0</span> <span class="t-k">then</span>
+        <span class="t-k">local</span> color = State.board[r][c]
+        <span class="t-k">if</span> flash_on <span class="t-k">and</span> row_is_clearing(r) <span class="t-k">then</span>
+          color = <span class="t-e">gfx</span>.COLOR_WHITE
+        <span class="t-k">end</span>
+        draw.cell(bx + (c - <span class="t-n">1</span>) * cfg.CELL, by + (r - <span class="t-n">1</span>) * cfg.CELL, color)
+      <span class="t-k">end</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> State.alive <span class="t-k">and</span> State.piece <span class="t-k">then</span>
+    <span class="t-k">local</span> gd = board.ghost_drop_distance(State.board, State.piece)
+    draw.ghost(
+      State.piece.grid,
+      State.piece.color,
+      bx + (State.piece.x - <span class="t-n">1</span>) * cfg.CELL,
+      by + (State.piece.y - <span class="t-n">1</span> + gd) * cfg.CELL
+    )
+    draw.piece(
+      State.piece.grid,
+      State.piece.color,
+      bx + (State.piece.x - <span class="t-n">1</span>) * cfg.CELL,
+      by + (State.piece.y - <span class="t-n">1</span>) * cfg.CELL
+    )
+  <span class="t-k">end</span>
+
+  effects.draw_popups(State.fx)
+
+  <span class="t-k">local</span> title_w = <span class="t-e">neko</span>.measure_text(<span class="t-s">"notetris"</span>)
+  <span class="t-k">local</span> title_x = <span class="t-e">neko</span>.GAME_W - title_w - <span class="t-n">10</span>
+  <span class="t-e">gfx</span>.spr(<span class="t-n">1</span>, title_x - <span class="t-n">20</span>, <span class="t-n">8</span>)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"notetris"</span>, title_x, <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+  <span class="t-k">local</span> hold_x = <span class="t-n">56</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"hold"</span>, hold_x, <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-k">if</span> State.hold <span class="t-k">then</span>
+    <span class="t-k">local</span> p = pieces.DEFS[State.hold]
+    <span class="t-k">local</span> color = State.hold_used <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_DARK_GRAY <span class="t-k">or</span> p.color
+    draw.piece(p.grid, color, hold_x, <span class="t-n">24</span>)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Right-side stats.</span>
+  <span class="t-k">local</span> new_high = State.score &gt; State.prev_high <span class="t-k">and</span> State.score &gt; <span class="t-n">0</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"score"</span>, cfg.UI_X, <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(tostring(State.score), cfg.UI_X, <span class="t-n">22</span>, new_high <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_GREEN <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"high"</span>, cfg.UI_X, <span class="t-n">38</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(tostring(State.high_score), cfg.UI_X, <span class="t-n">50</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"level"</span>, cfg.UI_X, <span class="t-n">66</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(tostring(State.level), cfg.UI_X, <span class="t-n">78</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"lines"</span>, cfg.UI_X, <span class="t-n">94</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(tostring(State.lines), cfg.UI_X, <span class="t-n">106</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"next"</span>, cfg.UI_X, <span class="t-n">128</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-k">if</span> State.next <span class="t-k">then</span>
+    <span class="t-k">local</span> p = pieces.DEFS[State.next]
+    draw.piece(p.grid, p.color, cfg.UI_X, <span class="t-n">142</span>)
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> <span class="t-k">not</span> State.alive <span class="t-k">then</span>
+    <span class="t-k">local</span> msg = <span class="t-s">"game over"</span>
+    <span class="t-k">local</span> w = <span class="t-e">neko</span>.measure_text(msg)
+    <span class="t-k">local</span> box_y = by + cfg.BOARD_H / <span class="t-n">2</span> - <span class="t-n">22</span>
+    <span class="t-e">gfx</span>.rect_fill(bx, box_y, cfg.BOARD_W, <span class="t-n">44</span>, <span class="t-e">gfx</span>.COLOR_BLACK)
+    <span class="t-e">gfx</span>.rect(bx, box_y, cfg.BOARD_W, <span class="t-n">44</span>, <span class="t-e">gfx</span>.COLOR_RED)
+    <span class="t-e">gfx</span>.text(msg, bx + (cfg.BOARD_W - w) / <span class="t-n">2</span>, box_y + <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_RED)
+    <span class="t-k">local</span> hint = (<span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN1) <span class="t-k">or</span> <span class="t-s">"BTN1"</span>) .. <span class="t-s">": retry"</span>
+    <span class="t-k">local</span> w2 = <span class="t-e">neko</span>.measure_text(hint)
+    <span class="t-e">gfx</span>.text(hint, bx + (cfg.BOARD_W - w2) / <span class="t-n">2</span>, box_y + <span class="t-n">24</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

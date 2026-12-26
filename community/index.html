@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Community · Nekomata</title>
+<meta name="description" content="Games made with Nekomata, and snippets, libraries, sound effects, tunes, palettes and sprite sheets to use in yours.">
+<meta property="og:title" content="Community · Nekomata">
+<meta property="og:description" content="Games made with Nekomata, and snippets, libraries, sound effects, tunes, palettes and sprite sheets to use in yours.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html" aria-current="page">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <h1>Community</h1>
+  <p class="lead">Games made with Nekomata, and code, sounds and art you can use in your own. Each one has its own license, so check it before you use it.</p>
+  <div class="filters">
+    <label class="search">Search <input type="search" id="item-search" placeholder="jump, night, loop…" autocomplete="off"></label>
+    <div class="chips" role="group" aria-label="Kind">
+      <button type="button" aria-pressed="true" data-filter="">Everything</button>
+      <button type="button" aria-pressed="false" data-filter="games">Games</button><button type="button" aria-pressed="false" data-filter="snippets">Snippets</button><button type="button" aria-pressed="false" data-filter="libraries">Libraries</button><button type="button" aria-pressed="false" data-filter="sounds">Sound effects</button><button type="button" aria-pressed="false" data-filter="tunes">Tunes</button><button type="button" aria-pressed="false" data-filter="palettes">Palettes</button><button type="button" aria-pressed="false" data-filter="spritesheets">Sprite sheets</button>
+    </div>
+  </div>
+  <p id="item-none" hidden>No results.</p>
+  <section class="kind"><h2>Games</h2><p>Full games made with Nekomata. You can play them here and read their source.</p><ul class="cards items"><li data-kind="games" data-text="obsi: one button stellar incursion kc00l a one-button space shooter. tap to turn around and fire, hold to charge a bigger shot, and survive endless waves and bosses. shooter one button">
+    
+    <a class="card" href="../community/games/obsi.html"><img src="../shots/community-games-obsi.png" alt="" loading="lazy" width="320" height="180">
+    <b>OBSI: One Button Stellar Incursion</b><span>Game by kc00l</span></a></li><li data-kind="games" data-text="rooftops nekomata a nekomata hops from roof to roof and collects lanterns. hold the jump button to jump higher. endless runner one button">
+    
+    <a class="card" href="../community/games/rooftops.html"><img src="../shots/community-games-rooftops.png" alt="" loading="lazy" width="320" height="180">
+    <b>Rooftops</b><span>Game by Nekomata</span></a></li></ul></section><section class="kind"><h2>Snippets</h2><p>Short examples you can copy into your game.</p><ul class="cards items"><li data-kind="snippets" data-text="coyote jump nekomata a platformer jump with coyote time and jump buffering. platformer movement">
+    
+    <a class="card" href="../community/snippets/coyote-jump.html"><img src="../shots/community-snippets-coyote-jump.png" alt="" loading="lazy" width="320" height="180">
+    <b>Coyote jump</b><span>Snippet by Nekomata</span></a></li><li data-kind="snippets" data-text="iris wipe nekomata a circle transition between two scenes, centered on the player. transition scenes">
+    
+    <a class="card" href="../community/snippets/iris-wipe.html"><img src="../shots/community-snippets-iris-wipe.png" alt="" loading="lazy" width="320" height="180">
+    <b>Iris wipe</b><span>Snippet by Nekomata</span></a></li><li data-kind="snippets" data-text="typewriter text nekomata dialog text that appears one letter at a time, with a sound. press a button to skip. dialog text ui">
+    
+    <a class="card" href="../community/snippets/typewriter-text.html"><img src="../shots/community-snippets-typewriter-text.png" alt="" loading="lazy" width="320" height="180">
+    <b>Typewriter text</b><span>Snippet by Nekomata</span></a></li></ul></section><section class="kind"><h2>Libraries</h2><p>Lua files you can add to a project and require.</p><ul class="cards items"><li data-kind="libraries" data-text="tween nekomata changes a number in a table over time. it has eleven easings and can call a function at the end. animation easing ui">
+    
+    <a class="card" href="../community/libraries/tween.html"><img src="../shots/community-libraries-tween.png" alt="" loading="lazy" width="320" height="180">
+    <b>Tween</b><span>Library by Nekomata</span></a></li></ul></section><section class="kind"><h2>Sound effects</h2><p>Instrument files and .wav samples.</p><ul class="cards items"><li data-kind="sounds" data-text="coin nekomata a two-note coin pickup sound. effect">
+    <button type="button" class="sound" data-sound="../sounds/community-coin.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 8.3V23.7M5.5 8.3V23.7M9.5 8.3V23.7M13.5 8.3V23.7M17.5 8.3V23.7M21.5 8.3V23.7M25.5 8.3V23.7M29.5 8.5V23.5M33.5 8.9V23.1M37.5 2.0V30.0M41.5 2.2V29.8M45.5 2.5V29.5M49.5 2.8V29.2M53.5 3.0V29.0M57.5 3.3V28.7M61.5 3.6V28.4M65.5 4.0V28.0M69.5 4.7V27.3M73.5 5.2V26.8M77.5 5.8V26.2M81.5 6.4V25.6M85.5 7.0V25.0M89.5 7.6V24.4M93.5 8.3V23.7M97.5 8.9V23.1M101.5 9.5V22.5M105.5 10.0V22.0M109.5 10.7V21.3M113.5 11.3V20.7M117.5 11.9V20.1M121.5 12.6V19.4M125.5 13.1V18.9M129.5 13.5V18.5M133.5 13.8V18.2M137.5 14.1V17.9M141.5 14.4V17.6M145.5 14.7V17.3M149.5 15.0V17.0M153.5 15.3V16.7M157.5 15.7V16.3"/></svg>
+    <span>Listen</span></button>
+    <a class="card" href="../community/sounds/coin.html">
+    <b>Coin</b><span>Sound effect by Nekomata</span></a></li><li data-kind="sounds" data-text="explosion nekomata a noise explosion with some bass. effect">
+    <button type="button" class="sound" data-sound="../sounds/community-explosion.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.0V30.0M5.5 3.2V28.8M9.5 3.5V28.5M13.5 3.1V28.9M17.5 4.5V27.5M21.5 5.4V26.6M25.5 5.3V26.7M29.5 6.5V25.5M33.5 7.4V24.6M37.5 7.2V24.8M41.5 8.2V23.8M45.5 8.5V23.5M49.5 8.8V23.2M53.5 10.4V21.6M57.5 10.7V21.3M61.5 12.1V19.9M65.5 12.0V20.0M69.5 13.2V18.8M73.5 13.8V18.2M77.5 14.4V17.6M81.5 14.9V17.1M85.5 15.5V16.5M89.5 15.6V16.4M93.5 15.7V16.3M97.5 15.7V16.3M101.5 15.7V16.3M105.5 15.8V16.2M109.5 15.8V16.2M113.5 15.8V16.2M117.5 15.9V16.1M121.5 15.9V16.1M125.5 15.9V16.1M129.5 15.9V16.1M133.5 15.9V16.1M137.5 15.9V16.1M141.5 15.9V16.1M145.5 15.9V16.1M149.5 16.0V16.0M153.5 16.0V16.0M157.5 16.0V16.0"/></svg>
+    <span>Listen</span></button>
+    <a class="card" href="../community/sounds/explosion.html">
+    <b>Explosion</b><span>Sound effect by Nekomata</span></a></li><li data-kind="sounds" data-text="laser nekomata a short laser shot. effect">
+    <button type="button" class="sound" data-sound="../sounds/community-laser.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.0V30.0M5.5 2.5V29.5M9.5 2.7V29.3M13.5 3.1V28.9M17.5 3.4V28.6M21.5 3.8V28.2M25.5 4.1V27.9M29.5 4.4V27.6M33.5 4.7V27.3M37.5 4.9V27.1M41.5 5.4V26.6M45.5 5.5V26.5M49.5 5.9V26.1M53.5 6.3V25.7M57.5 6.6V25.4M61.5 7.0V25.0M65.5 7.2V24.8M69.5 7.5V24.5M73.5 8.0V24.0M77.5 8.2V23.8M81.5 8.6V23.4M85.5 9.0V23.0M89.5 9.3V22.7M93.5 9.6V22.4M97.5 10.1V21.9M101.5 10.4V21.6M105.5 10.7V21.3M109.5 11.1V20.9M113.5 11.5V20.5M117.5 11.8V20.2M121.5 12.2V19.8M125.5 12.6V19.4M129.5 13.0V19.0M133.5 13.4V18.6M137.5 13.7V18.3M141.5 14.1V17.9M145.5 14.5V17.5M149.5 14.8V17.2M153.5 15.2V16.8M157.5 15.6V16.4"/></svg>
+    <span>Listen</span></button>
+    <a class="card" href="../community/sounds/laser.html">
+    <b>Laser</b><span>Sound effect by Nekomata</span></a></li><li data-kind="sounds" data-text="power-up nekomata a rising sound for power-ups. effect">
+    <button type="button" class="sound" data-sound="../sounds/community-powerup.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.3V29.7M5.5 2.3V29.7M9.5 2.0V30.0M13.5 2.0V30.0M17.5 2.1V29.9M21.5 2.4V29.6M25.5 2.4V29.6M29.5 2.1V29.9M33.5 2.1V29.9M37.5 2.2V29.8M41.5 2.4V29.6M45.5 2.3V29.7M49.5 2.1V29.9M53.5 2.1V29.9M57.5 2.3V29.7M61.5 2.5V29.5M65.5 2.1V29.9M69.5 2.2V29.8M73.5 2.2V29.8M77.5 2.6V29.4M81.5 2.7V29.3M85.5 2.2V29.8M89.5 2.2V29.8M93.5 2.3V29.7M97.5 2.7V29.3M101.5 2.7V29.3M105.5 2.3V29.7M109.5 2.6V29.4M113.5 3.5V28.5M117.5 5.0V27.0M121.5 6.2V25.8M125.5 6.8V25.2M129.5 7.5V24.5M133.5 8.7V23.3M137.5 9.9V22.1M141.5 11.0V21.0M145.5 11.8V20.2M149.5 12.8V19.2M153.5 14.0V18.0M157.5 15.0V17.0"/></svg>
+    <span>Listen</span></button>
+    <a class="card" href="../community/sounds/powerup.html">
+    <b>Power-up</b><span>Sound effect by Nekomata</span></a></li></ul></section><section class="kind"><h2>Tunes</h2><p>Song files with their instruments.</p><ul class="cards items"><li data-kind="tunes" data-text="jumper andrea d&#39;amico the music from the jumper example: a square wave bass over a pad that goes from am to em. platformer loop">
+    
+    <a class="card" href="../community/tunes/jumper.html"><img src="../shots/community-tunes-jumper.png" alt="" loading="lazy" width="320" height="180">
+    <b>Jumper</b><span>Tune by Andrea D&#39;Amico</span></a></li></ul></section><section class="kind"><h2>Palettes</h2><p>Palettes to use as palette.png.</p><ul class="cards items"><li data-kind="palettes" data-text="moss garden nekomata greens and grays with one red, in the same order as the pico-8 palette. 16 colors green muted">
+    
+    <a class="card" href="../community/palettes/moss-garden.html"><img src="../shots/community-palettes-moss-garden.png" alt="" loading="lazy" width="320" height="180"><span class="strip" aria-hidden="true"><i style="--c:#0f1714"></i><i style="--c:#1b2f33"></i><i style="--c:#3a3340"></i><i style="--c:#2f5d3a"></i><i style="--c:#6b5136"></i><i style="--c:#4b5650"></i><i style="--c:#a9b3a2"></i><i style="--c:#f1f0dc"></i><i style="--c:#b8352f"></i><i style="--c:#cf8640"></i><i style="--c:#e2cf6c"></i><i style="--c:#7fae52"></i><i style="--c:#6c9fa3"></i><i style="--c:#56707a"></i><i style="--c:#c98a86"></i><i style="--c:#dcc9a0"></i></span>
+    <b>Moss garden</b><span>Palette by Nekomata</span></a></li><li data-kind="palettes" data-text="paper lantern nekomata sixteen warm colors for night scenes, in the same order as the pico-8 palette. 16 colors warm night">
+    
+    <a class="card" href="../community/palettes/paper-lantern.html"><img src="../shots/community-palettes-paper-lantern.png" alt="" loading="lazy" width="320" height="180"><span class="strip" aria-hidden="true"><i style="--c:#160b1e"></i><i style="--c:#2a1a3e"></i><i style="--c:#5b2145"></i><i style="--c:#3b4a3f"></i><i style="--c:#8a4030"></i><i style="--c:#5a4a55"></i><i style="--c:#b9a6a0"></i><i style="--c:#fff0d6"></i><i style="--c:#d93a3a"></i><i style="--c:#f08a2c"></i><i style="--c:#ffd35c"></i><i style="--c:#9bb06a"></i><i style="--c:#6f8fb8"></i><i style="--c:#6d4f7d"></i><i style="--c:#f2917a"></i><i style="--c:#f7c59a"></i></span>
+    <b>Paper lantern</b><span>Palette by Nekomata</span></a></li></ul></section><section class="kind"><h2>Sprite sheets</h2><p>Tiles and characters to use as sprites.png.</p><ul class="cards items"><li data-kind="spritesheets" data-text="night market nekomata sixteen 16x16 tiles for a japanese street at night: roofs, walls, windows, lanterns, a gate and street food. tileset 16x16">
+    
+    <a class="card" href="../community/spritesheets/night-market.html"><span class="tilebox"><img src="../community/spritesheets/night-market.png" alt="" loading="lazy"></span>
+    <b>Night market</b><span>Sprite sheet by Nekomata</span></a></li></ul></section>
+</div>
+<section class="field" id="share">
+  <div class="wrap">
+    <h2>Share yours</h2>
+    <div class="split">
+      <div><h3>With a form</h3><p>Open a GitHub issue with the form and attach your files. I'll add them to the site with your name.</p><p>For a full game, give me the address of its public repository instead.</p><p><a class="button" href="https://github.com/nekomata-engine/nekomata/issues/new?template=community_item.yml">Open the form</a> <a class="button quiet" href="https://github.com/nekomata-engine/nekomata/issues/new?template=community_game.yml">Share a game</a></p></div>
+      <div><h3>With a pull request</h3><p>Add a folder with your files and an <code>item.json</code>. A game's repository goes in as a submodule. The checks will tell you if something is missing.</p><p><a class="button quiet" href="https://github.com/nekomata-engine/nekomata/blob/main/site/community/README.md">Read the guide</a></p></div>
+    </div>
+  </div>
+</section></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Palette swap · Nekomata</title>
+<meta name="description" content="The same sprites with a different palette.">
+<meta property="og:title" content="Palette swap · Nekomata">
+<meta property="og:description" content="The same sprites with a different palette.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Palette swap</h1>
+  <p class="lead">The same sprites with a different palette. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/palette_swap">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/palette_swap.neko" data-player="../engine/player.html" data-title="Palette swap">
+    <img src="../shots/palette_swap.png" alt="Palette swap, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Palette swap demo using Sweetie16.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Drop a `palette.png` (any rectangular shape, one color per pixel)</span>
+<span class="t-c">-- at the project root and Nekomata swaps the engine's default Pico-8</span>
+<span class="t-c">-- palette for yours. lospec.com's "1px cells" export is the canonical</span>
+<span class="t-c">-- format. Download a palette and rename it to `palette.png`.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- This example uses sweetie16 (https://lospec.com/palette-list/sweetie-16).</span>
+<span class="t-c">-- Tip: load palette.png into Aseprite's palette panel to paint sprites that</span>
+<span class="t-c">-- match your engine palette.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- IMPORTANT: the built-in `gfx.COLOR_*` constants are slot indices in</span>
+<span class="t-c">-- Pico-8's ordering. They keep working with a custom palette, but the</span>
+<span class="t-c">-- *names* won't match the *colors* anymore. `gfx.COLOR_RED` is slot</span>
+<span class="t-c">-- 9, which in sweetie16 is a dark navy, not red. The recommended</span>
+<span class="t-c">-- pattern is to define your own constants for your palette, like the</span>
+<span class="t-c">-- `COLOR` table below. Use `COLOR.RED` everywhere instead of</span>
+<span class="t-c">-- `gfx.COLOR_RED`, and your code stays readable when you swap palettes</span>
+<span class="t-c">-- or load this one in different projects.</span>
+
+<span class="t-k">local</span> COLOR = {
+  NIGHT = <span class="t-n">1</span>,
+  PURPLE = <span class="t-n">2</span>,
+  RED = <span class="t-n">3</span>,
+  ORANGE = <span class="t-n">4</span>,
+  YELLOW = <span class="t-n">5</span>,
+  LIME = <span class="t-n">6</span>,
+  GREEN = <span class="t-n">7</span>,
+  TEAL = <span class="t-n">8</span>,
+  NAVY = <span class="t-n">9</span>,
+  BLUE = <span class="t-n">10</span>,
+  SKY = <span class="t-n">11</span>,
+  CYAN = <span class="t-n">12</span>,
+  WHITE = <span class="t-n">13</span>,
+  SILVER = <span class="t-n">14</span>,
+  GRAY = <span class="t-n">15</span>,
+  SHADOW = <span class="t-n">16</span>,
+}
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Palette swap - sweetie16"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(COLOR.NIGHT)
+
+  <span class="t-e">gfx</span>.text_ex(<span class="t-s">"PALETTE SWAP"</span>, <span class="t-n">80</span>, <span class="t-n">12</span>, <span class="t-n">2</span>, <span class="t-n">0</span>, COLOR.WHITE, <span class="t-n">1.0</span>, <span class="t-n">0</span>)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"drop a palette.png at project root to swap colors"</span>, <span class="t-n">8</span>, <span class="t-n">36</span>, COLOR.SILVER)
+
+  <span class="t-c">-- Every slot in the active palette, numbered. Each swatch labelled</span>
+  <span class="t-c">-- with its 1-based index so you can read the palette off at a glance.</span>
+  <span class="t-k">local</span> sw = <span class="t-n">16</span>
+  <span class="t-k">local</span> gap = <span class="t-n">2</span>
+  <span class="t-k">local</span> total_w = <span class="t-n">16</span> * (sw + gap) - gap
+  <span class="t-k">local</span> x0 = math.floor((<span class="t-e">neko</span>.GAME_W - total_w) / <span class="t-n">2</span>)
+  <span class="t-k">local</span> y0 = <span class="t-n">60</span>
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, <span class="t-n">16</span> <span class="t-k">do</span>
+    <span class="t-k">local</span> x = x0 + (i - <span class="t-n">1</span>) * (sw + gap)
+    <span class="t-e">gfx</span>.rect_fill(x, y0, sw, sw, i)
+    <span class="t-e">gfx</span>.text(tostring(i), x + <span class="t-n">5</span>, y0 + sw + <span class="t-n">2</span>, COLOR.SILVER)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Small scene using the named constants from the COLOR table above.</span>
+  <span class="t-c">-- This is the pattern: name your slots, then use those names.</span>
+  <span class="t-e">gfx</span>.text_ex(<span class="t-s">"named for sweetie16:"</span>, <span class="t-n">8</span>, <span class="t-n">108</span>, <span class="t-n">1</span>, <span class="t-n">0</span>, COLOR.WHITE, <span class="t-n">1.0</span>, <span class="t-n">0</span>)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">8</span>, <span class="t-n">122</span>, <span class="t-n">30</span>, <span class="t-n">12</span>, COLOR.RED)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"RED"</span>, <span class="t-n">42</span>, <span class="t-n">122</span>, COLOR.WHITE)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">8</span>, <span class="t-n">138</span>, <span class="t-n">30</span>, <span class="t-n">12</span>, COLOR.GREEN)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"GREEN"</span>, <span class="t-n">42</span>, <span class="t-n">138</span>, COLOR.WHITE)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">8</span>, <span class="t-n">154</span>, <span class="t-n">30</span>, <span class="t-n">12</span>, COLOR.BLUE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"BLUE"</span>, <span class="t-n">42</span>, <span class="t-n">154</span>, COLOR.WHITE)
+
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-e">neko</span>.GAME_W - <span class="t-n">40</span>, <span class="t-n">140</span>, <span class="t-n">18</span>, COLOR.YELLOW)
+  <span class="t-e">gfx</span>.circ_ex(<span class="t-e">neko</span>.GAME_W - <span class="t-n">40</span>, <span class="t-n">140</span>, <span class="t-n">22</span>, <span class="t-n">2</span>, COLOR.ORANGE)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

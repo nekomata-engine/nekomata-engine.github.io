@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Nekomata, a 2D pixel-art game engine for Lua</title>
+<meta name="description" content="A small 2D engine for pixel-art games in Lua, with live reload, a built-in synth and export to desktop, web and Android.">
+<meta property="og:title" content="Nekomata, a 2D pixel-art game engine for Lua">
+<meta property="og:description" content="A small 2D engine for pixel-art games in Lua, with live reload, a built-in synth and export to desktop, web and Android.">
+<link rel="icon" href="images/icon.png">
+<link rel="preload" href="fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="index.html"><img src="images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="manual/index.html">Manual</a><a href="play/index.html">Examples</a><a href="community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+<section class="hero">
+  <div class="wrap">
+    <div class="pitch">
+      <h1>Make <span>pixel-art</span> games in Lua</h1>
+      <p>Nekomata is a small 2D engine for prototyping games. Code, sprites and sounds reload when you save, and one command exports the game to Linux, macOS, Windows, web and Android.</p>
+      <div class="installer">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="true" data-tab="install-unix">Linux, macOS</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="install-windows">Windows</button>
+        </div>
+        <div class="install" id="install-unix" data-name="Linux, macOS"><div class="code"><button class="copy" type="button">Copy</button><pre><code>curl -fsSL https://github.com/nekomata-engine/nekomata/raw/main/scripts/install.sh | sh</code></pre></div></div>
+        <div class="install" hidden id="install-windows" data-name="Windows"><div class="code"><button class="copy" type="button">Copy</button><pre><code>irm https://github.com/nekomata-engine/nekomata/raw/main/scripts/install.ps1 | iex</code></pre></div></div>
+      </div>
+      <p><a class="button" href="manual/getting-started.html">Get started</a> <a class="button quiet" href="play/index.html">Try the examples</a></p>
+    </div>
+    <div class="frame"><div class="screen" data-bundle="games/rooftops.neko" data-player="engine/player.html" data-title="Rooftops">
+    <img src="shots/rooftops.png" alt="Rooftops, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play Rooftops</button>
+    
+  </div></div>
+  </div>
+  <div class="street" role="presentation"></div>
+</section>
+
+<section class="wrap">
+  <h2>Try it here</h2>
+  <p class="lead">The engine runs in this page: edit the code and press Run. On your computer, <code>nekomata dev</code> reloads the game when you save a file, without losing its state.</p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="games/bounce.neko" data-player="engine/player.html" data-title="Bouncing cats">
+    <img src="shots/bounce.png" alt="Bouncing cats, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"></div>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Change a number, then press Run.</span>
+<span class="t-k">local</span> CATS = <span class="t-n">12</span>
+<span class="t-k">local</span> SPEED = <span class="t-n">90</span>
+<span class="t-k">local</span> BACKGROUND = <span class="t-e">gfx</span>.COLOR_DARK_PURPLE
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { cats = {} }
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, CATS <span class="t-k">do</span>
+    State.cats[i] = {
+      x = math.random(<span class="t-n">0</span>, <span class="t-n">300</span>),
+      y = math.random(<span class="t-n">0</span>, <span class="t-n">160</span>),
+      vx = math.random(-SPEED, SPEED),
+      vy = math.random(-SPEED, SPEED),
+    }
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">for</span> _, cat <span class="t-k">in</span> ipairs(State.cats) <span class="t-k">do</span>
+    cat.x = cat.x + cat.vx * dt
+    cat.y = cat.y + cat.vy * dt
+    <span class="t-k">if</span> cat.x &lt; <span class="t-n">0</span> <span class="t-k">or</span> cat.x &gt; <span class="t-n">304</span> <span class="t-k">then</span> cat.vx = -cat.vx <span class="t-k">end</span>
+    <span class="t-k">if</span> cat.y &lt; <span class="t-n">0</span> <span class="t-k">or</span> cat.y &gt; <span class="t-n">164</span> <span class="t-k">then</span> cat.vy = -cat.vy <span class="t-k">end</span>
+    cat.x = <span class="t-e">util</span>.clamp(cat.x, <span class="t-n">0</span>, <span class="t-n">304</span>)
+    cat.y = <span class="t-e">util</span>.clamp(cat.y, <span class="t-n">0</span>, <span class="t-n">164</span>)
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    <span class="t-e">effect</span>.screen_shake(<span class="t-n">0.3</span>, <span class="t-n">5</span>)
+    <span class="t-e">synth</span>.sfx({ freq = <span class="t-n">180</span>, slide = <span class="t-n">12</span>, decay = <span class="t-n">200</span> })
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(BACKGROUND)
+  <span class="t-k">for</span> i, cat <span class="t-k">in</span> ipairs(State.cats) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.spr(i % <span class="t-n">2</span> + <span class="t-n">1</span>, cat.x, cat.y)
+  <span class="t-k">end</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"J to shake"</span>, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_PINK)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<section class="field">
+  <div class="wrap split">
+    <div>
+      <h2>Built-in synth</h2>
+      <p>You can make sound effects and songs without audio files. The synth has over 20 models ported from Mutable Instruments Plaits. You can edit instruments in the tools window or write them as Lua tables. It also plays .wav and .ogg files.</p>
+      <p><a href="manual/synth.html">Listen to all the factory sounds</a></p>
+    </div>
+    <div class="sounds big"><button type="button" class="sound" data-sound="sounds/fx_coin.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 8.3V23.7M5.5 8.3V23.7M9.5 8.3V23.7M13.5 8.3V23.7M17.5 8.3V23.7M21.5 8.3V23.7M25.5 8.3V23.7M29.5 8.5V23.5M33.5 8.9V23.1M37.5 2.0V30.0M41.5 2.2V29.8M45.5 2.5V29.5M49.5 2.8V29.2M53.5 3.0V29.0M57.5 3.3V28.7M61.5 3.6V28.4M65.5 4.0V28.0M69.5 4.7V27.3M73.5 5.2V26.8M77.5 5.8V26.2M81.5 6.4V25.6M85.5 7.0V25.0M89.5 7.6V24.4M93.5 8.3V23.7M97.5 8.9V23.1M101.5 9.5V22.5M105.5 10.0V22.0M109.5 10.7V21.3M113.5 11.3V20.7M117.5 11.9V20.1M121.5 12.6V19.4M125.5 13.1V18.9M129.5 13.5V18.5M133.5 13.8V18.2M137.5 14.1V17.9M141.5 14.4V17.6M145.5 14.7V17.3M149.5 15.0V17.0M153.5 15.3V16.7M157.5 15.7V16.3"/></svg>
+    <span>coin</span></button><button type="button" class="sound" data-sound="sounds/fx_laser.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.0V30.0M5.5 2.5V29.5M9.5 2.7V29.3M13.5 3.1V28.9M17.5 3.4V28.6M21.5 3.8V28.2M25.5 4.1V27.9M29.5 4.4V27.6M33.5 4.7V27.3M37.5 4.9V27.1M41.5 5.4V26.6M45.5 5.5V26.5M49.5 5.9V26.1M53.5 6.3V25.7M57.5 6.6V25.4M61.5 7.0V25.0M65.5 7.2V24.8M69.5 7.5V24.5M73.5 8.0V24.0M77.5 8.2V23.8M81.5 8.6V23.4M85.5 9.0V23.0M89.5 9.3V22.7M93.5 9.6V22.4M97.5 10.1V21.9M101.5 10.4V21.6M105.5 10.7V21.3M109.5 11.1V20.9M113.5 11.5V20.5M117.5 11.8V20.2M121.5 12.2V19.8M125.5 12.6V19.4M129.5 13.0V19.0M133.5 13.4V18.6M137.5 13.7V18.3M141.5 14.1V17.9M145.5 14.5V17.5M149.5 14.8V17.2M153.5 15.2V16.8M157.5 15.6V16.4"/></svg>
+    <span>laser</span></button><button type="button" class="sound" data-sound="sounds/fx_powerup.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.3V29.7M5.5 2.3V29.7M9.5 2.0V30.0M13.5 2.0V30.0M17.5 2.1V29.9M21.5 2.4V29.6M25.5 2.4V29.6M29.5 2.1V29.9M33.5 2.1V29.9M37.5 2.2V29.8M41.5 2.4V29.6M45.5 2.3V29.7M49.5 2.1V29.9M53.5 2.1V29.9M57.5 2.3V29.7M61.5 2.5V29.5M65.5 2.1V29.9M69.5 2.2V29.8M73.5 2.2V29.8M77.5 2.6V29.4M81.5 2.7V29.3M85.5 2.2V29.8M89.5 2.2V29.8M93.5 2.3V29.7M97.5 2.7V29.3M101.5 2.7V29.3M105.5 2.3V29.7M109.5 2.6V29.4M113.5 3.5V28.5M117.5 5.0V27.0M121.5 6.2V25.8M125.5 6.8V25.2M129.5 7.5V24.5M133.5 8.7V23.3M137.5 9.9V22.1M141.5 11.0V21.0M145.5 11.8V20.2M149.5 12.8V19.2M153.5 14.0V18.0M157.5 15.0V17.0"/></svg>
+    <span>powerup</span></button><button type="button" class="sound" data-sound="sounds/fx_explosion.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.0V30.0M5.5 3.2V28.8M9.5 3.5V28.5M13.5 3.1V28.9M17.5 4.5V27.5M21.5 5.4V26.6M25.5 5.3V26.7M29.5 6.5V25.5M33.5 7.4V24.6M37.5 7.2V24.8M41.5 8.2V23.8M45.5 8.5V23.5M49.5 8.8V23.2M53.5 10.4V21.6M57.5 10.7V21.3M61.5 12.1V19.9M65.5 12.0V20.0M69.5 13.2V18.8M73.5 13.8V18.2M77.5 14.4V17.6M81.5 14.9V17.1M85.5 15.5V16.5M89.5 15.6V16.4M93.5 15.7V16.3M97.5 15.7V16.3M101.5 15.7V16.3M105.5 15.8V16.2M109.5 15.8V16.2M113.5 15.8V16.2M117.5 15.9V16.1M121.5 15.9V16.1M125.5 15.9V16.1M129.5 15.9V16.1M133.5 15.9V16.1M137.5 15.9V16.1M141.5 15.9V16.1M145.5 15.9V16.1M149.5 16.0V16.0M153.5 16.0V16.0M157.5 16.0V16.0"/></svg>
+    <span>explosion</span></button><button type="button" class="sound" data-sound="sounds/keys_epiano.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.0V30.0M5.5 2.1V29.9M9.5 2.2V29.8M13.5 2.5V29.5M17.5 2.9V29.1M21.5 3.3V28.7M25.5 3.7V28.3M29.5 4.2V27.8M33.5 4.7V27.3M37.5 5.2V26.8M41.5 5.8V26.2M45.5 6.4V25.6M49.5 7.0V25.0M53.5 7.7V24.3M57.5 8.4V23.6M61.5 9.1V22.9M65.5 9.7V22.3M69.5 10.3V21.7M73.5 10.9V21.1M77.5 11.5V20.5M81.5 12.1V19.9M85.5 12.6V19.4M89.5 13.2V18.8M93.5 13.6V18.4M97.5 14.1V17.9M101.5 14.5V17.5M105.5 14.8V17.2M109.5 15.2V16.8M113.5 15.5V16.5M117.5 15.5V16.5M121.5 15.2V16.8M125.5 14.9V17.1M129.5 14.6V17.4M133.5 14.2V17.8M137.5 13.9V18.1M141.5 13.5V18.5M145.5 13.2V18.8M149.5 15.4V16.6M153.5 15.7V16.3M157.5 15.9V16.1"/></svg>
+    <span>epiano</span></button><button type="button" class="sound" data-sound="sounds/bass_acid.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.0V30.0M5.5 2.4V29.6M9.5 3.1V28.9M13.5 3.1V28.9M17.5 6.7V25.3M21.5 3.9V28.1M25.5 3.8V28.2M29.5 4.2V27.8M33.5 4.8V27.2M37.5 5.0V27.0M41.5 5.3V26.7M45.5 5.5V26.5M49.5 5.8V26.2M53.5 6.0V26.0M57.5 6.4V25.6M61.5 6.5V25.5M65.5 6.5V25.5M69.5 6.5V25.5M73.5 6.5V25.5M77.5 6.5V25.5M81.5 6.5V25.5M85.5 6.5V25.5M89.5 6.5V25.5M93.5 6.5V25.5M97.5 6.5V25.5M101.5 6.5V25.5M105.5 6.5V25.5M109.5 6.5V25.5M113.5 6.5V25.5M117.5 6.5V25.5M121.5 6.5V25.5M125.5 6.5V25.5M129.5 6.5V25.5M133.5 6.5V25.5M137.5 6.5V25.5M141.5 6.5V25.5M145.5 6.5V25.5M149.5 6.7V25.3M153.5 9.7V22.3M157.5 13.0V19.0"/></svg>
+    <span>acid</span></button><button type="button" class="sound" data-sound="sounds/pluck_mallet.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.0V30.0M5.5 7.6V24.4M9.5 8.5V23.5M13.5 9.2V22.8M17.5 9.8V22.2M21.5 10.3V21.7M25.5 10.9V21.1M29.5 11.4V20.6M33.5 11.7V20.3M37.5 12.1V19.9M41.5 12.4V19.6M45.5 12.7V19.3M49.5 12.9V19.1M53.5 13.2V18.8M57.5 13.4V18.6M61.5 13.6V18.4M65.5 13.8V18.2M69.5 13.9V18.1M73.5 14.1V17.9M77.5 14.2V17.8M81.5 14.4V17.6M85.5 14.5V17.5M89.5 14.6V17.4M93.5 14.7V17.3M97.5 14.8V17.2M101.5 14.9V17.1M105.5 14.9V17.1M109.5 15.0V17.0M113.5 15.1V16.9M117.5 15.1V16.9M121.5 15.2V16.8M125.5 15.2V16.8M129.5 15.3V16.7M133.5 15.3V16.7M137.5 15.4V16.6M141.5 15.4V16.6M145.5 15.5V16.5M149.5 15.5V16.5M153.5 15.5V16.5M157.5 15.6V16.4"/></svg>
+    <span>mallet</span></button><button type="button" class="sound" data-sound="sounds/voice_robot.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 9.2V22.8M5.5 10.1V21.9M9.5 11.1V20.9M13.5 11.7V20.3M17.5 12.1V19.9M21.5 12.2V19.8M25.5 12.3V19.7M29.5 4.1V27.9M33.5 2.0V30.0M37.5 2.4V29.6M41.5 3.2V28.8M45.5 3.4V28.6M49.5 3.5V28.5M53.5 3.6V28.4M57.5 3.6V28.4M61.5 3.6V28.4M65.5 9.1V22.9M69.5 11.8V20.2M73.5 12.4V19.6M77.5 12.6V19.4M81.5 12.6V19.4M85.5 12.6V19.4M89.5 12.6V19.4M93.5 2.8V29.2M97.5 2.8V29.2M101.5 3.4V28.6M105.5 3.6V28.4M109.5 3.6V28.4M113.5 3.6V28.4M117.5 3.6V28.4M121.5 3.6V28.4M125.5 7.4V24.6M129.5 10.9V21.1M133.5 13.1V18.9M137.5 13.7V18.3M141.5 14.3V17.7M145.5 14.6V17.4M149.5 15.0V17.0M153.5 14.2V17.8M157.5 14.3V17.7"/></svg>
+    <span>robot</span></button></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Tools</h2>
+  <p class="lead"><code>nekomata tools</code> opens a window with the editors. They save Lua files, and the running game reloads them.</p>
+  <div class="shelf">
+    <figure><img src="images/tools.png" alt="The song editor: five tracks of chains with an overview of the whole song" loading="lazy"><figcaption><b>Songs</b> Up to eight tracks, with phrases grouped in chains.</figcaption></figure>
+    <figure><img src="images/instruments.png" alt="The instrument editor: a part's envelope and knobs" loading="lazy"><figcaption><b>Instruments</b> Edit a sound with knobs and play it with the keyboard.</figcaption></figure>
+    <figure><img src="images/anim.png" alt="The animation editor: timelines of a cat's sprites" loading="lazy"><figcaption><b>Animations</b> Put sprites on a timeline and add event tags.</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap split">
+  <div>
+    <h2>Also included</h2>
+    <dl class="facts">
+      <dt>Pause menu</dt><dd>Volume, fullscreen, and remapping for keyboard and gamepad.</dd>
+      <dt>Saves</dt><dd><code>neko.save</code> saves a Lua table and <code>neko.load</code> loads it.</dd>
+      <dt>Effects</dt><dd>Functions for hitstop, screen shake, flash and slow-mo.</dd>
+      <dt>Defaults</dt><dd>320×180 screen, 16×16 sprites and 16 colors. You can change all of them.</dd>
+    </dl>
+  </div>
+  <figure class="frame"><img src="images/menu.png" alt="The built-in pause menu: Continue, Settings, Clear Save Data, Reset Game, Quit" loading="lazy"></figure>
+</section>
+
+<section class="wrap">
+  <h2>Examples</h2>
+  <ul class="cards"><li><a class="card" href="play/snake.html">
+  <img src="shots/snake.png" alt="" loading="lazy" width="320" height="180"><b>Snake</b><span>Snake in one short file, with a fixed tick.</span></a></li><li><a class="card" href="play/notetris.html">
+  <img src="shots/notetris.png" alt="" loading="lazy" width="320" height="180"><b>Notetris</b><span>A falling blocks game with hold, ghost piece, music and a shader.</span></a></li><li><a class="card" href="play/jumper.html">
+  <img src="shots/jumper.png" alt="" loading="lazy" width="320" height="180"><b>Jumper</b><span>A small platformer. All the sounds use the synth.</span></a></li><li><a class="card" href="play/band.html">
+  <img src="shots/band.png" alt="" loading="lazy" width="320" height="180"><b>Band</b><span>Two songs made with song and instrument files.</span></a></li><li><a class="card" href="play/scrolling.html">
+  <img src="shots/scrolling.png" alt="" loading="lazy" width="320" height="180"><b>Scrolling</b><span>A camera in a world bigger than the screen.</span></a></li><li><a class="card" href="play/mouse_physics.html">
+  <img src="shots/mouse_physics.png" alt="" loading="lazy" width="320" height="180"><b>Mouse physics</b><span>Drag the boxes and they push each other.</span></a></li><li><a class="card" href="play/effect.html">
+  <img src="shots/effect.png" alt="" loading="lazy" width="320" height="180"><b>Effects</b><span>Hitstop, shake, flash and slow-mo.</span></a></li><li><a class="card" href="play/demoscene.html">
+  <img src="shots/demoscene.png" alt="" loading="lazy" width="320" height="180"><b>Demoscene</b><span>A wireframe cube with a starfield.</span></a></li></ul>
+  <p><a href="play/index.html">See all the examples</a></p>
+</section>
+
+<section class="field">
+  <div class="wrap">
+    <h2>Community</h2>
+    <p class="lead">Snippets, libraries, sounds, tunes, palettes and sprite sheets you can use in your games. You can also share yours.</p>
+    <ul class="cards items"><li data-kind="snippets" data-text="coyote jump nekomata a platformer jump with coyote time and jump buffering. platformer movement">
+    
+    <a class="card" href="community/snippets/coyote-jump.html"><img src="shots/community-snippets-coyote-jump.png" alt="" loading="lazy" width="320" height="180">
+    <b>Coyote jump</b><span>Snippet by Nekomata</span></a></li><li data-kind="libraries" data-text="tween nekomata changes a number in a table over time. it has eleven easings and can call a function at the end. animation easing ui">
+    
+    <a class="card" href="community/libraries/tween.html"><img src="shots/community-libraries-tween.png" alt="" loading="lazy" width="320" height="180">
+    <b>Tween</b><span>Library by Nekomata</span></a></li><li data-kind="tunes" data-text="jumper andrea d&#39;amico the music from the jumper example: a square wave bass over a pad that goes from am to em. platformer loop">
+    
+    <a class="card" href="community/tunes/jumper.html"><img src="shots/community-tunes-jumper.png" alt="" loading="lazy" width="320" height="180">
+    <b>Jumper</b><span>Tune by Andrea D&#39;Amico</span></a></li><li data-kind="palettes" data-text="moss garden nekomata greens and grays with one red, in the same order as the pico-8 palette. 16 colors green muted">
+    
+    <a class="card" href="community/palettes/moss-garden.html"><img src="shots/community-palettes-moss-garden.png" alt="" loading="lazy" width="320" height="180"><span class="strip" aria-hidden="true"><i style="--c:#0f1714"></i><i style="--c:#1b2f33"></i><i style="--c:#3a3340"></i><i style="--c:#2f5d3a"></i><i style="--c:#6b5136"></i><i style="--c:#4b5650"></i><i style="--c:#a9b3a2"></i><i style="--c:#f1f0dc"></i><i style="--c:#b8352f"></i><i style="--c:#cf8640"></i><i style="--c:#e2cf6c"></i><i style="--c:#7fae52"></i><i style="--c:#6c9fa3"></i><i style="--c:#56707a"></i><i style="--c:#c98a86"></i><i style="--c:#dcc9a0"></i></span>
+    <b>Moss garden</b><span>Palette by Nekomata</span></a></li><li data-kind="spritesheets" data-text="night market nekomata sixteen 16x16 tiles for a japanese street at night: roofs, walls, windows, lanterns, a gate and street food. tileset 16x16">
+    
+    <a class="card" href="community/spritesheets/night-market.html"><span class="tilebox"><img src="community/spritesheets/night-market.png" alt="" loading="lazy"></span>
+    <b>Night market</b><span>Sprite sheet by Nekomata</span></a></li></ul>
+    <p><a href="community/index.html">See everything</a></p>
+  </div>
+</section>
+
+<section class="wrap split">
+  <div>
+    <h2>Who it's for</h2>
+    <p>It's for prototyping 2D pixel-art games quickly. It's also a good fit if you're new to game programming, if you've hit Pico-8's token limit, or if you want something simpler than Love2D.</p>
+  </div>
+  <div class="aside">
+    <h3>What it's not for</h3>
+    <p>It's not a fantasy console. I wouldn't use it for touch-first mobile games, VR, or medium to large polished games.</p>
+  </div>
+</section></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="manual/index.html">Manual</a></li>
+      <li><a href="manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

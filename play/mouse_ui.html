@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Mouse UI · Nekomata</title>
+<meta name="description" content="Buttons, color swatches, a menu and a draggable box.">
+<meta property="og:title" content="Mouse UI · Nekomata">
+<meta property="og:description" content="Buttons, color swatches, a menu and a draggable box.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Mouse UI</h1>
+  <p class="lead">Buttons, color swatches, a menu and a draggable box. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/mouse_ui">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/mouse_ui.neko" data-player="../engine/player.html" data-title="Mouse UI">
+    <img src="../shots/mouse_ui.png" alt="Mouse UI, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Bare-bones mouse UI: two buttons, a palette of colour swatches, a</span>
+<span class="t-c">-- difficulty menu, and a draggable box. Shows the click-vs-drag pattern</span>
+<span class="t-c">-- (mouse_pressed for one-shot button clicks, mouse_held + offset</span>
+<span class="t-c">-- tracking for dragging), and lays the widgets out with util.vstack,</span>
+<span class="t-c">-- util.hstack and util.grid instead of hand-placed coordinates.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Mouse UI"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> MESSAGE = <span class="t-s">"Hello, mouse!"</span>
+<span class="t-k">local</span> BOX_START = { x = <span class="t-n">56</span>, y = <span class="t-n">124</span>, w = <span class="t-n">60</span>, h = <span class="t-n">30</span> }
+
+<span class="t-c">-- The panel down the left: a row of buttons, the swatches, then a line</span>
+<span class="t-c">-- for the message. A bare number is a height that fills the panel width.</span>
+<span class="t-k">local</span> PANEL = { x = <span class="t-n">12</span>, y = <span class="t-n">20</span>, w = <span class="t-n">150</span>, h = <span class="t-n">150</span> }
+<span class="t-k">local</span> ROWS = <span class="t-e">util</span>.vstack(PANEL, { <span class="t-n">18</span>, <span class="t-n">40</span>, <span class="t-n">12</span> }, { gap = <span class="t-n">8</span> })
+<span class="t-c">-- Two equal buttons side by side; a bare number is a width that fills</span>
+<span class="t-c">-- the row's height.</span>
+<span class="t-k">local</span> BUTTONS = <span class="t-e">util</span>.hstack(ROWS[<span class="t-n">1</span>], { <span class="t-n">72</span>, <span class="t-n">72</span> }, { gap = <span class="t-n">6</span> })
+<span class="t-k">local</span> TOGGLE, RESET = BUTTONS[<span class="t-n">1</span>], BUTTONS[<span class="t-n">2</span>]
+<span class="t-c">-- One swatch per palette colour after true white (slots 1-16), in</span>
+<span class="t-c">-- row-major order, so swatch i is palette slot i.</span>
+<span class="t-k">local</span> SWATCHES = <span class="t-e">util</span>.grid(ROWS[<span class="t-n">2</span>], <span class="t-n">8</span>, <span class="t-n">2</span>, { gap = <span class="t-n">2</span> })
+<span class="t-k">local</span> MESSAGE_LINE = ROWS[<span class="t-n">3</span>]
+
+<span class="t-c">-- The difficulty menu: a title and buttons sized to their labels,</span>
+<span class="t-c">-- centred in the free space on the right. `align = "center"` centres</span>
+<span class="t-c">-- each item across the stack, so the uneven widths line up on a middle</span>
+<span class="t-c">-- axis; `justify = "center"` centres the whole stack down the area.</span>
+<span class="t-k">local</span> MENU_AREA = { x = <span class="t-n">172</span>, y = <span class="t-n">20</span>, w = <span class="t-n">136</span>, h = <span class="t-n">150</span> }
+<span class="t-k">local</span> MENU_TITLE = <span class="t-s">"Difficulty"</span>
+<span class="t-k">local</span> DIFFICULTIES = { <span class="t-s">"Easy"</span>, <span class="t-s">"Normal"</span>, <span class="t-s">"Nightmare"</span> }
+
+<span class="t-c">-- Returns the title's rect, then one rect per difficulty button. Laid</span>
+<span class="t-c">-- out each frame: it's cheap, and an edit shows on live reload.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> menu_layout()
+  <span class="t-k">local</span> title_w, title_h = <span class="t-e">neko</span>.measure_text(MENU_TITLE)
+  <span class="t-k">local</span> sizes = { { w = title_w, h = title_h } }
+  <span class="t-k">for</span> i, name <span class="t-k">in</span> ipairs(DIFFICULTIES) <span class="t-k">do</span>
+    <span class="t-k">local</span> w = <span class="t-e">neko</span>.measure_text(name)
+    sizes[i + <span class="t-n">1</span>] = { w = w + <span class="t-n">12</span>, h = <span class="t-n">18</span> } <span class="t-c">-- 6 px of padding each side</span>
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> rects = <span class="t-e">util</span>.vstack(MENU_AREA, sizes, { gap = <span class="t-n">4</span>, align = <span class="t-s">"center"</span>, justify = <span class="t-s">"center"</span> })
+  <span class="t-k">return</span> table.remove(rects, <span class="t-n">1</span>), rects
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> copy_rect(r)
+  <span class="t-k">return</span> { x = r.x, y = r.y, w = r.w, h = r.h }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    message_visible = <span class="t-k">false</span>,
+    box = copy_rect(BOX_START),
+    box_color = <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY,
+    difficulty = <span class="t-n">2</span>, <span class="t-c">-- index into DIFFICULTIES</span>
+    <span class="t-c">-- When non-nil, holds the offset from the cursor to the box's</span>
+    <span class="t-c">-- top-left at the moment the drag started. Tracking the offset</span>
+    <span class="t-c">-- (instead of snapping the box's center to the cursor) keeps the</span>
+    <span class="t-c">-- box from jumping under the pointer when you grab it from a corner.</span>
+    drag_offset = <span class="t-k">nil</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(_dt)
+  <span class="t-k">local</span> mx, my = <span class="t-e">input</span>.mouse()
+  <span class="t-k">local</span> mouse = { x = mx, y = my }
+  <span class="t-k">local</span> in_bounds = mx &gt;= <span class="t-n">0</span> <span class="t-k">and</span> mx &lt; <span class="t-e">neko</span>.GAME_W <span class="t-k">and</span> my &gt;= <span class="t-n">0</span> <span class="t-k">and</span> my &lt; <span class="t-e">neko</span>.GAME_H
+  <span class="t-c">-- Buttons and swatches fire only on the press edge, so holding the</span>
+  <span class="t-c">-- mouse down doesn't repeat the click every frame.</span>
+  <span class="t-k">local</span> clicked = in_bounds <span class="t-k">and</span> <span class="t-e">input</span>.mouse_pressed(<span class="t-e">input</span>.MOUSE_LEFT)
+
+  <span class="t-k">if</span> clicked <span class="t-k">and</span> <span class="t-e">util</span>.point_in_rect(mouse, TOGGLE) <span class="t-k">then</span>
+    State.message_visible = <span class="t-k">not</span> State.message_visible
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> clicked <span class="t-k">and</span> <span class="t-e">util</span>.point_in_rect(mouse, RESET) <span class="t-k">then</span>
+    State.box = copy_rect(BOX_START)
+  <span class="t-k">end</span>
+  <span class="t-k">for</span> i, swatch <span class="t-k">in</span> ipairs(SWATCHES) <span class="t-k">do</span>
+    <span class="t-k">if</span> clicked <span class="t-k">and</span> <span class="t-e">util</span>.point_in_rect(mouse, swatch) <span class="t-k">then</span>
+      State.box_color = i <span class="t-c">-- swatch i shows palette slot i</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> _, options = menu_layout()
+  <span class="t-k">for</span> i, option <span class="t-k">in</span> ipairs(options) <span class="t-k">do</span>
+    <span class="t-k">if</span> clicked <span class="t-k">and</span> <span class="t-e">util</span>.point_in_rect(mouse, option) <span class="t-k">then</span>
+      State.difficulty = i
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Drag start: only when the press edge lands inside the box.</span>
+  <span class="t-k">if</span> clicked <span class="t-k">and</span> <span class="t-e">util</span>.point_in_rect(mouse, State.box) <span class="t-k">then</span>
+    State.drag_offset = { x = State.box.x - mx, y = State.box.y - my }
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- While held, follow the cursor with the original grab offset.</span>
+  <span class="t-k">if</span> State.drag_offset <span class="t-k">and</span> <span class="t-e">input</span>.mouse_held(<span class="t-e">input</span>.MOUSE_LEFT) <span class="t-k">then</span>
+    State.box.x = mx + State.drag_offset.x
+    State.box.y = my + State.drag_offset.y
+  <span class="t-k">else</span>
+    State.drag_offset = <span class="t-k">nil</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- `selected` marks the menu's current pick.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> draw_button(rect, label, mouse, selected)
+  <span class="t-k">local</span> hovered = <span class="t-e">util</span>.point_in_rect(mouse, rect)
+  <span class="t-k">local</span> fill
+  <span class="t-k">if</span> hovered <span class="t-k">and</span> <span class="t-e">input</span>.mouse_held(<span class="t-e">input</span>.MOUSE_LEFT) <span class="t-k">then</span>
+    fill = <span class="t-e">gfx</span>.COLOR_DARK_BLUE
+  <span class="t-k">elseif</span> hovered <span class="t-k">then</span>
+    fill = <span class="t-e">gfx</span>.COLOR_INDIGO
+  <span class="t-k">elseif</span> selected <span class="t-k">then</span>
+    fill = <span class="t-e">gfx</span>.COLOR_DARK_GREEN
+  <span class="t-k">else</span>
+    fill = <span class="t-e">gfx</span>.COLOR_DARK_GRAY
+  <span class="t-k">end</span>
+  <span class="t-e">gfx</span>.rect_fill(rect.x, rect.y, rect.w, rect.h, fill)
+  <span class="t-e">gfx</span>.rect(rect.x, rect.y, rect.w, rect.h, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(label, rect.x + <span class="t-n">6</span>, rect.y + <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_PURPLE)
+
+  <span class="t-k">local</span> mx, my = <span class="t-e">input</span>.mouse()
+  <span class="t-k">local</span> mouse = { x = mx, y = my }
+  draw_button(TOGGLE, <span class="t-s">"Toggle msg"</span>, mouse)
+  draw_button(RESET, <span class="t-s">"Reset box"</span>, mouse)
+
+  <span class="t-k">for</span> i, swatch <span class="t-k">in</span> ipairs(SWATCHES) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.rect_fill(swatch.x, swatch.y, swatch.w, swatch.h, i)
+    <span class="t-c">-- Outline the picked colour, and the one under the mouse.</span>
+    <span class="t-k">if</span> i == State.box_color <span class="t-k">or</span> <span class="t-e">util</span>.point_in_rect(mouse, swatch) <span class="t-k">then</span>
+      <span class="t-e">gfx</span>.rect(swatch.x, swatch.y, swatch.w, swatch.h, <span class="t-e">gfx</span>.COLOR_WHITE)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">if</span> State.message_visible <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.text(MESSAGE, MESSAGE_LINE.x, MESSAGE_LINE.y, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- The menu area's outline shows the space the stack is centred in.</span>
+  <span class="t-e">gfx</span>.rect(MENU_AREA.x, MENU_AREA.y, MENU_AREA.w, MENU_AREA.h, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+  <span class="t-k">local</span> title, options = menu_layout()
+  <span class="t-e">gfx</span>.text(MENU_TITLE, title.x, title.y, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-k">for</span> i, option <span class="t-k">in</span> ipairs(options) <span class="t-k">do</span>
+    draw_button(option, DIFFICULTIES[i], mouse, i == State.difficulty)
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- The box's outline shows hover and drag, so the interaction State</span>
+  <span class="t-c">-- is readable without a tutorial; its fill is the picked swatch.</span>
+  <span class="t-k">local</span> outline
+  <span class="t-k">if</span> State.drag_offset <span class="t-k">then</span>
+    outline = <span class="t-e">gfx</span>.COLOR_PINK
+  <span class="t-k">elseif</span> <span class="t-e">util</span>.point_in_rect(mouse, State.box) <span class="t-k">then</span>
+    outline = <span class="t-e">gfx</span>.COLOR_PEACH
+  <span class="t-k">else</span>
+    outline = <span class="t-e">gfx</span>.COLOR_WHITE
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> box = State.box
+  <span class="t-e">gfx</span>.rect_fill(box.x, box.y, box.w, box.h, State.box_color)
+  <span class="t-e">gfx</span>.rect(box.x, box.y, box.w, box.h, outline)
+  <span class="t-c">-- Palette slots up to dark gray are the dark ones: label them white.</span>
+  <span class="t-k">local</span> label = State.box_color &lt;= <span class="t-e">gfx</span>.COLOR_DARK_GRAY <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_WHITE <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_BLACK
+  <span class="t-e">gfx</span>.text(<span class="t-s">"drag me"</span>, box.x + <span class="t-n">8</span>, box.y + <span class="t-n">10</span>, label)
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Click buttons, colours, a difficulty. Drag the box."</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

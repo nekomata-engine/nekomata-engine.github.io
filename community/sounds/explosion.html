@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Explosion · Nekomata</title>
+<meta name="description" content="A noise explosion with some bass.">
+<meta property="og:title" content="Explosion · Nekomata">
+<meta property="og:description" content="A noise explosion with some bass.">
+<link rel="icon" href="../../images/icon.png">
+<link rel="preload" href="../../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<script type="module" src="../../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../../index.html"><img src="../../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../../manual/index.html">Manual</a><a href="../../play/index.html">Examples</a><a href="../../community/index.html" aria-current="page">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="../index.html">Community</a> / Sound effects</p>
+  <h1>Explosion</h1>
+  <p class="lead">A noise explosion with some bass.</p>
+  <div class="split item"><div><div class="sounds one"><button type="button" class="sound" data-sound="../../sounds/community-explosion.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.0V30.0M5.5 3.2V28.8M9.5 3.5V28.5M13.5 3.1V28.9M17.5 4.5V27.5M21.5 5.4V26.6M25.5 5.3V26.7M29.5 6.5V25.5M33.5 7.4V24.6M37.5 7.2V24.8M41.5 8.2V23.8M45.5 8.5V23.5M49.5 8.8V23.2M53.5 10.4V21.6M57.5 10.7V21.3M61.5 12.1V19.9M65.5 12.0V20.0M69.5 13.2V18.8M73.5 13.8V18.2M77.5 14.4V17.6M81.5 14.9V17.1M85.5 15.5V16.5M89.5 15.6V16.4M93.5 15.7V16.3M97.5 15.7V16.3M101.5 15.7V16.3M105.5 15.8V16.2M109.5 15.8V16.2M113.5 15.8V16.2M117.5 15.9V16.1M121.5 15.9V16.1M125.5 15.9V16.1M129.5 15.9V16.1M133.5 15.9V16.1M137.5 15.9V16.1M141.5 15.9V16.1M145.5 15.9V16.1M149.5 16.0V16.0M153.5 16.0V16.0M157.5 16.0V16.0"/></svg>
+    <span>Listen</span></button></div><div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">return</span> {
+  freq = <span class="t-n">220</span>,
+  volume = <span class="t-n">0.9</span>,
+  parts = {
+    {
+      model = <span class="t-e">synth</span>.FILTERED_NOISE,
+      harmonics = <span class="t-n">0.1</span>,
+      timbre = <span class="t-n">0.8</span>,
+      morph = <span class="t-n">0.1</span>,
+      pin = <span class="t-n">2000</span>,
+      filter = <span class="t-e">synth</span>.LOWPASS,
+      cutoff = <span class="t-n">0.75</span>,
+      resonance = <span class="t-n">0.1</span>,
+      amp = <span class="t-n">1</span>,
+      aux = <span class="t-n">0</span>,
+      mods = {
+        { shape = <span class="t-e">synth</span>.AHD, dest = <span class="t-e">synth</span>.LEVEL, amount = <span class="t-n">1</span>, attack = <span class="t-n">2</span>, hold = <span class="t-n">60</span>, decay = <span class="t-n">1200</span> },
+        { shape = <span class="t-e">synth</span>.AHD, dest = <span class="t-e">synth</span>.CUTOFF, amount = -<span class="t-n">0.3</span>, attack = <span class="t-n">0</span>, hold = <span class="t-n">0</span>, decay = <span class="t-n">900</span> },
+      },
+    },
+    {
+      model = <span class="t-e">synth</span>.BASS_DRUM,
+      harmonics = <span class="t-n">0.7</span>,
+      timbre = <span class="t-n">0.5</span>,
+      morph = <span class="t-n">0.8</span>,
+      pin = <span class="t-n">55</span>,
+      amp = <span class="t-n">0.4</span>,
+      aux = <span class="t-n">0</span>,
+    },
+  },
+}</code></pre></div></div><div class="about">
+    <h2>Use it</h2><p>Save it as <code>instruments/explosion.lua</code> and play it:</p><div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">synth</span>.sfx(require(<span class="t-s">"instruments.explosion"</span>))</code></pre></div>
+    <p><a class="button" href="../../community/sounds/explosion.zip" download>Download .zip</a></p>
+    <dl class="facts">
+      <dt>By</dt><dd>Nekomata</dd>
+      <dt>License</dt><dd><a href="https://opensource.org/license/mit">MIT</a></dd>
+      <dt>Tags</dt><dd>effect</dd>
+      <dt>Files</dt><dd><a href="https://github.com/nekomata-engine/nekomata/tree/main/site/community/sounds/explosion">On GitHub</a></dd>
+    </dl>
+  </div></div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../../manual/index.html">Manual</a></li>
+      <li><a href="../../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

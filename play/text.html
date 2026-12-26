@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Text · Nekomata</title>
+<meta name="description" content="Text with scale, rotation and spacing.">
+<meta property="og:title" content="Text · Nekomata">
+<meta property="og:description" content="Text with scale, rotation and spacing.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Text</h1>
+  <p class="lead">Text with scale, rotation and spacing. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/text.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/text.neko" data-player="../engine/player.html" data-title="Text">
+    <img src="../shots/text.png" alt="Text, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- gfx.text_ex demo: scale (big title), rotation (wiggling</span>
+<span class="t-c">-- subtitle, static-tilted label) and letter spacing (breathing</span>
+<span class="t-c">-- line). The plain gfx.text lines at the bottom show</span>
+<span class="t-c">-- extended-character coverage (accented Latin, Cyrillic, Greek,</span>
+<span class="t-c">-- punctuation) at native size.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Text"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  <span class="t-c">-- Big title at scale 4 (integer scale = crisp pixel art).</span>
+  <span class="t-e">gfx</span>.text_ex(<span class="t-s">"NEKOMATA"</span>, <span class="t-n">80</span>, <span class="t-n">8</span>, <span class="t-n">4</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_YELLOW, <span class="t-n">1.0</span>, <span class="t-n">0</span>)
+
+  <span class="t-c">-- Wiggling subtitle: small sinusoidal rotation around the text's</span>
+  <span class="t-c">-- center, with a sin-based alpha pulse so it fades in and out.</span>
+  <span class="t-c">-- Radians here; ~0.1 rad ≈ 6 degrees of sway.</span>
+  <span class="t-k">local</span> wiggle = math.sin(<span class="t-e">neko</span>.elapsed * <span class="t-n">4</span>) * <span class="t-n">0.1</span>
+  <span class="t-k">local</span> pulse = <span class="t-n">0.5</span> + math.sin(<span class="t-e">neko</span>.elapsed * <span class="t-n">3</span>) * <span class="t-n">0.5</span>
+  <span class="t-e">gfx</span>.text_ex(<span class="t-s">"press j to start"</span>, <span class="t-n">96</span>, <span class="t-n">60</span>, <span class="t-n">2</span>, wiggle, <span class="t-e">gfx</span>.COLOR_WHITE, pulse, <span class="t-n">0</span>)
+
+  <span class="t-c">-- Static tilted label. math.rad turns literal degrees into radians.</span>
+  <span class="t-e">gfx</span>.text_ex(<span class="t-s">"v0.8"</span>, <span class="t-n">24</span>, <span class="t-n">92</span>, <span class="t-n">2</span>, math.rad(-<span class="t-n">45</span>), <span class="t-e">gfx</span>.COLOR_PINK, <span class="t-n">1.0</span>, <span class="t-n">0</span>)
+
+  <span class="t-c">-- Letter spacing breathes from -1 (tight) to 3 (airy), in font</span>
+  <span class="t-c">-- pixels, so it doubles at scale 2. Centred with measure_text,</span>
+  <span class="t-c">-- which takes the same scale and spacing as the draw.</span>
+  <span class="t-k">local</span> spacing = math.floor(<span class="t-n">1</span> + math.sin(<span class="t-e">neko</span>.elapsed * <span class="t-n">2</span>) * <span class="t-n">2</span> + <span class="t-n">0.5</span>)
+  <span class="t-k">local</span> w = <span class="t-e">neko</span>.measure_text(<span class="t-s">"spacing"</span>, <span class="t-n">2</span>, spacing)
+  <span class="t-e">gfx</span>.text_ex(<span class="t-s">"spacing"</span>, <span class="t-n">232</span> - w / <span class="t-n">2</span>, <span class="t-n">96</span>, <span class="t-n">2</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_GREEN, <span class="t-n">1</span>, spacing)
+
+  <span class="t-c">-- Extended character coverage at native size.</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"café naïve jalapeño façade"</span>, <span class="t-n">4</span>, <span class="t-n">120</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Здравствуй, мир!"</span>, <span class="t-n">4</span>, <span class="t-n">132</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Καλημέρα κόσμε"</span>, <span class="t-n">4</span>, <span class="t-n">144</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"¡Hola, señor! «extra»"</span>, <span class="t-n">4</span>, <span class="t-n">156</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+
+  <span class="t-c">-- Plain gfx.text at native size for size reference.</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"plain gfx.text for scale reference"</span>, <span class="t-n">4</span>, <span class="t-n">168</span>, <span class="t-e">gfx</span>.COLOR_DARK_GRAY)
+
+  <span class="t-c">-- Non-strings can be passed into `gfx.text` and `gfx.text_ex`</span>
+  <span class="t-e">gfx</span>.text(<span class="t-n">10</span>, <span class="t-n">10</span>, <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+  <span class="t-e">gfx</span>.text_ex(<span class="t-k">true</span>, <span class="t-n">10</span>, <span class="t-n">20</span>, <span class="t-n">1</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_WHITE, <span class="t-n">1</span>, <span class="t-n">0</span>)
+  <span class="t-e">gfx</span>.text_ex(<span class="t-k">nil</span>, <span class="t-n">10</span>, <span class="t-n">30</span>, <span class="t-n">1</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_PINK, <span class="t-n">1</span>, <span class="t-n">0</span>)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

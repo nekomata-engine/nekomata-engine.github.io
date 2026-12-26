@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Keyboard · Nekomata</title>
+<meta name="description" content="Shows the keys you are pressing.">
+<meta property="og:title" content="Keyboard · Nekomata">
+<meta property="og:description" content="Shows the keys you are pressing.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Keyboard</h1>
+  <p class="lead">Shows the keys you are pressing. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/keyboard.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/keyboard.neko" data-player="../engine/player.html" data-title="Keyboard">
+    <img src="../shots/keyboard.png" alt="Keyboard, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Visual QWERTY keyboard. Each key rect lights up while held. Demos</span>
+<span class="t-c">-- the direct-keyboard escape hatch: input.key_held(input.KEY_*) reads</span>
+<span class="t-c">-- raw keys (bypassing the abstract action / keymap system), which is</span>
+<span class="t-c">-- what makes a literal keyboard test like this possible.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> {
+    name = <span class="t-s">"Keyboard"</span>,
+
+    <span class="t-c">-- This option is needed, in order for the game to be able</span>
+    <span class="t-c">-- to capture the [Esc], [P] and [Enter] keypresses</span>
+    pause_menu = <span class="t-k">false</span>,
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> KH = <span class="t-n">14</span>
+<span class="t-k">local</span> GAP = <span class="t-n">1</span>
+<span class="t-k">local</span> KEYS = {}
+
+<span class="t-k">local</span> <span class="t-k">function</span> row(y, x0, defs)
+  <span class="t-k">local</span> x = x0
+  <span class="t-k">for</span> _, d <span class="t-k">in</span> ipairs(defs) <span class="t-k">do</span>
+    <span class="t-k">local</span> w = d[<span class="t-n">3</span>] <span class="t-k">or</span> <span class="t-n">14</span>
+    KEYS[#KEYS + <span class="t-n">1</span>] = { label = d[<span class="t-n">1</span>], key = d[<span class="t-n">2</span>], x = x, y = y, w = w, h = KH }
+    x = x + w + GAP
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- F-row (Esc + F1-F12). F-keys are 18px wide so the 3-char labels</span>
+<span class="t-c">-- (F10-F12) don't spill out of their boxes.</span>
+row(<span class="t-n">18</span>, <span class="t-n">8</span>, {
+  { <span class="t-s">"ESC"</span>, <span class="t-e">input</span>.KEY_ESCAPE, <span class="t-n">22</span> },
+  { <span class="t-s">"F1"</span>,  <span class="t-e">input</span>.KEY_F1,     <span class="t-n">20</span> }, { <span class="t-s">"F2"</span>, <span class="t-e">input</span>.KEY_F2, <span class="t-n">20</span> }, { <span class="t-s">"F3"</span>, <span class="t-e">input</span>.KEY_F3, <span class="t-n">20</span> },
+  { <span class="t-s">"F4"</span>, <span class="t-e">input</span>.KEY_F4, <span class="t-n">20</span> }, { <span class="t-s">"F5"</span>, <span class="t-e">input</span>.KEY_F5, <span class="t-n">20</span> }, { <span class="t-s">"F6"</span>, <span class="t-e">input</span>.KEY_F6, <span class="t-n">20</span> },
+  { <span class="t-s">"F7"</span>, <span class="t-e">input</span>.KEY_F7, <span class="t-n">20</span> }, { <span class="t-s">"F8"</span>, <span class="t-e">input</span>.KEY_F8, <span class="t-n">20</span> }, { <span class="t-s">"F9"</span>, <span class="t-e">input</span>.KEY_F9, <span class="t-n">20</span> },
+  { <span class="t-s">"F10"</span>, <span class="t-e">input</span>.KEY_F10, <span class="t-n">20</span> }, { <span class="t-s">"F11"</span>, <span class="t-e">input</span>.KEY_F11, <span class="t-n">20</span> }, { <span class="t-s">"F12"</span>, <span class="t-e">input</span>.KEY_F12, <span class="t-n">20</span> },
+})
+
+<span class="t-c">-- Number row</span>
+row(<span class="t-n">36</span>, <span class="t-n">8</span>, {
+  { <span class="t-s">"~"</span>, <span class="t-e">input</span>.KEY_BACKTICK },
+  { <span class="t-s">"1"</span>, <span class="t-e">input</span>.KEY_1 }, { <span class="t-s">"2"</span>, <span class="t-e">input</span>.KEY_2 }, { <span class="t-s">"3"</span>, <span class="t-e">input</span>.KEY_3 }, { <span class="t-s">"4"</span>, <span class="t-e">input</span>.KEY_4 },
+  { <span class="t-s">"5"</span>, <span class="t-e">input</span>.KEY_5 }, { <span class="t-s">"6"</span>, <span class="t-e">input</span>.KEY_6 }, { <span class="t-s">"7"</span>, <span class="t-e">input</span>.KEY_7 }, { <span class="t-s">"8"</span>, <span class="t-e">input</span>.KEY_8 },
+  { <span class="t-s">"9"</span>, <span class="t-e">input</span>.KEY_9 }, { <span class="t-s">"0"</span>, <span class="t-e">input</span>.KEY_0 },
+  { <span class="t-s">"-"</span>,  <span class="t-e">input</span>.KEY_MINUS }, { <span class="t-s">"="</span>, <span class="t-e">input</span>.KEY_EQUAL },
+  { <span class="t-s">"&lt;-"</span>, <span class="t-e">input</span>.KEY_BACKSPACE, <span class="t-n">22</span> },
+})
+
+<span class="t-c">-- Top row (Q-P + brackets)</span>
+row(<span class="t-n">51</span>, <span class="t-n">8</span>, {
+  { <span class="t-s">"TAB"</span>, <span class="t-e">input</span>.KEY_TAB, <span class="t-n">22</span> },
+  { <span class="t-s">"Q"</span>,   <span class="t-e">input</span>.KEY_Q }, { <span class="t-s">"W"</span>, <span class="t-e">input</span>.KEY_W }, { <span class="t-s">"E"</span>, <span class="t-e">input</span>.KEY_E }, { <span class="t-s">"R"</span>, <span class="t-e">input</span>.KEY_R },
+  { <span class="t-s">"T"</span>, <span class="t-e">input</span>.KEY_T }, { <span class="t-s">"Y"</span>, <span class="t-e">input</span>.KEY_Y }, { <span class="t-s">"U"</span>, <span class="t-e">input</span>.KEY_U }, { <span class="t-s">"I"</span>, <span class="t-e">input</span>.KEY_I },
+  { <span class="t-s">"O"</span>, <span class="t-e">input</span>.KEY_O }, { <span class="t-s">"P"</span>, <span class="t-e">input</span>.KEY_P },
+  { <span class="t-s">"["</span>, <span class="t-e">input</span>.KEY_LBRACKET }, { <span class="t-s">"]"</span>, <span class="t-e">input</span>.KEY_RBRACKET }, { <span class="t-s">"\\"</span>, <span class="t-e">input</span>.KEY_BACKSLASH },
+})
+
+<span class="t-c">-- Home row (A-L + ; ' + Enter). Offset 8px since Caps Lock isn't exposed.</span>
+row(<span class="t-n">66</span>, <span class="t-n">16</span>, {
+  { <span class="t-s">"A"</span>, <span class="t-e">input</span>.KEY_A }, { <span class="t-s">"S"</span>, <span class="t-e">input</span>.KEY_S }, { <span class="t-s">"D"</span>, <span class="t-e">input</span>.KEY_D }, { <span class="t-s">"F"</span>, <span class="t-e">input</span>.KEY_F },
+  { <span class="t-s">"G"</span>, <span class="t-e">input</span>.KEY_G }, { <span class="t-s">"H"</span>, <span class="t-e">input</span>.KEY_H }, { <span class="t-s">"J"</span>, <span class="t-e">input</span>.KEY_J }, { <span class="t-s">"K"</span>, <span class="t-e">input</span>.KEY_K },
+  { <span class="t-s">"L"</span>, <span class="t-e">input</span>.KEY_L },
+  { <span class="t-s">";"</span>, <span class="t-e">input</span>.KEY_SEMICOLON }, { <span class="t-s">"'"</span>, <span class="t-e">input</span>.KEY_APOSTROPHE },
+  { <span class="t-s">"ENT"</span>, <span class="t-e">input</span>.KEY_ENTER, <span class="t-n">32</span> },
+})
+
+<span class="t-c">-- Bottom row (Z-M + , . / + shifts)</span>
+row(<span class="t-n">81</span>, <span class="t-n">8</span>, {
+  { <span class="t-s">"LSH"</span>, <span class="t-e">input</span>.KEY_LSHIFT, <span class="t-n">22</span> },
+  { <span class="t-s">"Z"</span>,   <span class="t-e">input</span>.KEY_Z }, { <span class="t-s">"X"</span>, <span class="t-e">input</span>.KEY_X }, { <span class="t-s">"C"</span>, <span class="t-e">input</span>.KEY_C }, { <span class="t-s">"V"</span>, <span class="t-e">input</span>.KEY_V },
+  { <span class="t-s">"B"</span>, <span class="t-e">input</span>.KEY_B }, { <span class="t-s">"N"</span>, <span class="t-e">input</span>.KEY_N }, { <span class="t-s">"M"</span>, <span class="t-e">input</span>.KEY_M },
+  { <span class="t-s">","</span>, <span class="t-e">input</span>.KEY_COMMA }, { <span class="t-s">"."</span>, <span class="t-e">input</span>.KEY_PERIOD }, { <span class="t-s">"/"</span>, <span class="t-e">input</span>.KEY_SLASH },
+  { <span class="t-s">"RSH"</span>, <span class="t-e">input</span>.KEY_RSHIFT, <span class="t-n">22</span> },
+})
+
+<span class="t-c">-- Space row (modifiers + space)</span>
+row(<span class="t-n">96</span>, <span class="t-n">8</span>, {
+  { <span class="t-s">"LC"</span>,    <span class="t-e">input</span>.KEY_LCTRL, <span class="t-n">18</span> },
+  { <span class="t-s">"LA"</span>,    <span class="t-e">input</span>.KEY_LALT,  <span class="t-n">18</span> },
+  { <span class="t-s">"SPACE"</span>, <span class="t-e">input</span>.KEY_SPACE, <span class="t-n">130</span> },
+  { <span class="t-s">"RA"</span>,    <span class="t-e">input</span>.KEY_RALT,  <span class="t-n">18</span> },
+  { <span class="t-s">"RC"</span>,    <span class="t-e">input</span>.KEY_RCTRL, <span class="t-n">18</span> },
+})
+
+<span class="t-c">-- Arrow cluster on the right: Up above the Left/Down/Right trio.</span>
+row(<span class="t-n">81</span>, <span class="t-n">232</span>, { { <span class="t-s">"^"</span>, <span class="t-e">input</span>.KEY_UP } })
+row(<span class="t-n">96</span>, <span class="t-n">216</span>, {
+  { <span class="t-s">"&lt;"</span>, <span class="t-e">input</span>.KEY_LEFT },
+  { <span class="t-s">"v"</span>, <span class="t-e">input</span>.KEY_DOWN },
+  { <span class="t-s">"&gt;"</span>, <span class="t-e">input</span>.KEY_RIGHT },
+})
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_key(k)
+  <span class="t-k">local</span> held = <span class="t-e">input</span>.key_held(k.key)
+  <span class="t-k">local</span> label_color
+  <span class="t-k">if</span> held <span class="t-k">then</span>
+    <span class="t-e">gfx</span>.rect_fill(k.x, k.y, k.w, k.h, <span class="t-e">gfx</span>.COLOR_YELLOW)
+    label_color = <span class="t-e">gfx</span>.COLOR_BLACK
+  <span class="t-k">else</span>
+    <span class="t-e">gfx</span>.rect(k.x, k.y, k.w, k.h, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+    label_color = <span class="t-e">gfx</span>.COLOR_WHITE
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> mw, mh = <span class="t-e">neko</span>.measure_text(k.label)
+  <span class="t-e">gfx</span>.text(k.label, k.x + (k.w - mw) // <span class="t-n">2</span>, k.y + (k.h - mh) // <span class="t-n">2</span>, label_color)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_PURPLE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"KEYBOARD - PRESS ANY KEY"</span>, <span class="t-n">8</span>, <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_PEACH)
+  <span class="t-k">for</span> _, k <span class="t-k">in</span> ipairs(KEYS) <span class="t-k">do</span>
+    draw_key(k)
+  <span class="t-k">end</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Uses input.key_held(input.KEY_*)."</span>, <span class="t-n">8</span>, <span class="t-n">122</span>, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

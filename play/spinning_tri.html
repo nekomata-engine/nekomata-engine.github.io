@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Spinning triangle · Nekomata</title>
+<meta name="description" content="Rotating a triangle by moving its points.">
+<meta property="og:title" content="Spinning triangle · Nekomata">
+<meta property="og:description" content="Rotating a triangle by moving its points.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Spinning triangle</h1>
+  <p class="lead">Rotating a triangle by moving its points. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.0.0/examples/spinning_tri.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/spinning_tri.neko" data-player="../engine/player.html" data-title="Spinning triangle">
+    <img src="../shots/spinning_tri.png" alt="Spinning triangle, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Triangles have no _ex variant with a rotation param, so to spin</span>
+<span class="t-c">-- one you compute each rotated vertex yourself and pass the six</span>
+<span class="t-c">-- coordinates to gfx.tri / gfx.tri_fill. The fill primitive</span>
+<span class="t-c">-- auto-corrects vertex winding, so the triangle stays solid as it</span>
+<span class="t-c">-- rotates through every orientation.</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Spinning Triangle"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> TWO_PI = math.pi * <span class="t-n">2</span>
+
+<span class="t-c">-- Three corners of an equilateral triangle of `size` around (cx, cy),</span>
+<span class="t-c">-- with corner 0 pointing straight up at angle=0. Returns six numbers</span>
+<span class="t-c">-- ready to splat into gfx.tri / gfx.tri_fill.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> tri_points(cx, cy, size, angle)
+  <span class="t-k">local</span> <span class="t-k">function</span> corner(i)
+    <span class="t-k">local</span> a = angle + i * TWO_PI / <span class="t-n">3</span>
+    <span class="t-k">return</span> cx + math.sin(a) * size, cy - math.cos(a) * size
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> x1, y1 = corner(<span class="t-n">0</span>)
+  <span class="t-k">local</span> x2, y2 = corner(<span class="t-n">1</span>)
+  <span class="t-k">local</span> x3, y3 = corner(<span class="t-n">2</span>)
+  <span class="t-k">return</span> x1, y1, x2, y2, x3, y3
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+
+  <span class="t-k">local</span> cx, cy = <span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span>, <span class="t-e">neko</span>.GAME_H / <span class="t-n">2</span>
+  <span class="t-k">local</span> angle = <span class="t-e">neko</span>.elapsed * <span class="t-n">2</span> <span class="t-c">-- radians per second</span>
+
+  <span class="t-c">-- Big filled triangle in the middle. As `angle` walks through 0..2pi,</span>
+  <span class="t-c">-- the same three vertices alternate between CW and CCW screen order;</span>
+  <span class="t-c">-- gfx.tri_fill keeps it solid the whole way around.</span>
+  <span class="t-k">local</span> x1, y1, x2, y2, x3, y3 = tri_points(cx, cy, <span class="t-n">40</span>, angle)
+  <span class="t-e">gfx</span>.tri_fill(x1, y1, x2, y2, x3, y3, <span class="t-e">gfx</span>.COLOR_PINK)
+
+  <span class="t-c">-- Smaller outline spinning the other direction.</span>
+  x1, y1, x2, y2, x3, y3 = tri_points(<span class="t-n">60</span>, cy, <span class="t-n">22</span>, -angle * <span class="t-n">1.4</span>)
+  <span class="t-e">gfx</span>.tri(x1, y1, x2, y2, x3, y3, <span class="t-e">gfx</span>.COLOR_GREEN)
+
+  <span class="t-c">-- And a fast filled one on the right.</span>
+  x1, y1, x2, y2, x3, y3 = tri_points(<span class="t-e">neko</span>.GAME_W - <span class="t-n">60</span>, cy, <span class="t-n">22</span>, angle * <span class="t-n">2.2</span>)
+  <span class="t-e">gfx</span>.tri_fill(x1, y1, x2, y2, x3, y3, <span class="t-e">gfx</span>.COLOR_ORANGE)
+
+  <span class="t-e">gfx</span>.text(<span class="t-s">"spinning triangles"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

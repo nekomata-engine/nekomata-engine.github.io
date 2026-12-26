@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Changelog · Nekomata</title>
+<meta name="description" content="What changed in Nekomata 4.0.0.">
+<meta property="og:title" content="Changelog · Nekomata">
+<meta property="og:description" content="What changed in Nekomata 4.0.0.">
+<link rel="icon" href="images/icon.png">
+<link rel="preload" href="fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="index.html"><img src="images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="manual/index.html">Manual</a><a href="play/index.html">Examples</a><a href="community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <h1>Changelog</h1>
+  <p class="lead">These are the changes in Nekomata 4.0.0, released on <time datetime="2026-12-24">December 24, 2026</time>. The older versions are in <a href="https://github.com/nekomata-engine/nekomata/blob/main/CHANGELOG.md">the full changelog on GitHub</a>.</p>
+  <nav class="toc" aria-label="On this page"><a href="#highlights">Highlights (6)</a><a href="#breaking-changes">Breaking changes (5)</a><a href="#tools-window">Tools window (20)</a><a href="#sound-and-songs">Sound and songs (19)</a><a href="#graphics-and-palette">Graphics and palette (3)</a><a href="#input">Input (1)</a><a href="#lua-api">Lua API (1)</a><a href="#command-line-and-export">Command line and export (2)</a><a href="#platforms">Platforms (1)</a><a href="#examples">Examples (4)</a><a href="#website">Website (1)</a></nav>
+  <div class="prose"><h2 id="highlights"><a href="#highlights">Highlights</a></h2>
+  <ul><li><b>Samples join the synth:</b> a .wav plays as part of an instrument, with loops, slices and lo-fi <code>degrade</code>, in songs and through the reverb and delay.</li><li><b>Recolor your art in the tools window:</b> the new palette editor and Sheet tab change colors and sprite cells without touching your PNG files.</li><li><b>Songs in sections:</b> loop part of a song and jump to another section on the beat with <code>song.jump</code>.</li><li><b>Local versus:</b> each player on their own gamepad or keyboard.</li><li><b><code>nekomata check</code>:</b> run a game without a window to catch its first error, handy for CI and coding agents.</li><li><b>A website:</b> https://nekomata-engine.github.io has a playable manual and a community shelf.</li></ul><h2 id="breaking-changes"><a href="#breaking-changes">Breaking changes</a></h2>
+  <ul><li>HOP ends its phrase and starts the next one at step xx, as on the M8, and HOPFF stops the track; <code>nekomata migrate</code> lists the songs to check</li><li>a song&#39;s <code>loop</code> field goes; <code>nekomata migrate</code> turns it into a loop back on the song&#39;s last row</li><li>the <code>sfx</code> table goes; <code>nekomata migrate</code> turns each .wav into a sample instrument, played with <code>synth.sfx</code></li><li>the tools window drops its Jukebox tab</li><li>palette slots always draw opaque; a palette.png slot&#39;s alpha is ignored with a warning</li></ul><h2 id="tools-window"><a href="#tools-window">Tools window</a></h2>
+  <ul><li>hovering an instrument encoder names its field, and dragging one hides and holds the mouse</li><li>the instrument editor&#39;s Play button, or Space, plays the instrument as <code>synth.sfx</code> does</li><li>the instrument editor picks a part&#39;s sample from sfx/ and sets its markers on the waveform</li><li>the song editor&#39;s CLEAR UNUSED removes the chains and phrases the song doesn&#39;t reach</li><li>in the song editor, <code>Ctrl+I</code> ramps the volume or the command column under the cursor</li><li>the song editor sets row markers with <code>Ctrl+L</code>, <code>Ctrl+B</code> and <code>Ctrl+E</code>, and its overview follows loops and hops</li><li>the song editor switches, renames and deletes song files from its header</li><li>the palette editor recolors, reorders, adds and deletes slots, with undo and a preview of the art</li><li>drop a .hex, .gpl, .pal, .txt or .png palette on the palette editor to recolor the art with it</li><li>the palette editor sets colors by hue, saturation and value or by lightness, and L shows them in greyscale</li><li>Shift+click in the palette editor makes a color ramp between two slots</li><li>the Sheet tab flips, turns, recolors and clears sprite cells without changing sprites.png</li><li>the animation editor starts renaming a new file and a duplicated animation at once (#403)</li><li>the Sends tab creates, renames, deletes and plays spaces</li><li>the number keys no longer switch tabs in the tools window; click a tab to switch</li><li>Esc asks &quot;Close the tools window?&quot; before closing it: Enter closes, Esc stays</li><li><b>Fixed:</b> the song overview&#39;s time labels no longer lose their first digit</li><li><b>Fixed:</b> a click in the animation editor&#39;s file name box no longer presses the Rename or Delete button under it</li><li><b>Fixed:</b> clicks and double-clicks work on the animation editor&#39;s last row</li><li><b>Fixed:</b> a held voice stops when you open another tab</li></ul><h2 id="sound-and-songs"><a href="#sound-and-songs">Sound and songs</a></h2>
+  <ul><li><code>synth.space(&quot;cave&quot;)</code> switches the reverb and delay to the space in <code>sends/cave.lua</code>, and <code>synth.space()</code> goes back to <code>sends.lua</code></li><li>phrase steps get three command columns, plus the <code>ARC</code> and <code>PVX</code> commands for arpeggios and fast vibrato</li><li>instruments and their parts pan left and right, with <code>synth.set_pan</code>, the <code>PAN</code> step command or a modulator</li><li>step commands <code>SRV</code> and <code>SDL</code> set how much of a step&#39;s voice feeds the reverb and the delay</li><li>the pad, orchestral and choir presets carry reverb and delay send levels</li><li>song rows carry loop start, loop back and stop markers</li><li><code>song.play</code> takes a row, <code>song.jump</code> changes section on the beat, and <code>song.row</code> reports the row</li><li>the synth costs much less on slow phone cores</li><li>an instrument part can play a sample, with loops, reverse, ping-pong, slices and a lo-fi <code>degrade</code></li><li><code>synth.is_playing(id)</code> tells whether a voice still sounds</li><li>the synth plays up to 32 voices at once, up from 16</li><li>step commands <code>STA</code>, <code>LOP</code>, <code>LEN</code>, <code>DEG</code>, <code>SLI</code> and <code>PLY</code> control a sample part from a song step</li><li>degrade works on model parts, so synthesized drums can play at an early sampler&#39;s low rate</li><li>new drum machine kicks, snares and claps, and brighter hats</li><li><code>synth.RIDE</code>, a ride cymbal whose wash darkens as it rings</li><li>crash and hi-hat presets with a stand-in sample to replace with your own recording</li><li>game sound effect presets, from jumps and coins to explosions</li><li><b>Fixed:</b> the dark drone no longer clips, and the slow pads play as loud as the other pads</li><li><b>Fixed:</b> <code>song.position</code> gives nothing for a song that was never played</li></ul><h2 id="graphics-and-palette"><a href="#graphics-and-palette">Graphics and palette</a></h2>
+  <ul><li>palette/edits.lua recolors, reorders, adds and deletes palette slots, and all the art follows it</li><li>an animation player&#39;s <code>done(name)</code> and <code>playing(name)</code> ask about one animation by name</li><li><b>Fixed:</b> a palette.png of more than 256 colors keeps its first 256, with a warning</li></ul><h2 id="input"><a href="#input">Input</a></h2>
+  <ul><li>local versus, each player on their own gamepad or keyboard</li></ul><h2 id="lua-api"><a href="#lua-api">Lua API</a></h2>
+  <ul><li><code>util.state_machine</code> runs named states on any object, and edited states run after a live reload</li></ul><h2 id="command-line-and-export"><a href="#command-line-and-export">Command line and export</a></h2>
+  <ul><li>new projects get guidance for coding agents, which coach or write code as you choose</li><li><code>nekomata check</code> runs a game without a window and fails on its first error</li></ul><h2 id="platforms"><a href="#platforms">Platforms</a></h2>
+  <ul><li>the audio thread asks for a fast enough core (Android 13 and up)</li></ul><h2 id="examples"><a href="#examples">Examples</a></h2>
+  <ul><li>the state_machine example runs one player on two state machines at once</li><li>the sections example switches a level song between its sections on the bar</li><li><b>Fixed:</b> the band&#39;s hat is heard in the mix</li><li><b>Fixed:</b> the playdate example&#39;s shader works on web and Android</li></ul><h2 id="website"><a href="#website">Website</a></h2>
+  <ul><li>a website with a playable manual and a community shelf</li></ul></div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="manual/index.html">Manual</a></li>
+      <li><a href="manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

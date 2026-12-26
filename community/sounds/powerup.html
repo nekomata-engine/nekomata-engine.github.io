@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Power-up · Nekomata</title>
+<meta name="description" content="A rising sound for power-ups.">
+<meta property="og:title" content="Power-up · Nekomata">
+<meta property="og:description" content="A rising sound for power-ups.">
+<link rel="icon" href="../../images/icon.png">
+<link rel="preload" href="../../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<script type="module" src="../../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../../index.html"><img src="../../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../../manual/index.html">Manual</a><a href="../../play/index.html">Examples</a><a href="../../community/index.html" aria-current="page">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="../index.html">Community</a> / Sound effects</p>
+  <h1>Power-up</h1>
+  <p class="lead">A rising sound for power-ups.</p>
+  <div class="split item"><div><div class="sounds one"><button type="button" class="sound" data-sound="../../sounds/community-powerup.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.3V29.7M5.5 2.3V29.7M9.5 2.0V30.0M13.5 2.0V30.0M17.5 2.1V29.9M21.5 2.4V29.6M25.5 2.4V29.6M29.5 2.1V29.9M33.5 2.1V29.9M37.5 2.2V29.8M41.5 2.4V29.6M45.5 2.3V29.7M49.5 2.1V29.9M53.5 2.1V29.9M57.5 2.3V29.7M61.5 2.5V29.5M65.5 2.1V29.9M69.5 2.2V29.8M73.5 2.2V29.8M77.5 2.6V29.4M81.5 2.7V29.3M85.5 2.2V29.8M89.5 2.2V29.8M93.5 2.3V29.7M97.5 2.7V29.3M101.5 2.7V29.3M105.5 2.3V29.7M109.5 2.6V29.4M113.5 3.5V28.5M117.5 5.0V27.0M121.5 6.2V25.8M125.5 6.8V25.2M129.5 7.5V24.5M133.5 8.7V23.3M137.5 9.9V22.1M141.5 11.0V21.0M145.5 11.8V20.2M149.5 12.8V19.2M153.5 14.0V18.0M157.5 15.0V17.0"/></svg>
+    <span>Listen</span></button></div><div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">return</span> {
+  model = <span class="t-e">synth</span>.VA,
+  harmonics = <span class="t-n">0.5</span>,
+  timbre = <span class="t-n">0.5</span>,
+  morph = <span class="t-n">0</span>,
+  freq = <span class="t-n">440</span>,
+  volume = <span class="t-n">0.55</span>,
+  transpose = <span class="t-n">6</span>,
+  amp = <span class="t-n">1</span>,
+  aux = <span class="t-n">0</span>,
+  mods = {
+    { shape = <span class="t-e">synth</span>.AHD, dest = <span class="t-e">synth</span>.LEVEL, amount = <span class="t-n">1</span>, attack = <span class="t-n">5</span>, hold = <span class="t-n">400</span>, decay = <span class="t-n">200</span> },
+    { shape = <span class="t-e">synth</span>.AHD, dest = <span class="t-e">synth</span>.PITCH, amount = <span class="t-n">12</span>, attack = <span class="t-n">500</span>, hold = <span class="t-e">synth</span>.FOREVER, decay = <span class="t-n">0</span> },
+    { lfo = <span class="t-e">synth</span>.LFO_SQUARE, rate = <span class="t-n">14</span>, dest = <span class="t-e">synth</span>.PITCH, amount = <span class="t-n">6</span> },
+  },
+}</code></pre></div></div><div class="about">
+    <h2>Use it</h2><p>Save it as <code>instruments/powerup.lua</code> and play it:</p><div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">synth</span>.sfx(require(<span class="t-s">"instruments.powerup"</span>))</code></pre></div>
+    <p><a class="button" href="../../community/sounds/powerup.zip" download>Download .zip</a></p>
+    <dl class="facts">
+      <dt>By</dt><dd>Nekomata</dd>
+      <dt>License</dt><dd><a href="https://opensource.org/license/mit">MIT</a></dd>
+      <dt>Tags</dt><dd>effect</dd>
+      <dt>Files</dt><dd><a href="https://github.com/nekomata-engine/nekomata/tree/main/site/community/sounds/powerup">On GitHub</a></dd>
+    </dl>
+  </div></div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../../manual/index.html">Manual</a></li>
+      <li><a href="../../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

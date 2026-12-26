@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Effects · Nekomata</title>
+<meta name="description" content="Hitstop, screen shake, flash and slow-mo.">
+<meta property="og:title" content="Effects · Nekomata">
+<meta property="og:description" content="Hitstop, screen shake, flash and slow-mo.">
+<link rel="icon" href="../images/icon.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/icon.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <a href="cheatsheet.html">Cheatsheet</a>
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop</a><a href="live-reload.html">Live reload</a><a href="coding-agents.html">Coding agents</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="animation.html">Animation</a><a href="effects.html" aria-current="page">Effects</a><a href="shaders.html">Shaders</a><h2>Play</h2><a href="input.html">Input</a><a href="util.html">Helpers</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="songs.html">Songs</a><a href="sound-files.html">Sound files</a><h2>Make and ship</h2><a href="tools.html">Tools window</a><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="credits-and-license.html">Credits and license</a>
+</nav></details>
+  <article>
+    <h1 id="effects-hitstop-screen-shake-flash-slow-mo">Effects</h1>
+    <p class="lead">Hitstop, screen shake, flash and slow-mo.</p>
+    
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/effect.html">
+  <img src="../shots/effect.png" alt="" loading="lazy" width="320" height="180"><b>Effects</b><span>Hitstop, shake, flash and slow-mo.</span></a></li></ul></aside>
+    <div class="prose"><p>The <code>effect.*</code> module gives you four engine-level juice primitives. Each is a
+single call from anywhere in <code>_init</code> / <code>_update</code> / <code>_draw</code>; the engine decays
+them once per frame and threads them into the right point in the update / render
+loop, so you don&#39;t have to plumb shake offsets through your draws or gate
+<code>_update</code> on a freeze flag.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">effect</span>.hitstop(<span class="t-n">0.06</span>)                     <span class="t-c">-- freeze _update for 60 ms</span>
+<span class="t-e">effect</span>.screen_shake(<span class="t-n">0.3</span>, <span class="t-n">4</span>)              <span class="t-c">-- shake 0.3 s, up to 4 game pixels</span>
+<span class="t-e">effect</span>.flash(<span class="t-n">0.1</span>, <span class="t-e">gfx</span>.COLOR_WHITE)       <span class="t-c">-- white flash, fades over 100 ms</span>
+<span class="t-e">effect</span>.slow_mo(<span class="t-n">1.5</span>, <span class="t-n">0.3</span>)                 <span class="t-c">-- 1.5 s at 30% speed</span></code></pre></div><ul>
+<li><strong><code>effect.hitstop(time)</code></strong> skips the call to <code>_update</code> for <code>time</code> seconds.
+<code>_draw</code> still runs so the world stays on screen.</li>
+<li><strong><code>effect.screen_shake(time, intensity)</code></strong> offsets the RT-to-window blit.
+<code>intensity</code> is a max offset in <em>game pixels</em> (try 2-6); the magnitude decays
+linearly to zero. Overlays drawn outside the world (the engine error overlay,
+the REC indicator) stay anchored.</li>
+<li><strong><code>effect.flash(time, color)</code></strong> draws a full-screen overlay of palette <code>color</code>
+on top of <code>_draw</code>&#39;s output. Alpha decays from opaque to transparent. White on
+hits, red on damage.</li>
+<li><strong><code>effect.slow_mo(time, scale)</code></strong> multiplies the <code>dt</code> passed to <code>_update</code> by
+<code>scale</code>. <code>scale=0.5</code> is half-speed, <code>scale=2.0</code> is double-speed, <code>scale=0</code>
+freezes (use <code>effect.hitstop</code> for that intent). The slow_mo timer itself
+counts down at real wall-clock, so the cinematic always ends on schedule.</li>
+<li><strong><code>effect.stop()</code></strong> ends all currently running effects; useful when
+transitioning between scenes or states in your game.</li>
+</ul>
+<p><strong>Stacking.</strong> Across all four, longer duration wins; for the magnitude
+parameter, the latest call wins. <code>effect.screen_shake(0.1, 2)</code> followed by
+<code>effect.screen_shake(0.5, 4)</code> gives 0.5 s at intensity 4. Spam-calling is safe.</p>
+<p><strong>Pause.</strong> When the engine pause overlay is open, effect timers don&#39;t tick and
+shake is suppressed under the &quot;PAUSED&quot; view, so nothing decays or rattles while
+the game is held.</p>
+<p>See
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/examples/effect.lua"><code>examples/effect.lua</code></a>
+for a runnable demo (one key per primitive plus a combo button).</p>
+</div>
+    <p class="next"><a class="button" href="shaders.html">Next: Shaders</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.0.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
