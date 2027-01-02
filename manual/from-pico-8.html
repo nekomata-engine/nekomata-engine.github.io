@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Coming from Pico-8 · Nekomata</title>
+<meta name="description" content="Pico-8&#39;s functions in Nekomata, and what is different.">
+<meta property="og:title" content="Coming from Pico-8 · Nekomata">
+<meta property="og:description" content="Pico-8&#39;s functions in Nekomata, and what is different.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html" aria-current="page">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="coming-from-pico-8">Coming from Pico-8</h1>
+    <p class="lead">Pico-8&#39;s functions in Nekomata, and what is different.</p>
+    <nav class="toc" aria-label="On this page"><a href="#what-is-different-in-nekomata">What is different in Nekomata</a><a href="#games-that-count-in-frames">Games that count in frames</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/pico8.html">
+  <img src="../shots/pico8.png" alt="" loading="lazy" width="320" height="180"><b>Pico-8 shim</b><span>Using Pico-8 function names like cls, spr and btn.</span></a></li></ul></aside>
+    <div class="prose"><p>You can write a Nekomata game with many of Pico-8&#39;s functions. The
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/pico8"><code>pico8</code> example</a>
+has a file <code>pico8.lua</code> with them. Copy it into your project and load it with
+<code>require &quot;pico8&quot;</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>require <span class="t-s">"pico8"</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { p = { x = <span class="t-n">50</span>, y = <span class="t-n">80</span>, spd = <span class="t-n">60</span> } }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-c">-- check for input</span>
+  <span class="t-k">if</span> btn(<span class="t-n">0</span>) <span class="t-k">then</span> State.p.x = State.p.x - State.p.spd * dt <span class="t-k">end</span>
+  <span class="t-k">if</span> btn(<span class="t-n">1</span>) <span class="t-k">then</span> State.p.x = State.p.x + State.p.spd * dt <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  cls(<span class="t-n">1</span>)
+  <span class="t-c">-- draw a sprite from sprites.png</span>
+  spr(<span class="t-n">0</span>, State.p.x, State.p.y)
+<span class="t-k">end</span></code></pre></div><p>It is not a full copy of Pico-8. The comment at the top of <code>pico8.lua</code> lists the
+functions it has and what is missing, such as <code>map</code>, <code>pal</code>, <code>sfx</code> and <code>music</code>.</p>
+<h2 id="what-is-different-in-nekomata"><a href="#what-is-different-in-nekomata">What is different in Nekomata</a></h2><p>The functions of <code>pico8.lua</code> take Pico-8&#39;s numbers. Nekomata&#39;s own functions differ:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Pico-8</th>
+<th>Nekomata</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Colors</td>
+<td>from <code>0</code>: red is <code>8</code></td>
+<td>from <code>1</code>: red is <code>9</code>, or <code>gfx.COLOR_RED</code></td>
+</tr>
+<tr>
+<td>Sprites</td>
+<td>from <code>0</code>, 8x8 pixels</td>
+<td>from <code>1</code>, 16x16 pixels unless <a href="game-loop.html#_config"><code>sprite_size</code></a> says otherwise</td>
+</tr>
+<tr>
+<td>Screen</td>
+<td>128x128</td>
+<td>320x180 unless <a href="game-loop.html#_config"><code>game_width</code> and <code>game_height</code></a> say otherwise</td>
+</tr>
+<tr>
+<td>Rectangles</td>
+<td>two corners</td>
+<td>a corner, a width and a height</td>
+</tr>
+<tr>
+<td>Camera</td>
+<td>stays until you change it</td>
+<td>starts over <a href="graphics.html">each frame</a></td>
+</tr>
+<tr>
+<td>Angles</td>
+<td>turns, and <code>sin</code> is upside down</td>
+<td>radians, with Lua&#39;s <code>math.sin</code> and <code>math.cos</code></td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>The keys are other ones too: <strong>W</strong>, <strong>A</strong>, <strong>S</strong> and <strong>D</strong> move, and <strong>J</strong> and <strong>K</strong>
+are the two buttons. See <a href="input.html">Input</a>.</li>
+<li><code>+=</code> and the like work, with <a href="game-loop.html#compound-assignment-operators">the same limits</a>.</li>
+</ul>
+<h2 id="games-that-count-in-frames"><a href="#games-that-count-in-frames">Games that count in frames</a></h2><p>Most Pico-8 games count in frames. Nekomata&#39;s <code>_update</code> runs once per frame, and
+how many frames there are in a second depends on the player&#39;s computer. Run the rules
+of such a game in fixed steps with <a href="util.html"><code>util.stepper</code></a>, and it plays at the same speed everywhere.</p></div>
+    <p class="next"><a class="button" href="graphics.html">Next: Graphics</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

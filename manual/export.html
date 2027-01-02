@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Export · Nekomata</title>
+<meta name="description" content="Making the builds players download, for desktop and the web.">
+<meta property="og:title" content="Export · Nekomata">
+<meta property="og:description" content="Making the builds players download, for desktop and the web.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html" aria-current="page">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details><script>{
+  const to = null, sections = {"android":"android.html#android","signing-android-exports":"android.html#signing-android-exports"};
+  const go = () => {
+    const id = location.hash.slice(1);
+    const url = Object.hasOwn(sections, id) ? sections[id] : to;
+    if (url) location.replace(url);
+  };
+  go();
+  addEventListener("hashchange", go);
+}</script>
+  <article>
+    <h1 id="export">Export</h1>
+    <p class="lead">Making the builds players download, for desktop and the web.</p>
+    <nav class="toc" aria-label="On this page"><a href="#notes">Notes</a><a href="#leaving-files-out">Leaving Files Out</a><a href="#nekomatas-website">Nekomata&#39;s Website</a><a href="#web-shell">Web Shell</a><a href="#cross-platform-templates">Cross-Platform Templates</a><a href="#building-for-unsupported-platforms">Building for Unsupported Platforms</a></nav>
+    <figure class="visual targets">
+    <code>nekomata export my_game</code>
+    <ul><li><b>Linux</b><span>x86_64 and arm64</span></li><li><b>macOS</b><span>universal app</span></li><li><b>Windows</b><span>.exe</span></li><li><b>Web</b><span>zip with the web files</span></li><li><b>Android</b><span>APK</span></li><li><b>.neko</b><span>runs with nekomata run</span></li></ul>
+  </figure>
+    
+    <div class="prose"><p>An export makes the files that players download. They don&#39;t need Nekomata.</p>
+<ol>
+<li>Give the game a <code>name</code> and a <code>game_id</code> in <a href="game-loop.html#_config"><code>_config</code></a>.</li>
+<li>In the project&#39;s folder, run <code>nekomata export</code>. It makes every build at once, in a
+folder <code>export/</code>.</li>
+<li>Try a build. The desktop zips hold the game&#39;s program: unzip one and start it. The web
+zip holds the files of a web page, for a web server or for itch.io.</li>
+</ol>
+<p>For a game with <code>name = &quot;Snake&quot;</code>, that gives:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>export
+├── snake-linux.zip          # Linux x86_64
+├── snake-linux-aarch64.zip  # Linux arm64 (Raspberry Pi, ARM boards, ARM handhelds)
+├── snake-macos.zip          # macOS, arm64 and x86_64 in one
+├── snake-windows.zip        # Windows x86_64
+├── snake-web.zip            # web: index.html, nekomata.js, nekomata.wasm and game.neko
+├── snake-android.apk        # Android (see the Android chapter)
+└── snake.neko               # for people who have Nekomata: nekomata run snake.neko</code></pre></div><p>To make only one, name it with <code>--target</code>: <code>linux</code>, <code>linux-aarch64</code>, <code>macos</code>,
+<code>windows</code>, <code>web</code>, <code>android</code> or <code>bundle</code> (the <code>.neko</code> file).</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">nekomata</span> export --target web
+<span class="t-e">nekomata</span> export path/to/snake --target windows</code></pre></div><p>The first export for another platform needs the internet, to download that platform&#39;s
+<a href="export.html#cross-platform-templates">template</a>. If a template can&#39;t be fetched, because you are
+offline or your Nekomata is a development build that isn&#39;t published, the export of
+everything warns, skips that platform and still writes the others.</p>
+<p>Android has its own chapter: <a href="android.html">Android</a>.</p>
+<h2 id="notes"><a href="#notes">Notes</a></h2><ul>
+<li>The files are named after the <code>name</code> in <code>_config</code>, in lowercase ASCII with dashes.
+Without one, the name is the project folder&#39;s, or the script&#39;s for a single-file game.</li>
+<li><code>-o &lt;path&gt;</code> puts the output somewhere else.</li>
+<li>A zip for Linux or Windows has one program in it (<code>&lt;name&gt;.exe</code> on Windows), and the
+macOS zip an app. Each zip also has the <a href="credits-and-license.html">license files</a> to
+ship with the game.</li>
+<li>An exported game has no live reload. <a href="live-reload.html#reset">Reset</a> still works.</li>
+<li>An exported program is Nekomata itself with your game added to its end. A <code>.neko</code> file
+is the same game data alone, and runs on any platform with <code>nekomata run</code>.</li>
+</ul>
+<h2 id="leaving-files-out"><a href="#leaving-files-out">Leaving Files Out</a></h2><p>An export takes every <code>.lua</code> file in the project&#39;s folder and all of its assets, so your
+tests and development scripts would ship too. List them in
+<a href="game-loop.html#_config"><code>_config</code></a> to leave them out, on every platform:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> {
+    name = <span class="t-s">"Snake"</span>,
+    export_exclude = { <span class="t-s">"tests"</span>, <span class="t-s">"tests.lua"</span>, <span class="t-s">"sfx/draft.wav"</span> },
+  }
+<span class="t-k">end</span></code></pre></div><ul>
+<li>Each entry is a path from the project&#39;s folder, with <code>/</code> between folders on every
+platform. It names one file, or a folder with everything under it: <code>&quot;tests&quot;</code> leaves
+out <code>tests/</code>, but not <code>tests.lua</code> or <code>tests_old/</code>. There are no wildcards.</li>
+<li>You can leave out Lua files, images, sounds, music, shaders and <code>data/</code>, but not the
+main script.</li>
+<li><code>nekomata dev</code>, <code>check</code>, the tools window, and <code>run</code> on the project&#39;s folder still see
+every file.</li>
+</ul>
+<p>An export warns about:</p>
+<ul>
+<li>An entry that matches nothing.</li>
+<li>A file it ships that has a <code>require(&quot;tests.helpers&quot;)</code> of a module left out, since that
+call would fail in the exported game. It can&#39;t see a name that the code puts together
+while it runs. It says nothing of <code>pcall(require, &quot;tests.helpers&quot;)</code>, which copes with a
+missing module.</li>
+<li>An entry that isn&#39;t a path inside the project (absolute, or with <code>..</code>). It is skipped.</li>
+</ul>
+<h2 id="nekomatas-website"><a href="#nekomatas-website">Nekomata&#39;s Website</a></h2><p>People can play games on <a href="https://nekomata-engine.github.io/">nekomata&#39;s website</a>. To
+offer yours:</p>
+<ol>
+<li>Put the game in a public repository, and tag the version.</li>
+<li>Run <code>nekomata share</code> in the game&#39;s folder. It prints a link to the form that asks for
+the game, with its name, repository, folder, tag and nekomata version filled in. It
+sends nothing itself.</li>
+<li>Open the link and send the form.</li>
+</ol>
+<p><a href="https://github.com/nekomata-engine/nekomata/blob/main/site/community/README.md#games">What a game needs</a>
+also says how later versions get there.</p>
+<h2 id="web-shell"><a href="#web-shell">Web Shell</a></h2><p>The web export has a page that shows the game. To use a page of your own, put a
+<code>shell.html</code> next to <code>main.lua</code>: <code>nekomata export</code> finds it. For one export, name another
+page with <code>--web-shell PATH</code>.</p>
+<p>At export, <code>&lt;title&gt;Nekomata&lt;/title&gt;</code> in the page is replaced with the game&#39;s name, so that
+the browser tab shows it. A page of your own with another title keeps it.</p>
+<p>Some browsers turn off their JavaScript optimizer for sites a player rarely visits:
+Microsoft Edge with its enhanced security mode, and Safari in Lockdown Mode. The game then
+runs many times slower, stutters, and its sound breaks up. The default page checks for this
+before the player clicks to play. If it finds it, it tells them to add the site as an
+exception in Edge&#39;s <strong>Enhance your security on the web</strong> setting.</p>
+<h2 id="cross-platform-templates"><a href="#cross-platform-templates">Cross-Platform Templates</a></h2><p>To export for another platform, Nekomata needs its own program for that platform, a
+<strong>template</strong>. Each release has them. <code>nekomata export</code> downloads one on first use,
+verifies it against its SHA-256 checksum, and keeps it, so later exports work offline.</p>
+<p>The platform you are on needs no download: on Linux x86_64, <code>nekomata export --target linux</code> uses the <code>nekomata</code> you run. An export of everything does the same for that
+platform.</p>
+<ul>
+<li><strong>Where they are kept</strong>: Linux <code>~/.cache/nekomata/templates/</code>, macOS
+<code>~/Library/Caches/com.nekomata.nekomata/templates/</code>, Windows
+<code>%LOCALAPPDATA%\nekomata\nekomata\cache\templates\</code>.</li>
+<li><code>nekomata templates list</code> shows them, and <code>nekomata templates clear</code> deletes them.</li>
+<li><code>nekomata templates add FOLDER</code> keeps a web build of your own as the web template. It is
+for a <code>nekomata</code> built from source between two releases, which has nothing to download.</li>
+<li><code>--no-cache</code> downloads them again. It deletes a template you added, so add it again.</li>
+<li><code>NEKOMATA_TEMPLATE_BASE</code>, an environment variable, replaces the address of GitHub&#39;s
+releases, for a mirror or a fork.</li>
+</ul>
+<p>With one <code>--target</code>, you can also choose the template yourself:</p>
+<ul>
+<li><code>--template-path PATH/TO/nekomata-&lt;ver&gt;-&lt;os&gt;.{tar.gz|zip}</code> uses an archive on your
+computer. It isn&#39;t verified or kept.</li>
+<li><code>--template-url https://example.com/nekomata-...</code> downloads one from any address. It is
+verified, so there must be a <code>.sha256</code> file next to it.</li>
+</ul>
+<h2 id="building-for-unsupported-platforms"><a href="#building-for-unsupported-platforms">Building for Unsupported Platforms</a></h2><p>Nekomata is published for Linux x86_64, Linux aarch64, macOS (Apple Silicon and Intel),
+Windows x86_64, the web and Android. On another platform, such as FreeBSD, build the
+engine from its source and export with that:</p>
+<ol>
+<li><p>Get the source of the release you want. Clone the repository and run
+<code>git checkout v&lt;version&gt;</code>, or download the source archive from the
+<a href="https://github.com/nekomata-engine/nekomata/releases">release page</a>.</p>
+</li>
+<li><p>Build it with <code>cargo build --release</code>.
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/DEVELOPING.md#dependencies">DEVELOPING.md</a>
+says what each platform needs first. Windows in particular needs vcpkg and zlib.</p>
+</li>
+<li><p>Use <code>target/release/nekomata</code> to develop and export:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>target/release/nekomata export path/to/game</code></pre></div></li>
+</ol>
+<p>There, <code>nekomata export</code> also writes a zip for your own platform, named
+<code>&lt;name&gt;-&lt;os&gt;-&lt;arch&gt;.zip</code>, next to the others. <code>--target host</code> writes only that zip, and
+downloads no templates.</p>
+<p>That zip only runs on the system and processor you built it on. To ship for several such
+platforms, build the engine on each one.</p></div>
+    <p class="next"><a class="button" href="android.html">Next: Android</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

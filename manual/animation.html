@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Animation · Nekomata</title>
+<meta name="description" content="Playing sprite animations, with anim.">
+<meta property="og:title" content="Animation · Nekomata">
+<meta property="og:description" content="Playing sprite animations, with anim.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html" aria-current="page">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="animation">Animation</h1>
+    <p class="lead">Playing sprite animations, with anim.</p>
+    <nav class="toc" aria-label="On this page"><a href="#frames-and-events">Frames and events</a><a href="#animation-files-and-the-animation-player">Animation files and the animation player</a><a href="#limits">Limits</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/animation.html">
+  <img src="../shots/animation.png" alt="" loading="lazy" width="320" height="180"><b>Animation</b><span>A cat animated from an animation file.</span></a></li></ul></aside>
+    <div class="prose"><p>The <code>anim</code> table plays sprite animations. An <strong>animation</strong> is a list of <strong>animation
+frames</strong>, each a sprite shown for some milliseconds. A frame can also have an <strong>animation
+event</strong>, a name your game gets when the frame starts, for example to play a footstep.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> WALK = {
+  mode = <span class="t-s">"loop"</span>, <span class="t-c">-- "loop" starts over; "once" stays on its last frame</span>
+  frames = {
+    { spr = <span class="t-n">1</span>, ms = <span class="t-n">125</span>, event = <span class="t-s">"step"</span> },
+    { spr = <span class="t-n">2</span>, ms = <span class="t-n">125</span> },
+  },
+}
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { t = <span class="t-n">0</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.t = State.t + dt
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-e">gfx</span>.spr(<span class="t-e">anim</span>.frame(WALK, State.t), <span class="t-n">60</span>, <span class="t-n">60</span>)
+<span class="t-k">end</span></code></pre></div><p>There are two ways to play one. <code>anim.frame</code> and <code>anim.events</code> keep nothing: you give them
+the time. An <a href="animation.html#animation-files-and-the-animation-player">animation player</a> keeps its own
+time, and is the easier way for a character with several animations.</p>
+<p>An animation&#39;s <code>spr</code> is an index as in <code>gfx.spr</code>, and <code>ms</code> is a whole number, 1 or more. A
+mistake in the table raises an error that says where it is. Animations are only for
+<code>sprites.png</code>. To animate an <strong>image</strong>, draw one part of it after another with
+<code>gfx.img_sspr_ex</code>, as
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/images"><code>examples/images</code></a>
+does.</p>
+<h2 id="frames-and-events"><a href="#frames-and-events">Frames and events</a></h2><ul>
+<li><code>anim.frame(a, t)</code>: the sprite index to show after <code>t</code> seconds. A <code>loop</code> animation starts
+over, and works for a negative <code>t</code> too. A <code>once</code> animation stays on its last frame. An
+animation with no frames gives <code>nil</code>.</li>
+<li><code>anim.events(a, t0, t1)</code>: the list of events of the frames that start from <code>t0</code> up to, but
+not including, <code>t1</code>, in order. Pass the last frame&#39;s time as <code>t0</code> and this one&#39;s as <code>t1</code>
+to get each event once, even when a frame is shorter than a game frame. A <code>loop</code>
+animation gives the events of every round in that time, and a <code>once</code> animation only those
+of its one round. With no events, the list is empty.</li>
+</ul>
+<p>Many sprites can share one animation. Give each its own offset, so that they don&#39;t move all
+at once:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">gfx</span>.spr(<span class="t-e">anim</span>.frame(TORCH, State.t + torch.phase), torch.x, torch.y)</code></pre></div><p><strong>Add up <code>dt</code> for the time</strong>, and don&#39;t use <code>neko.elapsed</code>. That is real time, so the
+animation would go on during slow motion, hitstop and the pause menu.</p>
+<p>If a file of your game is called <code>anim</code> and you write <code>local anim = require(&quot;anim&quot;)</code>, that
+file can&#39;t use the engine&#39;s <code>anim</code> table.</p>
+<h2 id="animation-files-and-the-animation-player"><a href="#animation-files-and-the-animation-player">Animation files and the animation player</a></h2><p>An <strong>animation file</strong> is a Lua file in the <code>animations/</code> folder with the animations of one
+character or object, by name. The <a href="art-editors.html#animation-editor">animation editor</a>
+writes it, and <code>nekomata export</code> includes it:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- animations/hero.lua</span>
+<span class="t-k">return</span> {
+  idle = { mode = <span class="t-s">"loop"</span>, frames = { { spr = <span class="t-n">1</span>, ms = <span class="t-n">500</span> }, { spr = <span class="t-n">2</span>, ms = <span class="t-n">500</span> } } },
+  walk = {
+    mode = <span class="t-s">"loop"</span>,
+    frames = {
+      { spr = <span class="t-n">3</span>, ms = <span class="t-n">125</span>, event = <span class="t-s">"step"</span> },
+      { spr = <span class="t-n">4</span>, ms = <span class="t-n">125</span> },
+    },
+  },
+}</code></pre></div><p>A character plays it with an <strong>animation player</strong>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> Anims = require(<span class="t-s">"animations.hero"</span>)
+<span class="t-k">local</span> STEP = require(<span class="t-s">"instruments.step"</span>) <span class="t-c">-- an instrument that plays sfx/step.wav</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { anim = <span class="t-e">anim</span>.player(Anims), x = <span class="t-n">60</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">local</span> moving = <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT)
+  <span class="t-k">if</span> moving <span class="t-k">then</span> State.x = State.x + <span class="t-n">40</span> * dt <span class="t-k">end</span>
+
+  State.anim:play(moving <span class="t-k">and</span> <span class="t-s">"walk"</span> <span class="t-k">or</span> <span class="t-s">"idle"</span>)
+  <span class="t-k">for</span> _, e <span class="t-k">in</span> ipairs(State.anim:update(dt)) <span class="t-k">do</span>
+    <span class="t-k">if</span> e == <span class="t-s">"step"</span> <span class="t-k">then</span> <span class="t-e">synth</span>.sfx(STEP) <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-e">gfx</span>.spr(State.anim:spr(), State.x, <span class="t-n">60</span>)
+<span class="t-k">end</span></code></pre></div><ul>
+<li><p><code>anim.player(set)</code>: makes a player for <code>set</code>, a table of animations by name. Nothing plays
+until you call <code>play</code>.</p>
+</li>
+<li><p><code>p:play(name, restart?)</code>: plays an animation from its first frame. If it is playing
+already, nothing happens, so you can call this every frame. Pass <code>true</code> as <code>restart</code> to
+start it over. The next <code>update</code> gives the first frame&#39;s event. A name that isn&#39;t in <code>set</code>
+raises an error that lists the names.</p>
+</li>
+<li><p><code>p:update(dt)</code>: moves the time on by <code>dt * p.speed</code>, and returns the list of events since
+the last call, each once per round. After a change of animation you don&#39;t get events of
+the old one. Pass the <code>dt</code> of <code>_update</code>.</p>
+</li>
+<li><p><code>p:spr()</code>: the sprite index to show now, or <code>nil</code> before the first <code>play</code>.</p>
+</li>
+<li><p><code>p:done(name?)</code>: <code>true</code> once a <code>once</code> animation has ended. It is never <code>true</code> for a <code>loop</code>.</p>
+</li>
+<li><p><code>p:playing(name?)</code>: <code>true</code> from <code>play</code> until a <code>once</code> animation ends. A <code>loop</code> never ends,
+and neither does an animation with a <code>speed</code> of 0. It is <code>false</code> before the first <code>play</code>.</p>
+<p>With a <code>name</code>, <code>done</code> and <code>playing</code> are <code>true</code> only if that is the current animation. So
+<code>not p:playing(&quot;bonk&quot;)</code> lets a bonk finish before anything else plays. A name that isn&#39;t
+in <code>set</code> raises the same error as in <code>play</code>.</p>
+</li>
+<li><p><code>p.speed</code>: how fast the time passes, <code>1</code> by default. Change it with the character&#39;s speed
+to make a walk faster, or set it to 0 to stop on a frame.</p>
+</li>
+<li><p><code>p.name</code>: the name of the current animation, <code>nil</code> before the first <code>play</code>.</p>
+</li>
+<li><p><code>p.t</code>: the seconds since it started.</p>
+</li>
+</ul>
+<p>Keep the player in <code>State</code>. It survives live reload, and when you save the animation file,
+the running game shows the change without a reset.</p>
+<h2 id="limits"><a href="#limits">Limits</a></h2><p><code>anim.events</code> and <code>p:update</code> raise an error when one call covers more than 10,000 rounds of a
+<code>loop</code> animation with events. Even a round of 1 ms allows 10 seconds, so a game doesn&#39;t
+reach this with its <code>dt</code>.</p></div>
+    <p class="next"><a class="button" href="effects.html">Next: Effects</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

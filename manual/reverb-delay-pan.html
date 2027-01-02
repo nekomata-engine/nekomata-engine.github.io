@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Reverb, delay and pan · Nekomata</title>
+<meta name="description" content="Placing sounds in a room, and the settings of the reverb and the delay.">
+<meta property="og:title" content="Reverb, delay and pan · Nekomata">
+<meta property="og:description" content="Placing sounds in a room, and the settings of the reverb and the delay.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html" aria-current="page">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="reverb-delay-and-pan">Reverb, delay and pan</h1>
+    <p class="lead">Placing sounds in a room, and the settings of the reverb and the delay.</p>
+    <nav class="toc" aria-label="On this page"><a href="#reverb">Reverb</a><a href="#delay">Delay</a><a href="#what-goes-to-the-reverb-and-the-delay">What goes to the reverb and the delay</a><a href="#pan">Pan</a><a href="#sends-settings">Sends settings</a><a href="#spaces">Spaces</a></nav>
+    
+    
+    <div class="prose"><p>These place a synth sound in space. The <strong>reverb</strong> is a room that all sounds
+share, the <strong>delay</strong> repeats a sound as echoes, and <strong>pan</strong> puts it to the left
+or right. All three are fields of an <a href="synth.html">instrument</a>. The reverb and the
+delay are together called the <strong>sends</strong>.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span>
+    <span class="t-e">synth</span>.sfx({ model = <span class="t-e">synth</span>.STRING, reverb = <span class="t-n">0.4</span>, pan = -<span class="t-n">0.7</span> })
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span>
+    <span class="t-e">synth</span>.sfx({ model = <span class="t-e">synth</span>.MODAL, delay_send = <span class="t-n">0.5</span>, pan = <span class="t-n">0.7</span> })
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"LEFT: a string in a room"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"RIGHT: a bell with echoes"</span>, <span class="t-n">4</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><p>An instrument sets how much of it goes to the reverb and the delay. How the
+reverb and the delay themselves sound is set for the whole project, in its
+<a href="reverb-delay-pan.html#sends-settings">sends settings</a>. A game can switch between several of those,
+its <a href="reverb-delay-pan.html#spaces">spaces</a>.</p>
+<h2 id="reverb"><a href="#reverb">Reverb</a></h2><p>An instrument&#39;s <code>reverb</code> (number, <code>0..1</code>, default <code>0</code>) is how much of it goes to
+the room. Both its parts share it. Write it beside <code>parts</code>, or among the fields
+of an instrument without <code>parts</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">synth</span>.sfx({ model = <span class="t-e">synth</span>.STRING, reverb = <span class="t-n">0.4</span> })
+<span class="t-e">synth</span>.music({ reverb = <span class="t-n">0.6</span>, parts = { { model = <span class="t-e">synth</span>.VA }, { model = <span class="t-e">synth</span>.FM2 } } })</code></pre></div><p>The room returns a different sound on the left and on the right, so a sound with
+reverb is wide. The reverb is Mutable Instruments&#39; reverb from Rings and
+Elements.</p>
+<h2 id="delay"><a href="#delay">Delay</a></h2><p>An instrument&#39;s <code>delay_send</code> (number, <code>0..1</code>, default <code>0</code>) is how much of it goes
+to the delay. Both its parts share it. Write it where <code>reverb</code> goes:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">synth</span>.sfx({ model = <span class="t-e">synth</span>.MODAL, delay_send = <span class="t-n">0.5</span> })
+<span class="t-e">synth</span>.music({ reverb = <span class="t-n">0.3</span>, delay_send = <span class="t-n">0.4</span>, parts = { { model = <span class="t-e">synth</span>.VA } } })</code></pre></div><p>Don&#39;t confuse it with a part&#39;s <code>delay</code>, which is how many ms after the note-on
+the part starts.</p>
+<p>By default an echo comes every 300 ms. Each is quieter and darker than the one
+before, and they alternate between left and right. The echoes don&#39;t go through
+the reverb.</p>
+<h2 id="what-goes-to-the-reverb-and-the-delay"><a href="#what-goes-to-the-reverb-and-the-delay">What goes to the reverb and the delay</a></h2><ul>
+<li>Every synth voice can, with a model or a <a href="samples.html">sample</a>.
+<a href="sound-files.html">Music files</a> can&#39;t.</li>
+<li>A voice goes there after its <code>volume</code> and the pause menu&#39;s volume for it. With
+the SFX or Music slider at zero, its reverb and echoes are silent too.</li>
+<li>The reverb and the echoes ring on after the note ends. A
+<a href="live-reload.html#reset">reset</a> silences them.</li>
+<li>In a song, the step commands
+<a href="step-commands.html#srv-and-sdl-reverb-and-delay"><code>SRV</code> and <code>SDL</code></a> set the two
+levels for a note.</li>
+</ul>
+<h2 id="pan"><a href="#pan">Pan</a></h2><p>An instrument&#39;s <code>pan</code> (number, <code>-1..1</code>, default <code>0</code>) is where it sits: <code>-1</code> is
+hard left, <code>1</code> is hard right. Write it where <code>reverb</code> goes:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">synth</span>.sfx({ model = <span class="t-e">synth</span>.BASS_DRUM, pan = -<span class="t-n">0.5</span> })
+<span class="t-e">synth</span>.music({ pan = <span class="t-n">0.3</span>, parts = { { model = <span class="t-e">synth</span>.VA }, { model = <span class="t-e">synth</span>.FM2 } } })</code></pre></div><p>Each entry of <code>parts</code> can have a <code>pan</code> of its own (<code>-1..1</code>, default <code>0</code>): how far
+that part sits from the instrument&#39;s pan. This makes a sound wide, and the
+instrument&#39;s pan still moves the whole. In an instrument without <code>parts</code>, <code>pan</code> is
+the instrument&#39;s.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- Two detuned saws, one to each side.</span>
+<span class="t-e">synth</span>.music({
+  parts = {
+    { model = <span class="t-e">synth</span>.VA, detune = -<span class="t-n">6</span>, pan = -<span class="t-n">0.6</span> },
+    { model = <span class="t-e">synth</span>.VA, detune = <span class="t-n">6</span>, pan = <span class="t-n">0.6</span> },
+  },
+})</code></pre></div><p>To move a voice while it plays, a game calls
+<a href="synth.html"><code>synth.set_pan</code></a> and a song uses the
+<a href="step-commands.html#pan-left-and-right"><code>PAN</code></a> step command. Both move all parts
+together. A <a href="synth.html#modulators">modulator</a> aimed at <code>synth.PAN</code> moves its own
+part. Here a sine LFO moves the sound from side to side:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">synth</span>.music({
+  model = <span class="t-e">synth</span>.VA,
+  mods = {
+    { shape = <span class="t-e">synth</span>.ADSR, dest = <span class="t-e">synth</span>.LEVEL, release = <span class="t-n">200</span> },
+    { lfo = <span class="t-e">synth</span>.LFO_SINE, rate = <span class="t-n">0.5</span>, dest = <span class="t-e">synth</span>.PAN, amount = <span class="t-n">0.8</span> },
+  },
+})</code></pre></div><p>A part&#39;s place is the sum of all these: the instrument&#39;s pan, the part&#39;s own, the
+voice&#39;s (<code>synth.set_pan</code> or <code>PAN</code>) and the modulators&#39;. The sum is kept within
+<code>-1..1</code>: in an instrument with <code>pan = 0.5</code>, a part with <code>pan = 0.75</code> is hard
+right.</p>
+<p>What pan does to the loudness and the sends:</p>
+<ul>
+<li>The loudness stays the same as a voice moves. For that, a hard-panned voice is
+a little louder on its side (√2, about 3 dB). A voice in the center is as loud
+as one without <code>pan</code>.</li>
+<li>The delay hears a voice where it sits. With the delay&#39;s <code>width</code> at <code>0</code>, the
+echoes come from the voice&#39;s side. At <code>1</code>, they alternate and start on the
+left, whatever the pan.</li>
+<li>The reverb comes back from both sides. It is a little quieter (3 dB) for a
+hard-panned voice.</li>
+<li>A <a href="instrument-editor.html#bouncing-instruments">bounced instrument</a> without the
+sends is centered, because the game pans the sound when it plays it. With the
+sends it keeps every pan: the instrument&#39;s, its parts&#39; and the modulators&#39;.</li>
+</ul>
+<h2 id="sends-settings"><a href="#sends-settings">Sends settings</a></h2><p>The settings of the reverb and the delay are in <code>sends.lua</code>, in the project&#39;s
+root. The file is optional. You can write it by hand, or turn the encoders
+(round dials) in the tools window&#39;s <a href="tools.html#sends">Sends tab</a>. It returns a
+table of plain values:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">return</span> {
+  reverb = {
+    decay = <span class="t-n">0.5</span>, <span class="t-c">-- 0..1: a short room to a long hall</span>
+    tone = <span class="t-n">0.5</span>,  <span class="t-c">-- 0..1: dark to bright</span>
+    level = <span class="t-n">0.5</span>, <span class="t-c">-- 0..1: how loud the room returns</span>
+  },
+  delay = {
+    time = <span class="t-n">300</span>,     <span class="t-c">-- 1..2000 ms between echoes</span>
+    feedback = <span class="t-n">0.4</span>, <span class="t-c">-- 0..1: one echo to a long trail</span>
+    tone = <span class="t-n">0.5</span>,     <span class="t-c">-- 0..1: how bright the echoes stay</span>
+    width = <span class="t-n">1</span>,      <span class="t-c">-- 0..1: echoes from each voice's side to alternating sides</span>
+    level = <span class="t-n">0.5</span>,    <span class="t-c">-- 0..1: how loud the echoes return</span>
+  },
+}</code></pre></div><p>These values are the defaults. They apply when there is no <code>sends.lua</code>, and to
+each key you leave out.</p>
+<p>The file can&#39;t use Lua&#39;s standard library. A mistake in it gives a warning that
+names the problem:</p>
+<ul>
+<li>When the file has an error or doesn&#39;t return a table, all settings keep their
+defaults.</li>
+<li>When a value is out of its range or isn&#39;t a number, that setting keeps its
+default.</li>
+<li>A key that doesn&#39;t exist is ignored.</li>
+</ul>
+<p>In <code>nekomata dev</code>, saving the file applies it at once. Your script doesn&#39;t run
+again, songs play on, and what already rings goes on. When the delay&#39;s <code>time</code>
+changes, the echoes glide to the new time, which bends their pitch on the way.</p>
+<p><code>sends.lua</code> is part of an export, like the project&#39;s other files. The tools
+window reads it too, so an instrument sounds there as in the game. It plays
+through the space that is open in the Sends tab.</p>
+<h2 id="spaces"><a href="#spaces">Spaces</a></h2><p>A <strong>space</strong> is a set of sends settings with a name. With spaces, a cave can echo
+and a title screen can be dry. <code>sends.lua</code> is the <strong>default space</strong>. Each file in
+the <code>sends/</code> folder is another one, named after its file:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>my_game/
+  sends.lua      -- the default space
+  sends/
+    cave.lua     -- the space "cave"
+    hall.lua     -- the space "hall"</code></pre></div><p>The files have the format of <code>sends.lua</code>, with the same defaults and warnings.
+A file named <code>sends/default.lua</code> is skipped with a warning, because <code>default</code> is
+the name of the default space.</p>
+<p><code>synth.space(name)</code> switches to a space:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">synth</span>.space(<span class="t-s">"cave"</span>) <span class="t-c">-- the settings of sends/cave.lua</span>
+<span class="t-e">synth</span>.space()       <span class="t-c">-- back to the default space</span></code></pre></div><ul>
+<li>The switch applies at once. There is still one reverb and one delay, so what
+already rings goes on with the new settings.</li>
+<li>A name without a file raises an error. It names the missing file and the
+spaces there are.</li>
+<li>A game starts in the default space, and a reset goes back to it.</li>
+<li>A song never changes the space.</li>
+<li>Lua can&#39;t change the settings themselves. They are only in the files.</li>
+</ul>
+<p>All spaces are read when the game starts. A mistake in one gives its warning
+then, and a switch reads no file. The <code>sends/</code> files are part of an export. In
+<code>nekomata dev</code>, saving, adding or removing one never runs your script again.
+When you remove the file of the space that plays, its settings stay until the
+next switch, with a warning.</p></div>
+    <p class="next"><a class="button" href="songs.html">Next: Songs</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

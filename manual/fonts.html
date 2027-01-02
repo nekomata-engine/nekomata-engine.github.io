@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Fonts · Nekomata</title>
+<meta name="description" content="Using your own font for the game&#39;s text.">
+<meta property="og:title" content="Fonts · Nekomata">
+<meta property="og:description" content="Using your own font for the game&#39;s text.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html" aria-current="page">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="fonts">Fonts</h1>
+    <p class="lead">Using your own font for the game&#39;s text.</p>
+    <nav class="toc" aria-label="On this page"><a href="#what-uses-the-font">What uses the font</a><a href="#japanese-chinese-and-korean">Japanese, Chinese and Korean</a><a href="#choosing-the-scripts">Choosing the scripts</a><a href="#other-options">Other options</a></nav>
+    
+    
+    <div class="prose"><p>A <code>font.png</code> in your project replaces the built-in font in the text your game draws. You
+make it from a <code>.ttf</code> or <code>.otf</code> file:</p>
+<ol>
+<li><p>In your project&#39;s folder, run <code>nekomata font bake &lt;font.ttf&gt; &lt;size&gt;</code>. It writes
+<code>font.png</code> there, next to your <code>main.lua</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">nekomata</span> font bake my_font.ttf 12</code></pre></div></li>
+<li><p>Start the game again. A running game doesn&#39;t reload the font.</p>
+</li>
+<li><p>Draw text as before, with <code>gfx.text</code> and <code>gfx.text_ex</code>. Nothing changes in your code.</p>
+</li>
+</ol>
+<p><strong>The size</strong> has to be the one the font was designed at, because a pixel font is only
+sharp there. Some of them: monogram <code>15</code>, Silver <code>18</code>, Misaki Gothic <code>8</code>, Geist Pixel <code>16</code>.</p>
+<p><code>nekomata export</code> includes <code>font.png</code>. Without the file, the game uses the built-in font,
+monogram. It does so too when <code>font.png</code> isn&#39;t one that <code>nekomata font bake</code> wrote, and
+says so in the terminal.</p>
+<h2 id="what-uses-the-font"><a href="#what-uses-the-font">What uses the font</a></h2><ul>
+<li><strong>Your game&#39;s text:</strong> <code>gfx.text</code>, <code>gfx.text_ex</code> and <code>neko.measure_text</code>.</li>
+<li><strong>Not Nekomata&#39;s own text:</strong> the pause menu, the debug overlay with the FPS, the error
+overlay and the tools window keep the built-in font, so a font of another size can&#39;t
+break them.</li>
+</ul>
+<p>Each font has its own line height, which <code>neko.measure_text</code> returns: Misaki Gothic&#39;s is 8
+pixels and Silver&#39;s is 21. Both stay sharp at a whole <code>scale</code>.</p>
+<h2 id="japanese-chinese-and-korean"><a href="#japanese-chinese-and-korean">Japanese, Chinese and Korean</a></h2><p>The built-in font has Latin letters and part of Greek and Cyrillic
+(<a href="credits-and-license.html#credits">Credits</a>), but no Japanese, Chinese or Korean. For
+those, bake a pixel font that has them.
+<a href="https://poppyworks.itch.io/silver">Silver</a> (CC-BY-4.0) has letters of about 5×9 pixels
+for many European languages, about 8,000 Chinese characters and about 2,000 Korean
+syllables:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">nekomata</span> font bake Silver.ttf 18</code></pre></div><p><a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/custom_font"><code>examples/custom_font</code></a>
+uses it to show English, Cyrillic, Greek, Japanese and Korean on one screen.</p>
+<h2 id="choosing-the-scripts"><a href="#choosing-the-scripts">Choosing the scripts</a></h2><p><code>font.png</code> holds every letter that the font has, from all the scripts below. Letters the
+font doesn&#39;t have take no space. To make the file smaller, choose with <code>--scripts</code>, a list
+with commas:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c"># Everything but the Chinese characters, about 21,000</span>
+<span class="t-e">nekomata</span> font bake misaki_gothic.ttf 8 --scripts all,-cjk
+
+<span class="t-c"># Only what a Korean game needs</span>
+<span class="t-e">nekomata</span> font bake silver.ttf 18 --scripts latin,latin-ext,punct,korean</code></pre></div><p><code>all</code> is the default, <code>none</code> is the empty list, and a <code>-</code> in front of a name takes it out.
+The list can&#39;t start with a <code>-</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Also</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>latin</code></td>
+<td></td>
+<td>the letters, digits and signs of English</td>
+</tr>
+<tr>
+<td><code>latin-ext</code></td>
+<td></td>
+<td>the accented letters of other languages, Vietnamese too</td>
+</tr>
+<tr>
+<td><code>greek</code></td>
+<td></td>
+<td>Greek</td>
+</tr>
+<tr>
+<td><code>cyrillic</code></td>
+<td></td>
+<td>Cyrillic</td>
+</tr>
+<tr>
+<td><code>punct</code></td>
+<td></td>
+<td>more punctuation, such as curly quotes</td>
+</tr>
+<tr>
+<td><code>arrows</code></td>
+<td></td>
+<td>arrows</td>
+</tr>
+<tr>
+<td><code>math</code></td>
+<td><code>math-ops</code></td>
+<td>mathematical signs</td>
+</tr>
+<tr>
+<td><code>box-drawing</code></td>
+<td><code>box</code></td>
+<td>lines and blocks for drawing boxes</td>
+</tr>
+<tr>
+<td><code>geometric</code></td>
+<td><code>shapes</code></td>
+<td>geometric shapes</td>
+</tr>
+<tr>
+<td><code>symbols</code></td>
+<td><code>misc-symbols</code></td>
+<td>other symbols</td>
+</tr>
+<tr>
+<td><code>cjk-punct</code></td>
+<td></td>
+<td>Japanese and Chinese punctuation</td>
+</tr>
+<tr>
+<td><code>hiragana</code></td>
+<td></td>
+<td>Hiragana</td>
+</tr>
+<tr>
+<td><code>katakana</code></td>
+<td></td>
+<td>Katakana</td>
+</tr>
+<tr>
+<td><code>hangul</code></td>
+<td><code>korean</code></td>
+<td>Korean</td>
+</tr>
+<tr>
+<td><code>halfwidth</code></td>
+<td></td>
+<td>half-width and full-width forms</td>
+</tr>
+<tr>
+<td><code>cjk</code></td>
+<td><code>han</code></td>
+<td>Chinese characters, which Japanese uses too</td>
+</tr>
+</tbody></table>
+</div><p><code>arrows</code>, <code>math</code>, <code>box-drawing</code>, <code>geometric</code> and <code>symbols</code> add only a few KB when the font
+has them.</p>
+<h2 id="other-options"><a href="#other-options">Other options</a></h2><ul>
+<li><code>--out &lt;path&gt;</code> writes the file somewhere else:
+<code>nekomata font bake silver.ttf 18 --out my_proj/font.png</code>.</li>
+<li><code>--no-cjk</code> is the old way to write <code>--scripts all,-cjk</code>. It still works, with a warning,
+and a future major version removes it.</li>
+</ul>
+<p>The same font, size and scripts always make exactly the same file. It holds the picture of
+the letters, and their measures in a zTXt chunk of the PNG.</p></div>
+    <p class="next"><a class="button" href="3d.html">Next: 3D</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Shaders · Nekomata</title>
+<meta name="description" content="Changing the finished picture with GLSL.">
+<meta property="og:title" content="Shaders · Nekomata">
+<meta property="og:description" content="Changing the finished picture with GLSL.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html" aria-current="page">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="shaders">Shaders</h1>
+    <p class="lead">Changing the finished picture with GLSL.</p>
+    <nav class="toc" aria-label="On this page"><a href="#shader-files">Shader files</a><a href="#changing-a-shader-while-the-game-runs">Changing a shader while the game runs</a><a href="#screenshots-dont-show-the-shader">Screenshots don&#39;t show the shader</a><a href="#learning-more">Learning more</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/shader.html">
+  <img src="../shots/shader.png" alt="" loading="lazy" width="320" height="180"><b>Shader</b><span>Post-processing shaders.</span></a></li><li><a class="card" href="../play/playdate.html">
+  <img src="../shots/playdate.png" alt="" loading="lazy" width="320" height="180"><b>One-bit screen</b><span>A Playdate-like screen made with a shader.</span></a></li></ul></aside>
+    <div class="prose"><p>A shader is a small program, written in GLSL, that changes the finished picture on the
+graphics card. Use one for a CRT screen, a vignette, or to change all the colors.</p>
+<p>This one takes the color out of the picture and brings it back. It needs two files besides
+<code>main.lua</code>, because <a href="shaders.html#shader-files">platforms use two versions of GLSL</a>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  <span class="t-e">gfx</span>.shader_set(<span class="t-s">"gray"</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.shader_uniform(<span class="t-s">"u_amount"</span>, <span class="t-n">0.5</span> + <span class="t-n">0.5</span> * math.sin(<span class="t-e">neko</span>.elapsed))
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-n">160</span>, <span class="t-n">90</span>, <span class="t-n">40</span>, <span class="t-e">gfx</span>.COLOR_ORANGE)
+<span class="t-k">end</span></code></pre></div><p><code>shaders/gray.fs</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>#version <span class="t-n">330</span>
+
+<span class="t-k">in</span> <span class="t-k">vec2</span> fragTexCoord;
+<span class="t-k">uniform</span> <span class="t-k">sampler2D</span> texture0;
+<span class="t-k">uniform</span> <span class="t-k">float</span> u_amount;
+<span class="t-k">out</span> <span class="t-k">vec4</span> finalColor;
+
+<span class="t-k">void</span> main() {
+  <span class="t-k">vec3</span> color = texture(texture0, fragTexCoord).rgb;
+  <span class="t-k">float</span> gray = dot(color, <span class="t-k">vec3</span>(<span class="t-n">0.299</span>, <span class="t-n">0.587</span>, <span class="t-n">0.114</span>));
+  finalColor = <span class="t-k">vec4</span>(mix(color, <span class="t-k">vec3</span>(gray), u_amount), <span class="t-n">1.0</span>);
+}</code></pre></div><p><code>shaders/gray_es.fs</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>#version <span class="t-n">100</span>
+
+<span class="t-k">precision</span> <span class="t-k">mediump</span> <span class="t-k">float</span>;
+
+<span class="t-k">varying</span> <span class="t-k">vec2</span> fragTexCoord;
+<span class="t-k">uniform</span> <span class="t-k">sampler2D</span> texture0;
+<span class="t-k">uniform</span> <span class="t-k">float</span> u_amount;
+
+<span class="t-k">void</span> main() {
+  <span class="t-k">vec3</span> color = texture2D(texture0, fragTexCoord).rgb;
+  <span class="t-k">float</span> gray = dot(color, <span class="t-k">vec3</span>(<span class="t-n">0.299</span>, <span class="t-n">0.587</span>, <span class="t-n">0.114</span>));
+  gl_FragColor = <span class="t-k">vec4</span>(mix(color, <span class="t-k">vec3</span>(gray), u_amount), <span class="t-n">1.0</span>);
+}</code></pre></div><p>Both functions work in every callback:</p>
+<ul>
+<li><code>gfx.shader_set(name)</code>: runs the shader <code>shaders/&lt;name&gt;.fs</code> over the picture, with
+<code>shaders/&lt;name&gt;.vs</code> too if there is one. <code>nil</code> turns it off. Call it once and not every
+frame, because each call loads the files again. When there is no such file, the terminal
+shows an error and no shader runs.</li>
+<li><code>gfx.shader_uniform(name, value)</code>: gives the shader a value, which it reads as a
+<code>uniform</code>. A number becomes a <code>float</code>, and a table of 2, 3 or 4 numbers a <code>vec2</code>, <code>vec3</code>
+or <code>vec4</code>. Any other value raises an error. A value stays until you set another one, so
+call this every frame only for what changes. A name the shader doesn&#39;t have does
+nothing. With no shader on, the value is lost, and a new shader starts without the old
+one&#39;s values.</li>
+</ul>
+<p><a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/shader"><code>examples/shader</code></a> has a
+CRT effect and one with the Game Boy&#39;s colors, each for all platforms.</p>
+<h2 id="shader-files"><a href="#shader-files">Shader files</a></h2><div class="scroll"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Used on</th>
+<th>Its GLSL</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>shaders/&lt;name&gt;.fs</code></td>
+<td>Windows, macOS and Linux</td>
+<td><code>#version 330</code>: <code>in</code> and <code>out</code>, <code>texture(...)</code>, and an <code>out vec4</code> such as <code>finalColor</code> for the result</td>
+</tr>
+<tr>
+<td><code>shaders/&lt;name&gt;_es.fs</code></td>
+<td>the web, Android and Linux on ARM (Raspberry Pi)</td>
+<td><code>#version 100</code>, for WebGL 1 and GLES 2: <code>precision mediump float;</code>, <code>varying</code>, <code>texture2D(...)</code>, and <code>gl_FragColor</code> for the result</td>
+</tr>
+</tbody></table>
+</div><p>Write both if your game goes to the web, Android or a Raspberry Pi. When a platform&#39;s file is
+missing, the engine tries the other one, but the graphics card may refuse it because of its
+GLSL version. The game then runs without a shader. The same goes for <code>.vs</code> files.</p>
+<p>Three inputs are there on every platform: <code>texture0</code> is the picture, <code>fragTexCoord</code> the
+place in it, and <code>fragColor</code> the color it is drawn with, which is white.</p>
+<p><code>nekomata export</code> includes every <code>.fs</code> and <code>.vs</code> file in <code>shaders/</code>.</p>
+<h2 id="changing-a-shader-while-the-game-runs"><a href="#changing-a-shader-while-the-game-runs">Changing a shader while the game runs</a></h2><p>In <code>nekomata dev</code>, saving the active shader&#39;s <code>.fs</code> or <code>.vs</code> file loads it again and keeps the
+uniforms. If it doesn&#39;t compile, the terminal shows the error, and the last version that
+worked stays on.</p>
+<h2 id="screenshots-dont-show-the-shader"><a href="#screenshots-dont-show-the-shader">Screenshots don&#39;t show the shader</a></h2><p>The shader runs on the picture at the window&#39;s size, so a CRT&#39;s lines are smooth.
+Screenshots (F8 or Cmd/Ctrl + F) and GIFs (F9 or Cmd/Ctrl + G) are saved at the game&#39;s size,
+320×180 by default, from before the shader. To record it, use your system&#39;s screenshot or
+recording tool on the window.</p>
+<h2 id="learning-more"><a href="#learning-more">Learning more</a></h2><ul>
+<li><a href="https://www.raylib.com/examples/shaders/loader.html?name=shaders_postprocessing">raylib&#39;s shader demo</a></li>
+<li><a href="https://github.com/raysan5/raylib/blob/master/examples/shaders/shaders_postprocessing.c">Its source</a></li>
+</ul></div>
+    <p class="next"><a class="button" href="synth.html">Next: Synth</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

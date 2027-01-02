@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Models · Nekomata</title>
+<meta name="description" content="The sound sources of the synth, one by one.">
+<meta property="og:title" content="Models · Nekomata">
+<meta property="og:description" content="The sound sources of the synth, one by one.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html" aria-current="page">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="models">Models</h1>
+    <p class="lead">The sound sources of the synth, one by one.</p>
+    <nav class="toc" aria-label="On this page"><a href="#held-models">Held models</a><a href="#noise-models">Noise models</a><a href="#struck-models">Struck models</a><a href="#how-loud-each-model-is">How loud each model is</a></nav>
+    
+    
+    <div class="prose"><p>A <strong>model</strong> is what makes a part&#39;s sound: one of 23 ways to generate it, from
+plain oscillators to drums. Pick one with <code>model</code>. Without it a part plays
+<code>synth.VA</code>.</p>
+<p>This game plays the models one after another. Press right for the next one and
+<code>BTN1</code> to hear it again:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>Models = {
+  <span class="t-s">"VA"</span>, <span class="t-s">"WAVESHAPING"</span>, <span class="t-s">"FM2"</span>, <span class="t-s">"FORMANT"</span>, <span class="t-s">"ADDITIVE"</span>, <span class="t-s">"WAVETABLE"</span>, <span class="t-s">"CHORDS"</span>,
+  <span class="t-s">"SPEECH"</span>, <span class="t-s">"VA_VCF"</span>, <span class="t-s">"PHASE_DISTORTION"</span>, <span class="t-s">"WAVE_TERRAIN"</span>, <span class="t-s">"STRING_MACHINE"</span>,
+  <span class="t-s">"CHIPTUNE"</span>, <span class="t-s">"SWARM"</span>, <span class="t-s">"FILTERED_NOISE"</span>, <span class="t-s">"PARTICLE"</span>, <span class="t-s">"STRING"</span>, <span class="t-s">"MODAL"</span>,
+  <span class="t-s">"BASS_DRUM"</span>, <span class="t-s">"SNARE"</span>, <span class="t-s">"HI_HAT"</span>, <span class="t-s">"RIDE"</span>, <span class="t-s">"SIX_OP"</span>,
+}
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { index = <span class="t-n">1</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">local</span> next_one = <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.RIGHT)
+  <span class="t-k">if</span> next_one <span class="t-k">then</span>
+    State.index = State.index % #Models + <span class="t-n">1</span>
+  <span class="t-k">end</span>
+  <span class="t-k">if</span> next_one <span class="t-k">or</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    <span class="t-e">synth</span>.sfx({ model = synth[Models[State.index]], freq = <span class="t-n">220</span>,
+                harmonics = <span class="t-n">0.5</span>, timbre = <span class="t-n">0.3</span>, morph = <span class="t-n">0.6</span>, decay = <span class="t-n">600</span> })
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"synth."</span> .. Models[State.index], <span class="t-n">10</span>, <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><p>Every model has the same three controls, <code>harmonics</code>, <code>timbre</code> and <code>morph</code>,
+<code>0..1</code> each (default <code>0.5</code>). They mean something different on each model. Every
+model also has a second output, which <code>aux</code> blends in (see
+<a href="synth.html#tone">Tone</a>). An LFO or an envelope on a control brings most models to
+life: see <a href="synth.html#modulators">Modulators</a>.</p>
+<p>The models come from Mutable Instruments Plaits, except <code>synth.RIDE</code>, which is
+nekomata&#39;s own. How loud each one plays is <a href="models.html#how-loud-each-model-is">at the
+end</a>.</p>
+<h2 id="held-models"><a href="#held-models">Held models</a></h2><p>These sound for as long as their envelope lets them.</p>
+<h3 id="synthva-virtual-analog"><a href="#synthva-virtual-analog"><code>synth.VA</code>: virtual analog</a></h3><p>Two classic oscillators mixed. In tune everywhere.</p>
+<ul>
+<li><code>timbre</code> brings in a square: a thin pulse, then an even square, then a square
+hard-synced for a tearing, vocal edge.</li>
+<li><code>morph</code> shapes the other oscillator, from a triangle at <code>0</code> through notched
+saws. Toward <code>1</code> it fades out and leaves the square.</li>
+<li><code>harmonics</code> detunes the other oscillator: in unison at <code>0.5</code>, then up or down
+through a fifth, an octave, and an octave and a fifth, to two octaves.</li>
+<li><code>aux</code> is two hard-synced oscillators.</li>
+</ul>
+<p>Keep <code>timbre</code> below <code>0.5</code> for clean pulses (around <code>0.3</code> is hollow and reedy),
+and above <code>0.6</code> for sync leads. A slow LFO on <code>timbre</code> is pulse-width
+modulation.</p>
+<h3 id="synthwaveshaping-folded-triangle"><a href="#synthwaveshaping-folded-triangle"><code>synth.WAVESHAPING</code>: folded triangle</a></h3><p>A triangle bent by a waveshaper, then folded back on itself, for hollow to
+metallic tones. In tune.</p>
+<ul>
+<li><code>harmonics</code> picks the waveshaper&#39;s curve: a straight line at <code>0.5</code>, rounder or
+bumpier on either side.</li>
+<li><code>timbre</code> folds harder, for more overtones: gentle below <code>0.3</code>, growling from
+<code>0.4</code> to <code>0.6</code>, glassy and metallic above.</li>
+<li><code>morph</code> skews the triangle toward a ramp.</li>
+<li><code>aux</code> folds a sine, in another way.</li>
+</ul>
+<p>An envelope on <code>timbre</code> makes a fold that opens on the attack and settles.</p>
+<h3 id="synthfm2-two-operator-fm"><a href="#synthfm2-two-operator-fm"><code>synth.FM2</code>: two-operator FM</a></h3><p>One sine bends the phase of another, for bells, electric pianos and basses.</p>
+<ul>
+<li><code>harmonics</code> sets the frequency ratio between them, and stays longer on musical
+ratios. Only whole ratios sit still: around <code>0.23</code> it is 1:1 (like a saw),
+around <code>0.47</code> it is 2:1 (hollow, like a clarinet). Just above each (<code>0.25</code>,
+<code>0.5</code>) a slightly detuned ratio beats against the note and sounds a few cents
+sharp.</li>
+<li><code>timbre</code> sets how far the phase bends: <code>0.2</code> to <code>0.5</code> for keys and basses,
+above <code>0.6</code> for bells and clangs.</li>
+<li><code>morph</code> adds feedback, grittier below <code>0.5</code> and noisier above.</li>
+<li><code>aux</code> is a sine an octave down, bent by the main sound.</li>
+</ul>
+<p>An envelope on <code>timbre</code> that falls from the attack is the classic FM pluck.</p>
+<h3 id="synthformant-vowel-like-bursts"><a href="#synthformant-vowel-like-bursts"><code>synth.FORMANT</code>: vowel-like bursts</a></h3><p>Short bursts of a sine, restarted on every cycle of the note. It sounds like a
+vowel or a resonant filter.</p>
+<ul>
+<li><code>timbre</code> sets the burst&#39;s frequency (the formant).</li>
+<li><code>harmonics</code> sets the ratio of a second formant. Below <code>0.5</code> the plain note
+bleeds in.</li>
+<li><code>morph</code> sets the shape of each burst.</li>
+<li><code>aux</code> makes the formant in another way, with a synced sine.</li>
+</ul>
+<p>A slow LFO on <code>timbre</code> makes it talk. Low notes play slightly sharp, about ten
+cents at C2, so tune bass parts by ear.</p>
+<h3 id="synthadditive-sine-harmonics"><a href="#synthadditive-sine-harmonics"><code>synth.ADDITIVE</code>: sine harmonics</a></h3><p>24 sine harmonics whose levels form a peak.</p>
+<ul>
+<li><code>timbre</code> moves the peak up the harmonics.</li>
+<li><code>morph</code> narrows the peak, from a broad spread to a single harmonic.</li>
+<li><code>harmonics</code> adds ripples to it.</li>
+<li><code>aux</code> is an organ, with eight harmonics like drawbars.</li>
+</ul>
+<p>Keep <code>timbre</code> below <code>0.4</code> for a sound whose pitch is the note. A narrow peak
+high up is heard as that harmonic, an octave or more above.</p>
+<h3 id="synthwavetable-a-grid-of-waves"><a href="#synthwavetable-a-grid-of-waves"><code>synth.WAVETABLE</code>: a grid of waves</a></h3><p>Single-cycle waves in banks of 8 by 8, blended with their neighbours.</p>
+<ul>
+<li><code>timbre</code> and <code>morph</code> pick a column and a row of the bank.</li>
+<li><code>harmonics</code> picks the bank. Past the middle it goes back down the banks, and
+steps between waves instead of blending them.</li>
+<li><code>aux</code> is the same sound at 5-bit resolution, for a lo-fi edge.</li>
+</ul>
+<p>The first bank (<code>harmonics</code> below <code>0.25</code>) is soft, 6 dB or more quieter than
+<code>synth.VA</code>. The banks from <code>0.3</code> up are brighter and louder. A slow LFO on
+<code>morph</code> sweeps through the waves.</p>
+<h3 id="synthchords-four-note-chords"><a href="#synthchords-four-note-chords"><code>synth.CHORDS</code>: four-note chords</a></h3><p>A chord on one note.</p>
+<ul>
+<li><code>harmonics</code> picks the chord: octaves, fifth, sus4, minor, minor 7th, minor
+9th, minor 11th, 6/9, major 9th, major 7th, major.</li>
+<li><code>timbre</code> picks its inversion.</li>
+<li><code>morph</code> goes from organ through string machine to wavetables.</li>
+<li><code>aux</code> is the root of the chord alone.</li>
+</ul>
+<p>A chord has no single pitch. Use it for pads and stabs over a bass, with the
+root as <code>freq</code>. An attack of tens of ms makes it a pad.</p>
+<h3 id="synthspeech-sung-vowels"><a href="#synthspeech-sung-vowels"><code>synth.SPEECH</code>: sung vowels</a></h3><ul>
+<li><code>morph</code> picks the vowel.</li>
+<li><code>timbre</code> shifts the formants, for a smaller or larger throat.</li>
+<li><code>harmonics</code> picks how the voice is made: a filtered pulse at <code>0</code>, 8-bit sines
+in the style of SAM at <code>0.5</code>, and LPC at <code>1</code>, the technique of speaking toys,
+which starts each note on a short consonant.</li>
+<li><code>aux</code> is the raw sound, before it is shaped into a vowel.</li>
+</ul>
+<p>A slow LFO or an envelope on <code>morph</code> moves through the vowels over a note, which
+makes it sound like singing. The SAM range is the quietest, whatever <code>timbre</code>
+and <code>morph</code> are; LPC, from <code>harmonics = 0.7</code> up, is some 12 dB louder. To make a
+SAM part louder, use <code>amp</code> and not the controls.</p>
+<p>With <code>words</code> it speaks words instead: see <a href="speech-and-dx7.html#speaking-your-own-words">Speech and DX7
+voices</a>.</p>
+<h3 id="synthva_vcf-virtual-analog-with-a-filter"><a href="#synthva_vcf-virtual-analog-with-a-filter"><code>synth.VA_VCF</code>: virtual analog with a filter</a></h3><p>One oscillator, with a second one an octave down, through a resonant low-pass
+filter that saturates when pushed. In tune.</p>
+<ul>
+<li><code>timbre</code> opens the filter, which follows the note: at <code>0.2</code> it sits on the
+note, and each <code>0.1</code> more opens it an octave. <code>0.3</code> to <code>0.5</code> is usual for a
+bass or a lead.</li>
+<li><code>harmonics</code> sets the resonance: none at <code>0.5</code>, more toward either end. Below
+<code>0.5</code> the filter is steeper (four poles), above it gentler but with a higher
+peak.</li>
+<li><code>morph</code> goes from a saw at <code>0</code> to a square at <code>0.5</code> and a thin pulse at
+<code>0.75</code>, then widens it again. The lower oscillator comes in near either end.</li>
+<li><code>aux</code> is the filter&#39;s high-pass.</li>
+</ul>
+<p>An AHD envelope on <code>timbre</code> is the classic filter sweep.</p>
+<h3 id="synthphase_distortion-like-casios-cz-synths"><a href="#synthphase_distortion-like-casios-cz-synths"><code>synth.PHASE_DISTORTION</code>: like Casio&#39;s CZ synths</a></h3><p>A sine read with a bent phase; a second oscillator does the bending. In tune.</p>
+<ul>
+<li><code>harmonics</code> sets the second oscillator&#39;s pitch against the note, snapping to
+musical ratios.</li>
+<li><code>timbre</code> sets how hard it bends, from a pure sine at <code>0</code> to a bright, resonant
+buzz.</li>
+<li><code>morph</code> skews the bend&#39;s shape.</li>
+<li><code>aux</code> lets the second oscillator run free, for clangorous, bell-like tones. On
+the main output it restarts on every cycle of the note, which sounds like a
+resonant filter sweeping.</li>
+</ul>
+<p>An envelope on <code>timbre</code> is the CZ&#39;s filter sweep.</p>
+<h3 id="synthwave_terrain-a-circle-over-a-landscape"><a href="#synthwave_terrain-a-circle-over-a-landscape"><code>synth.WAVE_TERRAIN</code>: a circle over a landscape</a></h3><p>A point travels in a circle over hills and valleys, and the height under it is
+the sound. In tune.</p>
+<ul>
+<li><code>harmonics</code> picks the landscape, and blends between neighbours: five smooth
+ones made of sines, then three made of wavetables. Those below about <code>0.6</code> are
+smooth and vocal.</li>
+<li><code>timbre</code> sets the circle&#39;s size, from a small one (soft, almost a sine) to one
+across the whole landscape (rich and bright).</li>
+<li><code>morph</code> slides the circle across the landscape, centred near <code>0.5</code>. A slow LFO
+on it makes the smooth landscapes shimmer.</li>
+<li><code>aux</code> reads the heights through a sine, for a brighter, folded tone.</li>
+</ul>
+<h3 id="synthstring_machine-a-1970s-string-ensemble"><a href="#synthstring_machine-a-1970s-string-ensemble"><code>synth.STRING_MACHINE</code>: a 1970s string ensemble</a></h3><p>A four-note chord of organ-like voices, each a mix of saws and squares an octave
+apart, through a low-pass filter and a three-voice chorus.</p>
+<ul>
+<li><code>harmonics</code> picks the chord: octaves, fifths, sus4, then minor and major
+chords up to elevenths.</li>
+<li><code>morph</code> sets the mix, from bright saws (like strings) to squares (like an
+organ).</li>
+<li><code>timbre</code> sets the filter&#39;s brightness. The chorus is strongest at either end
+of it, and off at <code>0.5</code>.</li>
+<li><code>aux</code> is a different blend of the ensemble: the chord&#39;s notes alternate
+between the two outputs, like a stereo pair.</li>
+</ul>
+<p>The lowest note of the chord is an octave above <code>freq</code>, so play it with
+<code>transpose = -12</code> to land on the note. An attack of 100 ms or more and a long
+release make the classic string pad.</p>
+<h3 id="synthchiptune-a-game-consoles-sound-chip"><a href="#synthchiptune-a-game-consoles-sound-chip"><code>synth.CHIPTUNE</code>: a game console&#39;s sound chip</a></h3><p>A chord of square waves, each hard-synced to its note, over a 32-step triangle
+bass.</p>
+<ul>
+<li><code>harmonics</code> picks the chord, as for <code>synth.STRING_MACHINE</code>.</li>
+<li><code>timbre</code> picks the voicing: each step raises the lowest note an octave.</li>
+<li><code>morph</code> goes from thin pulses at <code>0</code> through plain squares at <code>0.5</code> to
+buzzing, vocal ones at <code>1</code>.</li>
+<li><code>aux</code> is the bass alone, an octave below the note.</li>
+</ul>
+<p>The chord is an octave above <code>freq</code>, as in <code>synth.STRING_MACHINE</code>.</p>
+<h2 id="noise-models"><a href="#noise-models">Noise models</a></h2><p>Textures and effects, which follow <code>freq</code> only loosely.</p>
+<h3 id="synthswarm-a-cloud-of-saws"><a href="#synthswarm-a-cloud-of-saws"><code>synth.SWARM</code>: a cloud of saws</a></h3><p>Eight saw voices scattered around the note, in short grains. Its pitch is a
+cloud, never a clear note.</p>
+<ul>
+<li><code>harmonics</code> spreads their pitches, from a unison chorus at <code>0</code> to a wide
+cluster.</li>
+<li><code>timbre</code> sets how often new grains start, from a slow drift to a busy flutter.</li>
+<li><code>morph</code> goes from short separate blips at <code>0</code> to long glides that overlap into
+one moving tone at <code>1</code>.</li>
+<li><code>aux</code> plays the same grains as sines.</li>
+</ul>
+<p>Each note starts all its grains together, in a burst that slows down. A slow
+attack turns that into a pad.</p>
+<h3 id="synthfiltered_noise-wind-surf-engines-steam"><a href="#synthfiltered_noise-wind-surf-engines-steam"><code>synth.FILTERED_NOISE</code>: wind, surf, engines, steam</a></h3><p>Noise through a resonant filter whose cutoff is the note.</p>
+<ul>
+<li><code>timbre</code> sets the noise: slow random steps at <code>0</code>, then a gritty
+sample-and-hold buzz, then a smooth hiss toward <code>1</code>.</li>
+<li><code>harmonics</code> turns the filter from low-pass at <code>0</code> through band-pass at <code>0.5</code>
+to high-pass at <code>1</code>. A slow LFO on it makes the wind gust.</li>
+<li><code>morph</code> adds resonance, until the filter whistles at the note. From <code>0.6</code> up
+the whistle has a pitch you can play.</li>
+<li><code>aux</code> runs the noise through two band-passes instead, the second up to two
+octaves from the note, as <code>harmonics</code> sets.</li>
+</ul>
+<h3 id="synthparticle-crackle-and-rain"><a href="#synthparticle-crackle-and-rain"><code>synth.PARTICLE</code>: crackle and rain</a></h3><p>Random clicks, each ringing a filter tuned near the note.</p>
+<ul>
+<li><code>timbre</code> sets how many: a sparse crackle at <code>0</code>, rain toward <code>1</code>.</li>
+<li><code>harmonics</code> scatters each click&#39;s pitch around the note, up to four octaves.</li>
+<li><code>morph</code> below <code>0.5</code> smears the clicks into a wash like a reverb, most at <code>0</code>.
+Above <code>0.5</code> it makes the filters ring longer, until each click is a tiny bell.</li>
+<li><code>aux</code> is the bare clicks.</li>
+</ul>
+<p>It is very quiet when sparse. With <code>timbre</code> at <code>0.8</code> and over, its level sits
+with the other models.</p>
+<h2 id="struck-models"><a href="#struck-models">Struck models</a></h2><p>Each note strikes these, and they fade out by themselves, like the instruments
+they imitate. Give one no envelope (no <code>shape</code>, envelope times or <code>mods</code>), and
+you hear its own decay:</p>
+<ul>
+<li>With <code>synth.sfx</code> it plays and ends by itself, once the sound has died away.</li>
+<li><code>synth.stop</code> fades it out over a second.</li>
+<li>The model holds its note for a second at most, then releases it. Only
+<code>synth.SIX_OP</code> notices, with a voice that sustains: it goes into its release,
+so <code>synth.sfx({ model = synth.SIX_OP, dx7 = &quot;brass&quot; })</code> ends by itself. To
+hold it longer, give it an <code>ADSR</code>.</li>
+<li>An instrument file writes this envelope out, as an <code>ADSR</code> on <code>synth.LEVEL</code> with
+an <code>attack</code> and <code>decay</code> of <code>0</code>, a <code>sustain</code> of <code>1</code>, a <code>release</code> of <code>1000</code> and a
+<a href="synth.html#modulators"><code>model_gate</code></a> of <code>1000</code>. That last one releases the model
+after a second. Without it, a part with <code>mods</code> holds its model for as long as
+the note.</li>
+<li>A part that is never loud enough to hear (with <code>amp = 0</code>, for example) ends
+after that second too.</li>
+</ul>
+<p>An envelope you do give still applies, so a short <code>decay</code> cuts the tail off. The
+<a href="synth.html#tone">low-pass gate</a> does nothing on these models.</p>
+<h3 id="synthstring-a-plucked-string"><a href="#synthstring-a-plucked-string"><code>synth.STRING</code>: a plucked string</a></h3><ul>
+<li><code>harmonics</code> changes what the string is made of: a buzzing, sitar-like bridge
+below <code>0.25</code>, a plain string around it, then stiffer and more bell-like toward
+<code>1</code>, with a little roughness at the top.</li>
+<li><code>timbre</code> brightens the pluck and the string.</li>
+<li><code>morph</code> sets how long it rings. Near <code>1</code> it rings on.</li>
+<li><code>aux</code> is the burst of noise that plucks it.</li>
+</ul>
+<p>Three strings take turns, so a new note lets the last one keep ringing. It is in
+tune with <code>harmonics</code> below about <code>0.3</code>. From <code>0.35</code> it goes flat (about 70
+cents at <code>0.4</code>, more above), and from <code>0.7</code> the pitch is lost. It is quiet at
+its defaults; with <code>timbre</code> and <code>morph</code> around <code>0.8</code> it is loud and in tune.</p>
+<h3 id="synthmodal-a-struck-bar-plate-or-bell"><a href="#synthmodal-a-struck-bar-plate-or-bell"><code>synth.MODAL</code>: a struck bar, plate or bell</a></h3><ul>
+<li><code>harmonics</code> stretches the partials, from squeezed and wooden at <code>0</code> to wide
+and bell-like toward <code>1</code>. Around <code>0.3</code> it is in tune. From about <code>0.6</code> you
+can&#39;t hear a pitch.</li>
+<li><code>timbre</code> brightens the strike.</li>
+<li><code>morph</code> sets how long it rings, from a dull knock to a long chime.</li>
+<li><code>aux</code> is the strike alone.</li>
+</ul>
+<p>The strike peaks hard. From <code>timbre</code> of about <code>0.2</code> up, one note goes past full
+scale (by 5 dB at the defaults), and the mix softly clips it. Keep <code>timbre</code> low,
+or turn <code>amp</code> down.</p>
+<h3 id="synthbass_drum-an-808-kick"><a href="#synthbass_drum-an-808-kick"><code>synth.BASS_DRUM</code>: an 808 kick</a></h3><ul>
+<li><code>harmonics</code> adds a punch to the attack, then past <code>0.5</code> drives it into
+distortion. Above <code>0.3</code> the punch raises the note by 20 to 100 cents. It also
+makes the kick louder: about 9 dB quieter than <code>synth.VA</code> at <code>0.2</code>, and as
+loud at <code>0.9</code>.</li>
+<li><code>timbre</code> goes from a soft thump to a clicky kick.</li>
+<li><code>morph</code> sets its decay, from a tight knock to a long boom.</li>
+<li><code>aux</code> is a kick in the style of the 909: a swept sine with a click.</li>
+</ul>
+<p>Its pitch is low: try a <code>freq</code> of 40 to 80 Hz.</p>
+<h3 id="synthsnare-an-808-snare"><a href="#synthsnare-an-808-snare"><code>synth.SNARE</code>: an 808 snare</a></h3><ul>
+<li><code>harmonics</code> goes from all drum body at <code>0</code> to all noise at <code>1</code>. More noise is
+louder: <code>0.5</code> to <code>0.7</code> sits with the other models. Above <code>0.7</code> with a long
+<code>morph</code> it peaks past full scale.</li>
+<li><code>timbre</code> tunes the body, from one deep mode to a brighter, ringing set of
+them.</li>
+<li><code>morph</code> sets its decay.</li>
+<li><code>aux</code> is a snare in the style of the 909.</li>
+</ul>
+<p>It has no clear pitch. Tune the body with <code>freq</code> and <code>timbre</code> together.</p>
+<h3 id="synthhi_hat-an-808-hi-hat"><a href="#synthhi_hat-an-808-hi-hat"><code>synth.HI_HAT</code>: an 808 hi-hat</a></h3><p>A metallic cluster of square waves.</p>
+<ul>
+<li><code>harmonics</code> blends in plain noise, for a softer hat.</li>
+<li><code>timbre</code> brightens it.</li>
+<li><code>morph</code> opens it, from a closed tick at <code>0</code> to a long open hat. It changes the
+length far more than the level.</li>
+<li><code>aux</code> is a harsher hat of ring-modulated oscillators, cut short once it falls
+to half its level.</li>
+</ul>
+<p>It is the quietest drum. It is loudest with <code>harmonics</code> near <code>1</code> and a low
+<code>timbre</code>, still a dB or two under the other drums.</p>
+<h3 id="synthride-a-ride-cymbal"><a href="#synthride-a-ride-cymbal"><code>synth.RIDE</code>: a ride cymbal</a></h3><p>A stick&#39;s clear ping over a wash in three bands. The high bands fade first, so
+it darkens as it rings.</p>
+<ul>
+<li><code>harmonics</code> takes the wash from pure metal at <code>0</code> to noise at <code>1</code>.</li>
+<li><code>timbre</code> goes from dark to bright.</li>
+<li><code>morph</code> sets its decay, from a short choke at <code>0</code> to about four seconds at
+<code>1</code>.</li>
+<li><code>aux</code> is the wash alone, so a little <code>aux</code> makes a washier ride.</li>
+</ul>
+<p><code>freq</code> tunes the ping and the metal: middle C is the ride&#39;s tip, a few notes
+lower its bell. For a crash, play a recording with a <a href="samples.html">sample part</a>.</p>
+<h3 id="synthsix_op-a-dx7-voice"><a href="#synthsix_op-a-dx7-voice"><code>synth.SIX_OP</code>: a DX7 voice</a></h3><p>6-op FM: six sine waves that bend each other&#39;s phase, arranged and shaped by a
+DX7 voice. The <code>dx7</code> option picks it, see <a href="speech-and-dx7.html#playing-a-dx7-voice">Playing a DX7
+voice</a>. In tune with every voice that
+ships with nekomata.</p>
+<ul>
+<li><code>harmonics</code> is how hard the note is struck. A voice made to respond to it gets
+louder and brighter toward <code>1</code>: <code>&quot;e_piano&quot;</code> plays about 9 dB louder at <code>0.9</code>
+than at <code>0.1</code>. Another voice sounds the same at any setting.</li>
+<li><code>timbre</code> brightens the voice above <code>0.5</code> and darkens it below.</li>
+<li><code>morph</code> makes its envelopes longer below <code>0.5</code> and shorter above.</li>
+</ul>
+<h2 id="how-loud-each-model-is"><a href="#how-loud-each-model-is">How loud each model is</a></h2><p>Measured at middle C with <code>amp = 1</code>. A held model plays at its defaults with an
+<code>ADSR</code> envelope at full sustain. A struck model plays at its defaults over its
+own decay. RMS is in dB below full scale, without what is too low to hear. The last column is the <strong>model init</strong>:
+what picking the model in the <a href="instrument-editor.html">instrument editor</a> sets.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Own decay</th>
+<th>RMS at defaults</th>
+<th>Model init: harmonics, timbre, morph; level; modulators</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>synth.VA</code></td>
+<td>no</td>
+<td>-11.5</td>
+<td>0.5, 0.3, 0.3; ADSR 5/150/0.08/300; LFO on timbre</td>
+</tr>
+<tr>
+<td><code>synth.WAVESHAPING</code></td>
+<td>no</td>
+<td>-12.7</td>
+<td>0.3, 0.4, 0.3; ADSR 5/200/0.08/300; AHD on timbre</td>
+</tr>
+<tr>
+<td><code>synth.FM2</code></td>
+<td>no</td>
+<td>-11.2</td>
+<td>0.47, 0.4, 0.5; ADSR 2/200/0.04/400; AHD on timbre</td>
+</tr>
+<tr>
+<td><code>synth.FORMANT</code></td>
+<td>no</td>
+<td>-13.9</td>
+<td>0.5, 0.5, 0.5; ADSR 20/200/0.2/300; LFO on timbre</td>
+</tr>
+<tr>
+<td><code>synth.ADDITIVE</code></td>
+<td>no</td>
+<td>-15.7</td>
+<td>0.1, 0.35, 0.4; ADSR 10/300/0.2/400; LFO on timbre</td>
+</tr>
+<tr>
+<td><code>synth.WAVETABLE</code></td>
+<td>no</td>
+<td>-18.0</td>
+<td>0.3, 0.5, 0.6; ADSR 5/300/0.25/300; LFO on morph</td>
+</tr>
+<tr>
+<td><code>synth.CHORDS</code></td>
+<td>no</td>
+<td>-12.5</td>
+<td>0.5, 0.4, 0.3; ADSR 15/400/0.4/500</td>
+</tr>
+<tr>
+<td><code>synth.SPEECH</code></td>
+<td>no</td>
+<td>-20.8</td>
+<td>0.5, 0.5, 0.3; ADSR 10/200/1/200; LFO on morph</td>
+</tr>
+<tr>
+<td><code>synth.SWARM</code></td>
+<td>no</td>
+<td>-14.8</td>
+<td>0.4, 0.7, 0.6; ADSR 200/300/0.2/600</td>
+</tr>
+<tr>
+<td><code>synth.FILTERED_NOISE</code></td>
+<td>no</td>
+<td>-13.4</td>
+<td>0.5, 0.9, 0.6; ADSR 5/200/0.25/300; LFO on harmonics</td>
+</tr>
+<tr>
+<td><code>synth.PARTICLE</code></td>
+<td>no</td>
+<td>-31.8</td>
+<td>0.3, 0.9, 0.7; ADSR 5/300/0.25/400</td>
+</tr>
+<tr>
+<td><code>synth.STRING</code></td>
+<td>yes</td>
+<td>-29.6</td>
+<td>0.2, 0.8, 0.8; its own decay</td>
+</tr>
+<tr>
+<td><code>synth.MODAL</code></td>
+<td>yes</td>
+<td>-23.4</td>
+<td>0.3, 0.1, 0.6; its own decay</td>
+</tr>
+<tr>
+<td><code>synth.BASS_DRUM</code></td>
+<td>yes</td>
+<td>-24.2</td>
+<td>0.2, 0.5, 0.7; its own decay</td>
+</tr>
+<tr>
+<td><code>synth.SNARE</code></td>
+<td>yes</td>
+<td>-21.1</td>
+<td>0.6, 0.5, 0.5; its own decay</td>
+</tr>
+<tr>
+<td><code>synth.HI_HAT</code></td>
+<td>yes</td>
+<td>-23.5</td>
+<td>0.9, 0.1, 0.8; its own decay</td>
+</tr>
+<tr>
+<td><code>synth.VA_VCF</code></td>
+<td>no</td>
+<td>-12.2</td>
+<td>0.7, 0.35, 0.3; ADSR 2/200/0.07/300; AHD on timbre</td>
+</tr>
+<tr>
+<td><code>synth.PHASE_DISTORTION</code></td>
+<td>no</td>
+<td>-9.7</td>
+<td>0.3, 0.5, 0.5; ADSR 2/150/0.04/300; AHD on timbre</td>
+</tr>
+<tr>
+<td><code>synth.SIX_OP</code></td>
+<td>yes</td>
+<td>-12.6</td>
+<td>0.1, 0.5, 0.5; its own decay; the <code>&quot;e_piano&quot;</code> voice</td>
+</tr>
+<tr>
+<td><code>synth.WAVE_TERRAIN</code></td>
+<td>no</td>
+<td>-12.9</td>
+<td>0.2, 0.5, 0.5; ADSR 10/200/0.07/400; LFO on morph</td>
+</tr>
+<tr>
+<td><code>synth.STRING_MACHINE</code></td>
+<td>no</td>
+<td>-20.3</td>
+<td>0.0, 0.6, 0.3; ADSR 150/300/0.8/700</td>
+</tr>
+<tr>
+<td><code>synth.CHIPTUNE</code></td>
+<td>no</td>
+<td>-15.5</td>
+<td>0.0, 0.5, 0.3; ADSR 2/200/0.8/150</td>
+</tr>
+<tr>
+<td><code>synth.RIDE</code></td>
+<td>yes</td>
+<td>-22.1</td>
+<td>0.4, 0.5, 0.7; its own decay</td>
+</tr>
+</tbody></table>
+</div><p>A struck model&#39;s number is over a short, loud decay, and a held model&#39;s over a
+second that includes the release. So compare numbers within each group only.</p>
+<p>The differences are large: at full level <code>synth.PHASE_DISTORTION</code> is some 20 dB
+louder than a sparse <code>synth.PARTICLE</code>. Balance them in a mix with <code>amp</code> (up to
+<code>8</code>) and <code>volume</code>.</p>
+<p>Every model init is within 3 dB of the loudness of the one for <code>synth.VA</code>, about
+-21 dB RMS measured as above. So switching models in the editor compares sounds
+and not levels. Held models get there with a low sustain, so most of them start
+like plucks that still hold while the key is down. For a pad or an organ, raise
+the sustain, and lower <code>amp</code> or <code>volume</code>.</p></div>
+    <p class="next"><a class="button" href="speech-and-dx7.html">Next: Speech and DX7 voices</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

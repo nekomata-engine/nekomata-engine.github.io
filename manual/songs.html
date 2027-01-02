@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Songs · Nekomata</title>
+<meta name="description" content="Writing and playing music with song: rows, chains and phrases.">
+<meta property="og:title" content="Songs · Nekomata">
+<meta property="og:description" content="Writing and playing music with song: rows, chains and phrases.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html" aria-current="page">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details><script>{
+  const to = null, sections = {"step-commands":"step-commands.html#step-commands"};
+  const go = () => {
+    const id = location.hash.slice(1);
+    const url = Object.hasOwn(sections, id) ? sections[id] : to;
+    if (url) location.replace(url);
+  };
+  go();
+  addEventListener("hashchange", go);
+}</script>
+  <article>
+    <h1 id="songs">Songs</h1>
+    <p class="lead">Writing and playing music with song: rows, chains and phrases.</p>
+    <nav class="toc" aria-label="On this page"><a href="#writing-a-song">Writing a song</a><a href="#playing-a-song">Playing a song</a><a href="#row-markers">Row markers</a><a href="#how-long-a-row-lasts">How long a row lasts</a><a href="#steps">Steps</a><a href="#an-instrument-per-step">An instrument per step</a><a href="#timing-and-volume">Timing and volume</a><a href="#errors">Errors</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/band.html">
+  <img src="../shots/band.png" alt="" loading="lazy" width="320" height="180"><b>Band</b><span>Two songs made with song and instrument files.</span></a></li><li><a class="card" href="../play/sections.html">
+  <img src="../shots/sections.png" alt="" loading="lazy" width="320" height="180"><b>Sections</b><span>Changing the section of a song during the game.</span></a></li></ul></aside>
+    <div class="prose"><p><code>song</code> plays music made of notes, on the instruments of the <a href="synth.html">synth</a>. A
+song is a Lua table. You can write it by hand, or in the tools window&#39;s
+<a href="song-editor.html">song editor</a>, which saves it as a file in <code>songs/</code> that you
+<code>require</code>. For music from audio files, see <a href="sound-files.html">Music files</a>.</p>
+<p>The parts of a song, from small to large:</p>
+<ul>
+<li>A <strong>step</strong> is a note, a rest or a tie.</li>
+<li>A <strong>phrase</strong> is a list of steps for one track, with its own speed and
+instrument.</li>
+<li>A <strong>chain</strong> is a list of phrases, played one after the other.</li>
+<li>A <strong>row</strong> has a place for a chain on each <strong>track</strong>, up to 8. This place is a
+<strong>song cell</strong>. The tracks of a row play at the same time.</li>
+<li>A <strong>song</strong> is a list of rows, played from top to bottom.</li>
+</ul>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> TUNE = {
+  bpm = <span class="t-n">100</span>,
+  instruments = {
+    bass = { model = <span class="t-e">synth</span>.VA, morph = <span class="t-n">1</span>, decay = <span class="t-n">120</span> },
+    lead = { model = <span class="t-e">synth</span>.VA, shape = <span class="t-e">synth</span>.ADSR, volume = <span class="t-n">0.35</span> },
+  },
+  phrases = {
+    <span class="t-c">-- Two steps a beat for the bass, three for the lead.</span>
+    [<span class="t-s">"01"</span>] = { steps = <span class="t-s">"A2, -, E2, -"</span>, steps_per_beat = <span class="t-n">2</span>, instrument = <span class="t-s">"bass"</span> },
+    [<span class="t-s">"02"</span>] = {
+      <span class="t-c">-- The last step plays the bass, and so would any after it.</span>
+      steps = {
+        <span class="t-s">"A4"</span>, <span class="t-s">"C5"</span>, { note = <span class="t-s">"E5"</span>, cmd = <span class="t-s">"ARP37"</span> },
+        <span class="t-s">"&amp;"</span>, <span class="t-s">"-"</span>, { note = <span class="t-s">"G4"</span>, instrument = <span class="t-s">"bass"</span> },
+      },
+      steps_per_beat = <span class="t-n">3</span>,
+      instrument = <span class="t-s">"lead"</span>,
+    },
+  },
+  chains = {
+    <span class="t-c">-- The bass, then the same five semitones up: four beats.</span>
+    [<span class="t-s">"01"</span>] = { <span class="t-s">"01"</span>, { phrase = <span class="t-s">"01"</span>, transpose = <span class="t-n">5</span> } },
+    <span class="t-c">-- Two beats.</span>
+    [<span class="t-s">"02"</span>] = { <span class="t-s">"02"</span> },
+  },
+  rows = {
+    <span class="t-c">-- Four beats, as long as chain 01. Chain 02 plays twice.</span>
+    { <span class="t-s">"01"</span>, <span class="t-s">"02"</span> },
+    <span class="t-c">-- Track 1 rests for two beats. Then the song goes back to the first row.</span>
+    { <span class="t-k">false</span>, <span class="t-s">"02"</span>, loop_back = <span class="t-k">true</span> },
+  },
+}
+
+TuneStale = <span class="t-k">true</span> <span class="t-c">-- a live reload or a reset runs this line again</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">if</span> TuneStale <span class="t-k">then</span>
+    Tune = <span class="t-e">song</span>.compile(TUNE)
+    <span class="t-e">song</span>.play(Tune)
+    TuneStale = <span class="t-k">false</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-k">local</span> _, _, step = <span class="t-e">song</span>.position(Tune, <span class="t-n">1</span>)
+  <span class="t-k">if</span> step <span class="t-k">then</span> <span class="t-e">gfx</span>.text(<span class="t-s">"lead step "</span> .. step, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE) <span class="t-k">end</span>
+<span class="t-k">end</span></code></pre></div><p>A live reload and a <a href="live-reload.html#reset">reset</a> stop every song, and the
+handles from before stop working. That&#39;s why the example compiles its song in
+<code>_update</code> when <code>TuneStale</code> is set.</p>
+<h2 id="writing-a-song"><a href="#writing-a-song">Writing a song</a></h2><p><code>song.compile(data)</code> checks a song and returns its handle, an integer. A mistake
+in the song raises an error here, not while it plays: see <a href="songs.html#errors">Errors</a>.</p>
+<p>The fields of <code>data</code>:</p>
+<ul>
+<li><code>bpm</code>: beats per minute (default <code>120</code>).</li>
+<li><code>instruments</code>: the instruments by name. Each has the fields that <code>synth.sfx</code>
+takes, and is often <code>require(&quot;instruments.&lt;name&gt;&quot;)</code>, an instrument file.</li>
+<li><code>phrases</code>: the phrases by name. The fields of a phrase:<ul>
+<li><code>steps</code>: see <a href="songs.html#steps">Steps</a>.</li>
+<li><code>steps_per_beat</code>: how many steps a beat has (default <code>4</code>).</li>
+<li><code>instrument</code>: the name of the instrument it starts on. You can leave it out
+when the first step <a href="songs.html#an-instrument-per-step">names one</a>.</li>
+</ul>
+</li>
+<li><code>chains</code>: the chains by name. A chain is a list of 1 to 16 entries. An entry is
+a phrase&#39;s name, or <code>{ phrase = &quot;01&quot;, transpose = 5 }</code>. <code>transpose</code> moves each
+note of the phrase up or down by whole semitones (default <code>0</code>).</li>
+<li><code>rows</code>: the rows. A row is a list of up to 8 song cells, one for each track from
+the left. A cell is a chain&#39;s name, or <code>false</code> (or <code>&quot;&quot;</code>) when it&#39;s empty. A row
+can also have <a href="songs.html#row-markers">row markers</a>.</li>
+</ul>
+<p>The name of a phrase or a chain has 1 to 8 characters: <code>a-z</code>, <code>0-9</code> and <code>_</code>.</p>
+<h2 id="playing-a-song"><a href="#playing-a-song">Playing a song</a></h2><p>Rows, tracks, chain entries and steps count from 0 in these functions.</p>
+<ul>
+<li><code>song.play(handle, row)</code> starts a song at once, from row <code>row</code> or from the first
+one. A song that already plays goes on as it was. At most 8 songs play at the
+same time: one more doesn&#39;t start, and logs a warning.</li>
+<li><code>song.jump(handle, row)</code> moves a playing song to row <code>row</code> when the current row
+ends, so that the music changes on the beat. It wins over the current row&#39;s
+<code>loop_back</code> and <code>stop</code>. The markers of the new row work as usual. A second jump
+before the row ends replaces the first one. It does nothing when the song isn&#39;t
+playing.</li>
+<li><code>song.stop(handle)</code> stops a song and releases its voices.</li>
+<li><code>song.stop_all()</code> stops every song.</li>
+<li><code>song.row(handle)</code> returns the row the song is on, which is the same for every
+track. Use it to follow the song&#39;s sections. It returns nothing before the song
+plays and after it has ended.</li>
+<li><code>song.position(handle, track)</code> returns where a track is: the row, the entry of
+that row&#39;s chain, and the step of that entry&#39;s phrase. <code>track</code> is 0 to 7. Use it
+to move something in time with the music.<ul>
+<li>The step is the one that started last, also when a
+<a href="step-commands.html#del-delay"><code>DEL</code></a> delays what it plays or a
+<a href="step-commands.html#hop-go-to-the-next-phrase"><code>HOP</code></a> started the phrase in its
+middle.</li>
+<li>A silent track returns <code>row, nil, nil</code>. A track is silent when its song cell
+is empty, or after a <code>HOPFF</code>.</li>
+<li>It returns nothing before the song plays, after it has ended, and for a
+handle that no longer works.</li>
+</ul>
+</li>
+</ul>
+<p>You can call <code>song.row</code> and <code>song.position</code> in every frame.</p>
+<p><code>song.play</code> and <code>song.jump</code> raise an error for a row that the song doesn&#39;t have
+(<code>song.jump: row 4 is past the song&#39;s 3 rows (0 to 2)</code>).</p>
+<p>A handle works until the song is stopped or has ended. To play the song again,
+compile it again.</p>
+<h2 id="row-markers"><a href="#row-markers">Row markers</a></h2><p>Without markers, a song plays its rows once and stops after the last one. A
+<strong>row marker</strong> changes what happens at the end of its row. It is a key in the
+row&#39;s table, next to the song cells:</p>
+<ul>
+<li><code>loop_back = true</code>: go back to the nearest <code>loop_start</code> in this row or above it,
+or to the first row when there is none.</li>
+<li><code>loop_start = true</code>: the row that a <code>loop_back</code> goes to.</li>
+<li><code>stop = true</code>: end the song.</li>
+</ul>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>rows = {
+  { <span class="t-s">"intro"</span>, <span class="t-s">"pad"</span> },                       <span class="t-c">-- plays once</span>
+  { <span class="t-s">"verse"</span>, <span class="t-s">"drums"</span>, loop_start = <span class="t-k">true</span> },
+  { <span class="t-s">"chorus"</span>, <span class="t-s">"drums"</span>, loop_back = <span class="t-k">true</span> },  <span class="t-c">-- back to the verse</span>
+},</code></pre></div><p>A song can have several loops, for example one for each part of a level. The
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/sections"><code>sections</code> example</a>
+has an intro, two loops and an ending, and switches between them with
+<code>song.jump</code>.</p>
+<h2 id="how-long-a-row-lasts"><a href="#how-long-a-row-lasts">How long a row lasts</a></h2><p>A row lasts as long as its longest chain, counted in beats. A shorter chain starts again until the
+row ends, and is cut off there. An empty song cell is silent for the whole row,
+so a track can start later or pause for a few rows. A row with only empty song
+cells takes no time.</p>
+<p>A <a href="step-commands.html#hop-go-to-the-next-phrase"><code>HOP</code></a> step command can shorten a
+chain, and with it the row.</p>
+<h2 id="steps"><a href="#steps">Steps</a></h2><p>A phrase&#39;s <code>steps</code> is a <strong>step string</strong>, with commas between the steps:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>steps = <span class="t-s">"A3, C#4, &amp;, -"</span></code></pre></div><ul>
+<li>A note: its letter, <code>#</code> or <code>b</code> if it has one, and its octave, as in <code>&quot;A3&quot;</code>,
+<code>&quot;C#4&quot;</code> or <code>&quot;Db4&quot;</code>. It starts the instrument again.</li>
+<li><code>&quot;&amp;&quot;</code> is a <strong>tie</strong>: the note before it goes on.</li>
+<li><code>&quot;-&quot;</code> is a <strong>rest</strong>: the note before it is released.</li>
+</ul>
+<p>Or <code>steps</code> is a list, in which a step can also be a table:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>steps = { <span class="t-s">"A3"</span>, { note = <span class="t-s">"C4"</span>, volume = <span class="t-n">0.5</span>, cmd = <span class="t-s">"PSL03"</span> }, <span class="t-s">"&amp;"</span>, <span class="t-s">"-"</span> }</code></pre></div><p>The fields of a step table:</p>
+<ul>
+<li><code>note</code>: a note, <code>&quot;&amp;&quot;</code> or <code>&quot;-&quot;</code>, as above.</li>
+<li><code>volume</code>: a number from <code>0</code> to <code>1</code>, multiplied with the instrument&#39;s volume. A
+step can&#39;t be louder than its instrument. For accents, give the instrument the
+loudest level and the other steps a lower <code>volume</code>.<ul>
+<li>On a note, it holds for that note.</li>
+<li>On a tie, it changes the volume of the note that goes on, over about 5 ms. A
+row of ties can fade a long note this way. It does nothing when there is no
+note to hold: on a first step, or after a rest.</li>
+</ul>
+</li>
+<li><code>cmd</code>, <code>cmd2</code> and <code>cmd3</code>: up to three <a href="step-commands.html">step commands</a>, for
+slides, arpeggios, delays and more.</li>
+<li><code>instrument</code>: see <a href="songs.html#an-instrument-per-step">below</a>.</li>
+</ul>
+<p>A tie holds a note only as long as its instrument sounds. For long notes, use an
+instrument with <code>shape = synth.ADSR</code>.</p>
+<p>To glide from one note to the next, use the
+<a href="step-commands.html#psl-glide"><code>PSL</code></a> step command on the second one. The
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/examples/glide.lua"><code>glide</code> example</a>
+plays two lines with it.</p>
+<h2 id="an-instrument-per-step"><a href="#an-instrument-per-step">An instrument per step</a></h2><p>A step table can name one of the song&#39;s instruments:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>{ note = <span class="t-s">"G4"</span>, instrument = <span class="t-s">"bass"</span> }</code></pre></div><p>This step and the ones after it play the instrument, until a step names another.
+When a phrase starts again, or another phrase starts, it starts on its own
+<code>instrument</code>. So a phrase always sounds the same, whatever played before it.</p>
+<ul>
+<li>A tie goes on with the note before it, on that note&#39;s instrument. A rest or a
+tie can name an instrument too, for the notes after it.</li>
+<li>A <code>PSL</code> into a note on another instrument glides with a new voice.</li>
+</ul>
+<h2 id="timing-and-volume"><a href="#timing-and-volume">Timing and volume</a></h2><ul>
+<li>Each track plays its phrase at the phrase&#39;s own <code>steps_per_beat</code>. In one song, a
+phrase with 2 is half as fast as one with 4, and one with 3 plays triplets.</li>
+<li>All tracks start each row at exactly the same time, and meet on every beat. In a
+chain, each phrase starts exactly where the one before it ended, also when
+their speeds differ.</li>
+<li>A <a href="step-commands.html#tpo-tempo"><code>TPO</code></a> step command changes the tempo of the
+whole song.</li>
+<li>Songs follow the audio, not the frame rate, so a slow frame doesn&#39;t disturb
+them.</li>
+<li>The pause menu&#39;s Music slider sets their volume, and the pause menu pauses them.</li>
+</ul>
+<p>To play notes with <code>synth.sfx</code> or <code>synth.music</code> yourself, <code>util.note(name)</code> gives
+the frequency of a note&#39;s name, and <code>util.midi_to_freq(midi)</code> that of a MIDI note
+number.</p>
+<h2 id="errors"><a href="#errors">Errors</a></h2><p>The error of <code>song.compile</code> says what is wrong and where, for example
+<code>phrase &#39;02&#39;: step 3: ...</code>, <code>chain &#39;01&#39;: entry 2: unknown phrase &#39;03&#39;</code> or
+<code>row 1, track 2: unknown chain &#39;04&#39;</code>. Rows, tracks, entries and steps count from 1
+in these. Only in an error about a row&#39;s marker or another of its keys does the
+row count from 0, as in <code>song.play</code>.</p>
+<p>These are errors:</p>
+<ul>
+<li>A phrase, chain or instrument that the song doesn&#39;t have
+(<code>phrase &#39;02&#39;: step 6: unknown instrument &#39;bas&#39;</code>), or a sample without a file.</li>
+<li>A name of a phrase or chain that isn&#39;t allowed.</li>
+<li>A <code>bpm</code> or <code>steps_per_beat</code> that isn&#39;t above 0.</li>
+<li>A phrase without steps, or without an instrument for its first step.</li>
+<li>A note, <code>volume</code> or step command that isn&#39;t allowed.</li>
+<li>A chain without entries or with more than 16, or a <code>transpose</code> that isn&#39;t a
+whole number.</li>
+<li>A song without rows, or a row of more than 8 tracks.</li>
+<li>An unknown key in a row, or a marker that isn&#39;t <code>true</code> or <code>false</code>.</li>
+<li>A <code>loop_back</code> when no row of its loop has a chain.</li>
+<li>The older fields <code>loop</code> in a song and <code>slide</code> in a step. <code>nekomata migrate</code>
+replaces them: see <a href="migrating.html#migrating-from-loop">Migrating from <code>loop</code></a> and
+<a href="migrating.html#migrating-from-the-step-slide">Migrating from the step slide</a>.</li>
+</ul></div>
+    <p class="next"><a class="button" href="step-commands.html">Next: Step commands</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

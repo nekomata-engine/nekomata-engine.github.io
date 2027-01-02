@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Helpers (util) · Nekomata</title>
+<meta name="description" content="Math, easing, vectors, collisions, menus, timers and state machines.">
+<meta property="og:title" content="Helpers (util) · Nekomata">
+<meta property="og:description" content="Math, easing, vectors, collisions, menus, timers and state machines.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html" aria-current="page">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="helpers-util">Helpers (util)</h1>
+    <p class="lead">Math, easing, vectors, collisions, menus, timers and state machines.</p>
+    <nav class="toc" aria-label="On this page"><a href="#math">Math</a><a href="#easing">Easing</a><a href="#vectors">Vectors</a><a href="#overlaps">Overlaps</a><a href="#layout">Layout</a><a href="#camera-follow">Camera follow</a><a href="#timers-and-cooldowns">Timers and cooldowns</a><a href="#fixed-steps">Fixed steps</a><a href="#keeping-them-in-state">Keeping them in State</a><a href="#state-machines">State machines</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/util.html">
+  <img src="../shots/util.png" alt="" loading="lazy" width="320" height="180"><b>Shooter</b><span>A small shooter that uses the util functions.</span></a></li><li><a class="card" href="../play/catmark.html">
+  <img src="../shots/catmark.png" alt="" loading="lazy" width="320" height="180"><b>Catmark</b><span>A benchmark: add cats until it slows down.</span></a></li><li><a class="card" href="../play/waypoint.html">
+  <img src="../shots/waypoint.png" alt="" loading="lazy" width="320" height="180"><b>Waypoint</b><span>Click to add waypoints and a unit walks to them.</span></a></li><li><a class="card" href="../play/state_machine.html">
+  <img src="../shots/state_machine.png" alt="" loading="lazy" width="320" height="180"><b>State machine</b><span>A player with a state machine.</span></a></li></ul></aside>
+    <div class="prose"><p>Small functions for the math that most 2D games need: movement, easing, distances,
+overlaps, menus, a camera that follows, timers and state machines. They are plain Lua,
+and <code>util</code> is there in every file without a <code>require</code>.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> ENEMY = { x = <span class="t-n">240</span>, y = <span class="t-n">90</span>, r = <span class="t-n">10</span> }
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { x = <span class="t-n">60</span>, y = <span class="t-n">90</span>, r = <span class="t-n">6</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">local</span> target = State.x
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span> target = <span class="t-n">0</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span> target = <span class="t-e">neko</span>.GAME_W <span class="t-k">end</span>
+  State.x = <span class="t-e">util</span>.approach(State.x, target, <span class="t-n">80</span> * dt)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-k">local</span> color = <span class="t-e">util</span>.circ_overlap(State, ENEMY) <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_RED <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_GREEN
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-e">util</span>.round(State.x), State.y, State.r, color)
+  <span class="t-e">gfx</span>.circ(ENEMY.x, ENEMY.y, ENEMY.r, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><p>A wrong argument raises an error at <em>your</em> line, naming what is wrong. For example,
+<code>util.rect_overlap({ x = 0, y = 0, w = 10 }, wall)</code> fails with
+<code>util.rect_overlap: arg 1 table missing or non-numeric field &#39;h&#39;</code>. This goes for every
+function that takes a vector <code>{x, y}</code>, a rectangle <code>{x, y, w, h}</code> or a circle
+<code>{x, y, r}</code>, and for those that lay out, follow or count time.</p>
+<h2 id="math"><a href="#math">Math</a></h2><ul>
+<li><code>util.clamp(v, lo, hi)</code>: keeps <code>v</code> between <code>lo</code> and <code>hi</code>.</li>
+<li><code>util.sign(v)</code>: <code>-1</code>, <code>0</code> or <code>1</code>.</li>
+<li><code>util.round(v)</code>: the nearest whole number, with halves rounded up. Round positions when
+you draw, so sprites stay crisp.</li>
+<li><code>util.approach(current, target, max_delta)</code>: moves <code>current</code> toward <code>target</code> by at most
+<code>max_delta</code>, and never past it. Multiply the step by <code>dt</code> for the same speed at any
+frame rate: <code>util.approach(p.vx, target, accel * dt)</code>.</li>
+<li><code>util.lerp(a, b, t)</code>: the value between <code>a</code> and <code>b</code> at <code>t</code>: <code>a</code> at 0, <code>b</code> at 1. A <code>t</code>
+outside <code>[0, 1]</code> goes on past them.</li>
+<li><code>util.remap(v, start_a, end_a, start_b, end_b)</code>: moves <code>v</code> from the range <code>start_a</code> to
+<code>end_a</code> into the range <code>start_b</code> to <code>end_b</code>. <code>util.remap(128, 0, 256, 0, 100)</code> is 50.</li>
+<li><code>util.wrap(v, lo, hi)</code>: wraps <code>v</code> around, from <code>lo</code> up to but not including <code>hi</code>.
+It works below <code>lo</code> too: <code>util.wrap(-1, 0, 4)</code> is 3.</li>
+<li><code>util.flash(t, hz)</code>: true and false in turn, changing <code>hz</code> times a second at the time
+<code>t</code>. Use it for blinking.</li>
+</ul>
+<h2 id="easing"><a href="#easing">Easing</a></h2><p>An easing curve makes a movement speed up or slow down in place of going at one speed.
+Give it the progress <code>t</code>, from 0 to 1, and it returns the eased progress. Use that with
+<code>util.lerp</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> SLIDE_TIME = <span class="t-n">0.5</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { t = <span class="t-n">0</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.t = math.min(State.t + dt, SLIDE_TIME)
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span> State.t = <span class="t-n">0</span> <span class="t-k">end</span> <span class="t-c">-- slide in again</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-k">local</span> y = <span class="t-e">util</span>.lerp(-<span class="t-n">20</span>, <span class="t-n">80</span>, <span class="t-e">util</span>.ease.sine_out(State.t / SLIDE_TIME))
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Game over"</span>, <span class="t-n">130</span>, <span class="t-e">util</span>.round(y), <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><div class="scroll"><table>
+<thead>
+<tr>
+<th>Starts slow</th>
+<th>Ends slow</th>
+<th>Slow at both ends</th>
+<th>Shape</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>util.ease.sine_in</code></td>
+<td><code>util.ease.sine_out</code></td>
+<td><code>util.ease.sine_in_out</code></td>
+<td>gentle</td>
+</tr>
+<tr>
+<td><code>util.ease.circ_in</code></td>
+<td><code>util.ease.circ_out</code></td>
+<td><code>util.ease.circ_in_out</code></td>
+<td>sharper: very slow at the slow end</td>
+</tr>
+<tr>
+<td><code>util.ease.expo_in</code></td>
+<td><code>util.ease.expo_out</code></td>
+<td><code>util.ease.expo_in_out</code></td>
+<td>sharpest: hardly moves, then rushes</td>
+</tr>
+</tbody></table>
+</div><p>Every curve gives exactly 0 at 0 and 1 at 1, so a movement lands on both ends. The
+<code>_in_out</code> ones give 0.5 halfway. Keep <code>t</code> between 0 and 1, as <code>math.min</code> does above:
+outside it, the <code>circ</code> curves give no number.</p>
+<p><code>util.ease</code> is a plain table, so you can add a curve of your own:
+<code>util.ease.quad_in = function(t) return t * t end</code>.</p>
+<h2 id="vectors"><a href="#vectors">Vectors</a></h2><ul>
+<li><code>util.vec_from_angle(angle, len?)</code>: the vector <code>{x, y}</code> at an angle in radians, <code>len</code>
+long (default 1). With <code>math.atan(dy, dx)</code> it turns any direction into a velocity.</li>
+<li><code>util.vec_normalize(v)</code>: a new vector in the direction of <code>v</code>, 1 long. A zero vector
+gives a zero vector.</li>
+<li><code>util.vec_dist(a, b)</code>: the distance between two points.</li>
+<li><code>util.vec_dist_sq(a, b)</code>: the squared distance, which is faster. To test if something is
+nearer than <code>r</code>, compare it with <code>r * r</code>.</li>
+</ul>
+<h2 id="overlaps"><a href="#overlaps">Overlaps</a></h2><ul>
+<li><code>util.point_in_rect(p, r)</code>: true when a point is inside a rectangle. The left and top
+edges are inside, the right and bottom ones outside.</li>
+<li><code>util.point_in_circ(p, c)</code>: true when a point is inside a circle. Its edge is outside.</li>
+<li><code>util.rect_overlap(a, b)</code>: true when two rectangles overlap. Two that only touch don&#39;t.</li>
+<li><code>util.circ_overlap(a, b)</code>: the same for two circles.</li>
+<li><code>util.circ_rect_overlap(c, r)</code>: the same for a circle and a rectangle.</li>
+</ul>
+<h2 id="layout"><a href="#layout">Layout</a></h2><p>These divide a rectangle into smaller ones, for menus, panels and the like. Each returns a
+list of new <code>{x, y, w, h}</code> tables and draws nothing. To see which one the mouse is over,
+use <code>util.point_in_rect</code>.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> panel = { x = <span class="t-n">8</span>, y = <span class="t-n">8</span>, w = <span class="t-n">120</span>, h = <span class="t-n">100</span> }
+<span class="t-k">local</span> rows = <span class="t-e">util</span>.vstack(panel, { <span class="t-n">16</span>, <span class="t-n">60</span> }, { gap = <span class="t-n">6</span> })      <span class="t-c">-- button row, swatches</span>
+<span class="t-k">local</span> buttons = <span class="t-e">util</span>.hstack(rows[<span class="t-n">1</span>], { <span class="t-n">57</span>, <span class="t-n">57</span> }, { gap = <span class="t-n">6</span> }) <span class="t-c">-- two buttons</span>
+<span class="t-k">local</span> swatches = <span class="t-e">util</span>.grid(rows[<span class="t-n">2</span>], <span class="t-n">4</span>, <span class="t-n">3</span>, { gap = <span class="t-n">2</span> })        <span class="t-c">-- 12 cells</span>
+<span class="t-k">for</span> _, r <span class="t-k">in</span> ipairs(buttons) <span class="t-k">do</span> <span class="t-e">gfx</span>.rect(r.x, r.y, r.w, r.h, <span class="t-e">gfx</span>.COLOR_WHITE) <span class="t-k">end</span>
+<span class="t-k">for</span> _, r <span class="t-k">in</span> ipairs(swatches) <span class="t-k">do</span> <span class="t-e">gfx</span>.rect_fill(r.x, r.y, r.w, r.h, <span class="t-e">gfx</span>.COLOR_PINK) <span class="t-k">end</span></code></pre></div><ul>
+<li><code>util.grid(bounds, cols, rows, opts?)</code>: splits <code>bounds</code> into <code>cols</code> by <code>rows</code> cells, row
+by row: cell <code>(col, row)</code> is at index <code>(row - 1) * cols + col</code>. <code>opts.gap</code> is the space
+between cells, and <code>gap_x</code> and <code>gap_y</code> set it for one direction. The cells fill
+<code>bounds</code> exactly. Space that doesn&#39;t divide evenly goes one pixel at a time, so cells
+differ by at most a pixel. Gaps that leave the cells no room raise an error.</li>
+<li><code>util.vstack(bounds, sizes, opts?)</code>: stacks items top to bottom, <code>opts.gap</code> apart.</li>
+<li><code>util.hstack(bounds, sizes, opts?)</code>: stacks them left to right.</li>
+</ul>
+<p>For both stacks:</p>
+<ul>
+<li>Each entry of <code>sizes</code> is a <code>{w, h}</code> table, or a number: its length along the stack.
+With a number the item fills <code>bounds</code> the other way: a full-width row in a <code>vstack</code>,
+a full-height column in an <code>hstack</code>. Sizes are <code>0</code> or more.</li>
+<li><code>opts.align</code> places each item across the stack, and <code>opts.justify</code> the whole stack along
+<code>bounds</code>: <code>&quot;start&quot;</code> (the default), <code>&quot;center&quot;</code> or <code>&quot;end&quot;</code>. Centring rounds down, so
+whole numbers in give whole numbers out.</li>
+<li>A stack longer than <code>bounds</code> goes past its end.</li>
+</ul>
+<p>Items don&#39;t grow, shrink or wrap to fit: nest stacks and grids instead.
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/mouse_ui"><code>examples/mouse_ui</code></a>
+lays out its buttons and sliders this way.</p>
+<h2 id="camera-follow"><a href="#camera-follow">Camera follow</a></h2><p><code>util.camera_follow(opts?)</code> returns a <strong>camera follow</strong>: a table with a camera position
+that moves toward a target, for <code>gfx.camera</code>.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> LEVEL = { x = <span class="t-n">0</span>, y = <span class="t-n">0</span>, w = <span class="t-n">640</span>, h = <span class="t-n">360</span> }
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { player = { x = <span class="t-n">40</span>, y = <span class="t-n">40</span> } }
+  State.cam = <span class="t-e">util</span>.camera_follow({
+    deadzone_w = <span class="t-n">48</span>, deadzone_h = <span class="t-n">32</span>, <span class="t-c">-- pixels the player moves freely in</span>
+    half_life = <span class="t-n">0.15</span>,                 <span class="t-c">-- seconds to close half the gap</span>
+    bounds = LEVEL,
+  })
+  State.cam:snap(State.player.x, State.player.y) <span class="t-c">-- start on the player</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span> State.player.x = State.player.x + <span class="t-n">80</span> * dt <span class="t-k">end</span>
+  State.cam:update(State.player.x, State.player.y, dt)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.camera(State.cam.x, State.cam.y)
+  <span class="t-e">gfx</span>.rect(LEVEL.x, LEVEL.y, LEVEL.w, LEVEL.h, <span class="t-e">gfx</span>.COLOR_GREEN)
+  <span class="t-e">gfx</span>.circ_fill(State.player.x, State.player.y, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.camera() <span class="t-c">-- back to the screen, for the score and menus</span>
+<span class="t-k">end</span></code></pre></div><p>Every option can be left out:</p>
+<ul>
+<li><code>deadzone_w</code>, <code>deadzone_h</code> (default <code>0</code>): the size of the <strong>deadzone</strong>, a rectangle in
+the middle of the screen where the target moves without moving the camera. At <code>0</code> the
+camera always centres on the target.</li>
+<li><code>half_life</code> (default none): how many seconds it takes to close half the gap to the
+target, the same at any frame rate. With <code>0</code> or none, the camera is there at once.</li>
+<li><code>bounds</code> (default none): the level&#39;s rectangle, which the view stays inside. Where the
+level is smaller than the screen, it&#39;s centred, and the view doesn&#39;t move in that
+direction.</li>
+<li><code>w</code>, <code>h</code> (default <code>neko.GAME_W</code>, <code>neko.GAME_H</code>): the size of the view.</li>
+</ul>
+<p>The functions and fields:</p>
+<ul>
+<li><code>cf.x</code>, <code>cf.y</code>: the position for <code>gfx.camera</code>, with fractions. <code>gfx.camera</code> rounds it
+to whole pixels.</li>
+<li><code>cf:update(tx, ty, dt)</code>: moves toward the target <code>tx, ty</code>, just far enough to put it
+back inside the deadzone.</li>
+<li><code>cf:snap(tx, ty)</code>: centres on the target at once, without the deadzone and
+<code>half_life</code>, but inside <code>bounds</code>. Use it when the player starts or teleports.</li>
+</ul>
+<p>The options are fields too. Assign <code>cf.bounds</code> when the player enters another room, and
+the next <code>update</code> or <code>snap</code> uses it. <code>half_life</code> and <code>dt</code> must be <code>0</code> or more, and <code>w</code> and
+<code>h</code> above <code>0</code>.</p>
+<p><strong>If the player flickers by a pixel</strong> with <code>half_life</code> set, it&#39;s because the camera and
+the player are rounded apart from each other. Draw the player at a whole-pixel distance
+from the camera instead:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> cf = <span class="t-e">util</span>.camera_follow({ half_life = <span class="t-n">0.15</span> })
+<span class="t-k">local</span> player = { x = <span class="t-n">100.4</span>, y = <span class="t-n">80.2</span> }
+
+<span class="t-k">local</span> cx, cy = <span class="t-e">util</span>.round(cf.x), <span class="t-e">util</span>.round(cf.y)
+<span class="t-e">gfx</span>.camera(cx, cy)
+<span class="t-e">gfx</span>.spr(<span class="t-n">1</span>, cx + <span class="t-e">util</span>.round(player.x - cf.x), cy + <span class="t-e">util</span>.round(player.y - cf.y))</code></pre></div><h2 id="timers-and-cooldowns"><a href="#timers-and-cooldowns">Timers and cooldowns</a></h2><p><code>util.timer(duration)</code> returns a <strong>timer</strong>: it counts down from <code>duration</code> seconds, starting
+now, and tells you once when it runs out. <code>util.cooldown(duration)</code> returns a <strong>cooldown</strong>:
+it&#39;s ready until you <code>reset</code> it, and again <code>duration</code> seconds later.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = {
+    waves = <span class="t-n">0</span>,
+    shots = <span class="t-n">0</span>,
+    spawn = <span class="t-e">util</span>.timer(<span class="t-n">2</span>),     <span class="t-c">-- next wave in 2 s</span>
+    gun = <span class="t-e">util</span>.cooldown(<span class="t-n">0.25</span>), <span class="t-c">-- at most 4 shots a second</span>
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> State.spawn:update(dt) <span class="t-k">then</span>
+    State.waves = State.waves + <span class="t-n">1</span>
+    State.spawn:reset() <span class="t-c">-- and again 2 s later</span>
+  <span class="t-k">end</span>
+
+  State.gun:update(dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.BTN1) <span class="t-k">and</span> State.gun:ready() <span class="t-k">then</span>
+    State.shots = State.shots + <span class="t-n">1</span>
+    State.gun:reset()
+  <span class="t-k">end</span>
+<span class="t-k">end</span></code></pre></div><p>A timer:</p>
+<ul>
+<li><code>t:update(dt)</code>: counts down. True on the one call where the timer runs out.</li>
+<li><code>t:done()</code>: true from then until you reset it.</li>
+<li><code>t:reset(duration?)</code>: starts over, with a new duration if you give one.</li>
+<li><code>t.left</code>, <code>t.duration</code>: the seconds left, and the full length.</li>
+</ul>
+<p>A cooldown:</p>
+<ul>
+<li><code>cd:update(dt)</code>: counts down. True on the one call where the cooldown gets ready.</li>
+<li><code>cd:ready()</code>: true when it&#39;s ready.</li>
+<li><code>cd:reset(duration?)</code>: starts the wait, with a new duration if you give one.</li>
+<li><code>cd.left</code>, <code>cd.duration</code>: as for a timer. Use <code>left</code> to draw a bar or a flash:
+<code>util.flash(cd.left, 8)</code>.</li>
+</ul>
+<p>Good to know:</p>
+<ul>
+<li>Neither takes a function to call at the end. One kept in <code>State</code> would run its old code
+after a live reload. Act on what <code>update</code> returns instead.</li>
+<li>A <code>dt</code> that goes past the end isn&#39;t carried over: a timer fires once, and the next
+<code>reset</code> counts the full time. Steps that add up to the duration, such as ten of <code>0.1</code>
+for <code>1</code>, fire on the last one despite rounding.</li>
+<li><code>duration</code> and <code>dt</code> must be <code>0</code> or more.</li>
+</ul>
+<h2 id="fixed-steps"><a href="#fixed-steps">Fixed steps</a></h2><p><code>_update</code> runs once per drawn frame, so a game that moves everything by a fixed amount in
+each <code>_update</code> runs faster on a faster display. <code>util.stepper(rate)</code> returns a <strong>stepper</strong>,
+which tells you how many steps to run in each <code>_update</code> to keep <code>rate</code> steps a second.</p>
+<p>Use one when your rules are counted in frames (&quot;2.5 pixels a frame&quot;, &quot;a charge takes 60
+frames&quot;), as in most Pico-8 games, or when you want exact, repeatable steps. A game that
+multiplies its speeds by <code>dt</code> doesn&#39;t need one.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { clock = <span class="t-e">util</span>.stepper(<span class="t-n">60</span>), x = <span class="t-n">0</span>, last_x = <span class="t-n">0</span>, y = <span class="t-n">100</span>, vy = <span class="t-n">0</span>, jump = <span class="t-k">false</span> }
+<span class="t-k">end</span>
+
+<span class="t-c">-- One frame of the rules.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> step()
+  State.last_x = State.x
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span> State.x = State.x + <span class="t-n">2.5</span> <span class="t-k">end</span>
+  <span class="t-k">if</span> State.jump <span class="t-k">then</span>
+    State.vy = -<span class="t-n">4</span>
+    State.jump = <span class="t-k">false</span>
+  <span class="t-k">end</span>
+  State.vy = State.vy + <span class="t-n">0.25</span>
+  State.y = math.min(State.y + State.vy, <span class="t-n">100</span>) <span class="t-c">-- the ground is at 100</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span> State.jump = <span class="t-k">true</span> <span class="t-k">end</span>
+  <span class="t-k">for</span> _ = <span class="t-n">1</span>, State.clock:update(dt) <span class="t-k">do</span> step() <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-k">local</span> x = <span class="t-e">util</span>.lerp(State.last_x, State.x, State.clock.progress)
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-e">util</span>.round(x), <span class="t-e">util</span>.round(State.y), <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><ul>
+<li><code>s:update(dt)</code>: how many whole steps to run now, <code>0</code> or more. The time left over counts
+for the next call, so the game runs at the same speed on any display.</li>
+<li><code>s.progress</code>: how far the time is into the next step, from <code>0</code> up to but not including
+<code>1</code>.</li>
+</ul>
+<p><strong>Keep each press until a step has used it</strong>, as <code>State.jump</code> does. Input is read once per
+drawn frame, and that frame can run no step, or several. A step that reads
+<code>input.pressed</code> itself misses a press when its frame runs no step, and sees it twice when
+its frame runs two. The same goes for <code>input.released</code>. <code>input.held</code> is safe in a step.</p>
+<p><strong>Smooth drawing is optional.</strong> Where a display shows more frames than the game runs
+steps, things move only on some of them. To smooth that out, keep where a thing was before
+the last step, and draw it part of the way to where it is now, as <code>_draw</code> does with
+<code>last_x</code>. This shows the game up to one step late. Set <code>last_x</code> too whenever something
+jumps to a new place, or it&#39;s drawn sliding there. <code>max_fps</code> is <code>60</code> unless you raise it
+in <a href="game-loop.html#_config"><code>_config</code></a>, so smoother drawing on a faster display needs that
+too.</p>
+<p>Good to know:</p>
+<ul>
+<li>On a 60 Hz display at 60 steps a second, frames run one step each, even though their
+times vary slightly. A display that isn&#39;t exactly 60 Hz, such as one at 59.94 Hz, runs
+one step more or less now and then to stay on time.</li>
+<li>There is no limit on the steps in one call. The engine caps <code>dt</code> at 0.1 s, so after a
+stall a game at 60 steps a second runs at most 6 or 7 at once.</li>
+<li><code>rate</code> must be a finite number above <code>0</code>, and <code>dt</code> a finite one of <code>0</code> or more.</li>
+</ul>
+<h2 id="keeping-them-in-state"><a href="#keeping-them-in-state">Keeping them in <code>State</code></a></h2><p>A camera follow, a timer, a cooldown and a stepper are plain tables. Keep them in <code>State</code>,
+so they survive <a href="live-reload.html">live reload</a>. Call their <code>update</code> in <code>_update</code> with its
+<code>dt</code>, so they slow with <code>effect.slow_mo</code> and stop during hitstop and the pause menu.</p>
+<h2 id="state-machines"><a href="#state-machines">State machines</a></h2><p><code>util.state_machine(states, opts?)</code> returns a <strong>state machine</strong>: a table of <strong>states</strong> by
+name, for things that behave differently from one moment to the next, such as a player
+on the ground and in the air, or the scenes of a game. All objects of a kind share one
+machine. Each object, its <em>owner</em>, keeps only the name of the state it&#39;s in, in
+<code>owner.state</code>.</p>
+<p>A state is a table of up to four functions, each given the owner first:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- player.lua</span>
+<span class="t-k">local</span> Player = {}
+Player.__index = Player
+
+<span class="t-k">local</span> machine = <span class="t-e">util</span>.state_machine({
+  grounded = {
+    update = <span class="t-k">function</span>(p, dt)
+      <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span> p.vy = -<span class="t-n">250</span> <span class="t-k">end</span>
+      <span class="t-k">if</span> p.vy &lt; <span class="t-n">0</span> <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-s">"airborne"</span> <span class="t-k">end</span> <span class="t-c">-- a returned name changes state</span>
+    <span class="t-k">end</span>,
+  },
+  airborne = {
+    enter = <span class="t-k">function</span>(p, from) p.jumps = p.jumps + <span class="t-n">1</span> <span class="t-k">end</span>,
+    update = <span class="t-k">function</span>(p, dt)
+      p.vy = p.vy + <span class="t-n">600</span> * dt
+      p.y = p.y + p.vy * dt
+      <span class="t-k">if</span> p.y &gt;= <span class="t-n">100</span> <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-s">"grounded"</span> <span class="t-k">end</span>
+    <span class="t-k">end</span>,
+    exit = <span class="t-k">function</span>(p, to) p.y, p.vy = <span class="t-n">100</span>, <span class="t-n">0</span> <span class="t-k">end</span>,
+  },
+})
+
+<span class="t-k">function</span> Player.new()
+  <span class="t-k">local</span> p = setmetatable({ y = <span class="t-n">100</span>, vy = <span class="t-n">0</span>, jumps = <span class="t-n">0</span> }, Player)
+  machine:change(p, <span class="t-s">"grounded"</span>)
+  <span class="t-k">return</span> p
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> Player:update(dt) machine:update(self, dt) <span class="t-k">end</span>
+<span class="t-k">function</span> Player:bounce() <span class="t-c">-- a change from outside, too</span>
+  self.vy = -<span class="t-n">150</span>
+  machine:change(self, <span class="t-s">"airborne"</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">return</span> Player</code></pre></div><p><strong>Build the machine at the top level of a file</strong>, as here, never in <code>_init</code> or <code>State</code>.
+A save then rebuilds it with your edited states. The player in <code>State</code> still names its
+state, so the edited <code>update</code> runs on the next frame. See
+<a href="live-reload.html#closures-stored-in-state-go-stale">Closures stored in <code>State</code> go stale</a>.</p>
+<ul>
+<li><code>machine:change(owner, name, ...)</code>: runs the old state&#39;s <code>exit(owner, to)</code>, stores the
+new name, then runs the new state&#39;s <code>enter(owner, from, ...)</code> with the extra arguments.
+<code>from</code> is <code>nil</code> the first time. Changing to the state the owner is in does nothing, so
+you can call it every frame.</li>
+<li><code>machine:update(owner, ...)</code>: runs the state&#39;s <code>update</code> with the owner and the extra
+arguments, usually <code>dt</code>. If it returns a state&#39;s name, the owner changes to that state.</li>
+<li><code>machine:draw(owner, ...)</code>: runs the state&#39;s <code>draw</code> in the same way, but ignores what it
+returns.</li>
+<li><code>machine:current(owner)</code>: the name of the owner&#39;s state, or <code>nil</code> before its first
+change. Read it in place of the field.</li>
+</ul>
+<p><code>enter</code> can return a name too, so a state can pass on to another:
+<code>return p.vx == 0 and &quot;idle&quot; or &quot;walk&quot;</code>. More than 16 changes in a row raise an error, so
+states that keep passing on to each other don&#39;t hang the game.</p>
+<p><strong>Two machines on one owner</strong> need a field each. With <code>{ field = &quot;move&quot; }</code> as <code>opts</code>, the
+state is in <code>owner.move</code>. So a player can have a <code>move</code> machine (idle, run, airborne) and a
+<code>life</code> machine (alive, hurt, dying), and both get the player itself.</p>
+<p><strong>Data for each state</strong> goes in a table of your own, by name:
+<code>ANIM_FOR[machine:current(p)]</code>. A state holds only <code>enter</code>, <code>exit</code>, <code>update</code> and <code>draw</code>, and
+any other key raises an error, so a misspelled <code>udpate</code> is caught at once.</p>
+<p>These raise an error at your line, naming the state:</p>
+<ul>
+<li>a name that doesn&#39;t exist, such as
+<code>no state named &quot;jump&quot; (have: airborne, grounded)</code>, also when a function returns it;</li>
+<li><code>update</code> or <code>draw</code> before the owner&#39;s first <code>change</code>;</li>
+<li>a <code>change</code> of the same owner from inside an <code>exit</code>.</li>
+</ul>
+<p>A save that renames the state an owner is in raises an error on the next frame: press F5
+to start over.</p>
+<p><a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/state_machine"><code>examples/state_machine</code></a>
+runs a player on two machines, and
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/scene_switching"><code>examples/scene_switching</code></a>
+switches scenes with one.</p></div>
+    <p class="next"><a class="button" href="saves-and-menu.html">Next: Saves and menu</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Art editors · Nekomata</title>
+<meta name="description" content="The palette, sheet and animation editors.">
+<meta property="og:title" content="Art editors · Nekomata">
+<meta property="og:description" content="The palette, sheet and animation editors.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html" aria-current="page">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="art-editors">Art editors</h1>
+    <p class="lead">The palette, sheet and animation editors.</p>
+    <nav class="toc" aria-label="On this page"><a href="#palette-editor">Palette editor</a><a href="#sheet-editor">Sheet editor</a><a href="#animation-editor">Animation editor</a></nav>
+    
+    
+    <div class="prose"><p>Three tabs of the <a href="tools.html">tools window</a> work on a project&#39;s art: <strong>Palette</strong>
+changes its colors, <strong>Sheet</strong> changes and picks single sprites, and <strong>Anim</strong> makes
+animations. None of them writes to <code>palette.png</code> or <code>sprites.png</code>, which stay your
+paint program&#39;s files. Open them with <code>nekomata tools path/to/my_game</code>. Every change is
+<a href="tools.html#how-changes-are-saved">saved at once</a>.</p>
+<h2 id="palette-editor"><a href="#palette-editor">Palette editor</a></h2><p><img src="../images/palette-tab.png" alt="The Palette tab on a copy of the spr example with slot 2 recolored from 1d2b53 to f0a050: the sixteen swatches with slot 2 selected, its source color in a band at its right, the cell preview showing the cat dark blue before and ginger after, and slot 2&#39;s hex field and H, S, V and light encoders" loading="lazy"></p>
+<ol>
+<li>Click the <strong>Palette</strong> tab. It shows a swatch for every slot of the palette the game
+draws with.</li>
+<li>Click a swatch to select its slot.</li>
+<li>Drag the slot&#39;s <strong>H</strong> encoder, a round dial, up or down to change its hue. The
+running game recolors as you finish each change.</li>
+</ol>
+<p>The changes are saved to
+<a href="palettes.html#palette-edits-paletteeditslua"><code>palette/edits.lua</code></a>. Without that file, the
+tab shows the source palette, and the first change creates it.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key or mouse</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Click a swatch</td>
+<td>Selects its slot</td>
+</tr>
+<tr>
+<td><strong>C</strong></td>
+<td>Copies the slot&#39;s number, or its <code>gfx.COLOR_*</code> name while the palette is Pico-8&#39;s with no edits</td>
+</tr>
+<tr>
+<td><strong>L</strong></td>
+<td>Turns the <strong>Greyscale</strong> view on or off</td>
+</tr>
+<tr>
+<td><strong>Shift+click</strong> a swatch</td>
+<td>Makes a color ramp from the selected slot to it</td>
+</tr>
+<tr>
+<td>Drag a swatch onto another</td>
+<td>Moves the slot there</td>
+</tr>
+<tr>
+<td><strong>Alt+Left</strong> / <strong>Alt+Right</strong></td>
+<td>Moves the selected slot one place</td>
+</tr>
+<tr>
+<td><strong>Ctrl+Z</strong></td>
+<td>Undoes one drag, typed value, button press, move, ramp or import</td>
+</tr>
+</tbody></table>
+</div><h3 id="changing-a-color"><a href="#changing-a-color">Changing a color</a></h3><p>Each swatch shows its current color, with its source color in a band at its right. The
+source color is the one in <code>palette.png</code>, to paint new pixels with. Two slots with the
+same current color are both marked as duplicates.</p>
+<p>The selected slot has a hex field (click it and type <code>rrggbb</code>) and four
+<a href="tools.html#encoders">encoders</a>. A right-click on an encoder takes that one value back to
+the source color&#39;s. <strong>Reset to source color</strong> does so for the whole color.</p>
+<ul>
+<li><strong>RGB | HSV</strong> beside the hex field picks what the first three encoders set. H is 0 to 359
+degrees (<strong>Shift</strong> snaps to 15). S and V are 0 to 100 (<strong>Shift</strong> snaps to 5). R, G and
+B are 0 to 255 (<strong>Shift</strong> snaps to <code>00</code>, <code>11</code> and so on up to <code>ff</code>).</li>
+<li><strong>light</strong> is the color&#39;s lightness, how bright it looks to the eye: 0 is black and 100
+is white. V doesn&#39;t tell you that: pure yellow and pure blue both have V 100, but
+lightness 97 and 45. Turning it keeps the hue, and fades the color where RGB has none
+that strong at that lightness.</li>
+<li>While the slot stays selected, turning S, V or light to an end and back brings the hue
+back. Undo, or setting the color any other way, forgets it.</li>
+</ul>
+<p><strong>Greyscale</strong> draws each swatch as the grey of its lightness, to check that the steps of
+a ramp are even. It is only a view: the palette doesn&#39;t change, and the source color
+bands stay in color.</p>
+<p>A color ramp gives the slots between two others evenly spaced colors from one to the
+other. The two at the ends keep theirs. The colors go straight from end to end, so two
+hues far apart pass through duller ones. For a ramp that shifts hue, set a color in the
+middle and ramp each half. With no slot between the two, a toast says so: <strong>Insert</strong>
+makes room.</p>
+<h3 id="adding-moving-and-deleting-slots"><a href="#adding-moving-and-deleting-slots">Adding, moving and deleting slots</a></h3><ul>
+<li><strong>Add</strong> puts a new slot at the end of the palette, and <strong>Insert</strong> one right after the
+selected slot. A new slot has no source pixels, and starts in the color of the slot
+before it. The palette holds at most 256 slots.</li>
+<li><strong>Delete</strong> removes the selected slot. Its pixels in the art become off-palette: they
+keep drawing as painted, but no recolor reaches them.</li>
+<li>The art looks the same after a move or a delete. Each pixel follows its color to its
+new slot number, and so do the <code>remap</code> and <code>transparent</code> slots in <code>sprites/edits.lua</code>.
+An entry there that names a deleted slot is removed.</li>
+<li>Slot numbers in your Lua code, such as <code>cls(9)</code>, can&#39;t follow. A toast warns that they
+now name different colors.</li>
+<li>While <code>sprites/edits.lua</code> is read-only, slots don&#39;t move.</li>
+</ul>
+<p>When slots move, <code>sprites/edits.lua</code> is saved too, and one undo restores both files. A
+change made outside the tab to <code>palette/edits.lua</code> or <code>palette.png</code> reopens it. An
+entry the editor can&#39;t read makes the file read-only.</p>
+<h3 id="importing-a-palette"><a href="#importing-a-palette">Importing a palette</a></h3><p>Drop a palette file from another program onto the window. As when Pico-8 loads a
+palette, its color <em>i</em> becomes slot <em>i</em>&#39;s color, and the art recolors slot by slot. A
+longer palette adds slots. A shorter one deletes the slots past its end, as with
+<strong>Delete</strong>. The whole import is one undo step.</p>
+<p>The tab reads <code>.hex</code> (one <code>rrggbb</code> per line, as Lospec exports), GIMP <code>.gpl</code>, JASC
+<code>.pal</code>, Paint.NET <code>.txt</code> and <code>.png</code> (its distinct opaque colors, in reading order). It
+refuses a file it can&#39;t read or one of more than 256 colors, and a file that would
+delete slots while <code>sprites/edits.lua</code> is read-only. Then nothing changes.</p>
+<h3 id="cell-preview"><a href="#cell-preview">Cell preview</a></h3><p>The preview shows one cell of the sprite sheet twice: <strong>before</strong> in the source palette
+and <strong>after</strong> with your palette changes. Both have the cell&#39;s
+<a href="art-editors.html#sheet-editor">cell edits</a>, and <strong>after</strong> follows every change as you make it.</p>
+<ul>
+<li>The arrows step to the previous or next cell that draws something, and wrap at the
+ends. The cell&#39;s sprite index is between them.</li>
+<li>Click a pixel in either image to select the slot it draws in now.</li>
+<li>Off-palette pixels are crossed out in red: their color is in no slot, or was a deleted
+slot&#39;s. They follow no recolor, and a click on one selects nothing.</li>
+<li>Without a <code>sprites.png</code> that draws something, the preview says so.</li>
+</ul>
+<h2 id="sheet-editor"><a href="#sheet-editor">Sheet editor</a></h2><p><img src="../images/sheet.png" alt="The Sheet tab with the spr example&#39;s sprite sheet: eight numbered cells, cell 3 selected and named in the header, and the palette strip below" loading="lazy"></p>
+<ol>
+<li>Click the <strong>Sheet</strong> tab. It shows your sprite sheet with a numbered grid. The numbers
+count from 1, as in <code>gfx.spr</code>.</li>
+<li>Click a cell. This picks it and copies its number, ready to paste into <code>gfx.spr</code>.</li>
+<li>Press <strong>F</strong> to flip it left to right. The running game shows the flipped sprite.</li>
+</ol>
+<p>A flip, a turn, a recolor or a clear is a <strong>cell edit</strong>, saved to <code>sprites/edits.lua</code>.
+Reset a cell and its original pixels are back. The engine applies the cell edits
+whenever it loads the sheet, on every platform. <code>gfx.spr</code>, <code>gfx.sspr</code>,
+<code>gfx.get_spr_px</code>, the window icon, the exported icons and the Anim tab all see the
+edited cells.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key or mouse</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Click a cell</td>
+<td>Picks the cell to edit and copies its number</td>
+</tr>
+<tr>
+<td>Right-drag</td>
+<td>Selects a rectangle of whole cells and copies its <code>sx,sy,sw,sh</code>, ready to paste into <code>gfx.sspr(...)</code>. Any direction works, and it stays within the sheet</td>
+</tr>
+<tr>
+<td><strong>F</strong> / <strong>Shift+F</strong></td>
+<td>Flips the picked cell left to right / top to bottom</td>
+</tr>
+<tr>
+<td><strong>T</strong> / <strong>Shift+T</strong></td>
+<td>Turns it a quarter turn clockwise / counter-clockwise</td>
+</tr>
+<tr>
+<td><strong>Delete</strong> or <strong>Backspace</strong></td>
+<td>Clears it, so it draws nothing</td>
+</tr>
+<tr>
+<td><strong>Shift+Delete</strong> or <strong>Shift+Backspace</strong></td>
+<td>Resets it: removes its cell edit</td>
+</tr>
+<tr>
+<td><strong>Ctrl+Z</strong></td>
+<td>Undoes the last edit</td>
+</tr>
+<tr>
+<td><strong>G</strong></td>
+<td>Switches between the sheet and <code>sprites.png</code> as painted</td>
+</tr>
+<tr>
+<td><strong>R</strong></td>
+<td>Shows or hides the grid and the numbers</td>
+</tr>
+<tr>
+<td><strong>B</strong></td>
+<td>Changes the background: gray, black or white</td>
+</tr>
+<tr>
+<td><strong>W</strong> <strong>A</strong> <strong>S</strong> <strong>D</strong></td>
+<td>Pans</td>
+</tr>
+<tr>
+<td>Middle-drag, or <strong>Space</strong> + drag</td>
+<td>Pans</td>
+</tr>
+<tr>
+<td><strong>Q</strong> / <strong>E</strong></td>
+<td>Zooms out / in, from 0.5× to 20×</td>
+</tr>
+<tr>
+<td>Wheel</td>
+<td>Zooms, and keeps the pixel under the mouse in place</td>
+</tr>
+<tr>
+<td><strong>0</strong></td>
+<td>Resets the view</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>Flips and turns act on the cell as it shows, so any mix reaches all eight
+orientations.</li>
+<li>To recolor the picked cell, use the <strong>palette strip</strong> below the sheet. Click a slot,
+then the slot it should draw as, or the checkered swatch to make it transparent. Click
+a slot and then the same slot to undo its recolor. Pixels that match no palette color
+don&#39;t change.</li>
+<li>Edited cells are outlined. The header shows the selection, the sheet&#39;s pixel
+coordinates under the cursor and the picked cell&#39;s edit.</li>
+</ul>
+<p>The file names each cell by its position, <code>&quot;col,row&quot;</code> counted from 0, so widening
+<code>sprites.png</code> keeps each edit on its art. An edit for a cell that is no longer on the
+sheet is skipped with a warning. A file with an entry the engine can&#39;t read opens
+read-only, so a save never drops that entry: fix it by hand.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- sprites/edits.lua, as the sheet editor writes it</span>
+<span class="t-k">return</span> {
+  [<span class="t-s">"3,0"</span>] = { flip_x = <span class="t-k">true</span>, turns = <span class="t-n">1</span>, remap = { [<span class="t-n">9</span>] = <span class="t-n">3</span> } },
+  [<span class="t-s">"0,1"</span>] = { flip_y = <span class="t-k">true</span>, transparent = { <span class="t-n">1</span> } },
+  [<span class="t-s">"5,2"</span>] = { empty = <span class="t-k">true</span> },
+}</code></pre></div><h2 id="animation-editor"><a href="#animation-editor">Animation editor</a></h2><p><img src="../images/anim.png" alt="The Anim tab with the animation example&#39;s cat: idle, walk and bonk timelines, the preview and the file text" loading="lazy"></p>
+<ol>
+<li>Click the <strong>Anim</strong> tab.</li>
+<li>Press <strong>New file</strong>, type a name and press <strong>Enter</strong>. The file has one empty
+animation, which is selected.</li>
+<li>Click cells of the sprite sheet at the bottom. Each adds an animation frame.</li>
+<li>The band at the top plays the animation. <strong>P</strong> pauses it.</li>
+</ol>
+<p>The tab edits the
+<a href="animation.html#animation-files-and-the-animation-player">animation files</a> under
+<code>&lt;project&gt;/animations/</code>. Each holds the named animations of one character or object,
+made of cells of <code>sprites.png</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key or mouse</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>PgUp</strong> / <strong>PgDn</strong></td>
+<td>Opens the file before / after</td>
+</tr>
+<tr>
+<td><strong>Up</strong> / <strong>Down</strong></td>
+<td>Selects a row and scrolls it into view. <strong>Down</strong> on the last row brings <strong>+ Add</strong> into view</td>
+</tr>
+<tr>
+<td><strong>P</strong></td>
+<td>Plays or pauses the preview</td>
+</tr>
+<tr>
+<td><strong>Home</strong></td>
+<td>Restarts the preview, as <strong>Restart</strong> does</td>
+</tr>
+<tr>
+<td><strong>Delete</strong> or <strong>Backspace</strong></td>
+<td>Removes the selected block</td>
+</tr>
+<tr>
+<td><strong>Ctrl+Z</strong></td>
+<td>Undoes one change, as <strong>Undo</strong> does</td>
+</tr>
+<tr>
+<td>Click a sheet cell</td>
+<td>Adds it as an animation frame after the selected block, or at the end</td>
+</tr>
+<tr>
+<td>Drag across sheet cells</td>
+<td>Adds them all, in drag order</td>
+</tr>
+<tr>
+<td>Drag a block&#39;s right edge</td>
+<td>Changes its duration in 10 ms steps, with <strong>Shift</strong> in 1 ms steps</td>
+</tr>
+<tr>
+<td>Drag a block onto another</td>
+<td>Moves it there</td>
+</tr>
+<tr>
+<td>Double-click a block or its flag</td>
+<td>Types its animation event name</td>
+</tr>
+<tr>
+<td>Wheel over the rows</td>
+<td>Zooms the time axis</td>
+</tr>
+<tr>
+<td><strong>Shift</strong> + wheel</td>
+<td>Scrolls the time axis</td>
+</tr>
+</tbody></table>
+</div><p>The sprite sheet pans and zooms with the keys and the mouse of the
+<a href="art-editors.html#sheet-editor">Sheet editor</a>.</p>
+<p>The tab has three parts:</p>
+<ul>
+<li><strong>The band at the top</strong> plays every animation in the file side by side, and flashes
+each animation event as it happens. It calls the same <code>anim</code> functions as a game, so
+it plays exactly as the game does. Beside it are play / pause, <strong>Restart</strong>, the preview
+speed (0.25× to 2×) and the actions on a whole animation.</li>
+<li><strong>The rows</strong>, one per animation: its name and mode on the left, and its animation
+frames as blocks on a ruler in milliseconds. Animation events are flags above their
+blocks. A line marks the playhead.</li>
+<li><strong>The drawer</strong> at the bottom: the sprite sheet, with the selected animation&#39;s cells
+numbered in play order, and the file&#39;s text. Saving a new <code>sprites.png</code> updates it and
+keeps its zoom and pan.</li>
+</ul>
+<h3 id="working-with-animations"><a href="#working-with-animations">Working with animations</a></h3><ul>
+<li><strong>+ Add</strong>, under the last row, adds an animation.</li>
+<li>A row&#39;s <strong>loop</strong> / <strong>once</strong> switches its mode when you click it.</li>
+<li><strong>ren</strong>, <strong>dup</strong> and <strong>del</strong> on a row rename, duplicate and delete the animation. A
+duplicate of <code>walk</code> is <code>walk_copy</code>, then <code>walk_copy_2</code>. A duplicate of <code>walk_copy</code> is
+<code>walk_copy_2</code> too. Its rename opens at once: type a name and press <strong>Enter</strong>, or press
+<strong>Escape</strong> to keep the one it has.</li>
+<li>A new block lasts as long as the row&#39;s last one, or 100 ms in an empty row.</li>
+<li><strong>Reverse</strong> flips the order of the selected animation&#39;s animation frames.</li>
+<li><strong>Even out</strong> gives each of them the same duration at the picked rate: 6, 8, 12 or 24
+animation frames a second. 8 is 125 ms each.</li>
+</ul>
+<h3 id="animation-files"><a href="#animation-files">Animation files</a></h3><p>The list on the left shows the files. The tab opens the first: click another to open
+it.</p>
+<ul>
+<li><strong>New file</strong> creates the next free <code>anim_&lt;n&gt;</code>, opens it and starts renaming it.
+<strong>Enter</strong> takes the name you type, and <strong>Escape</strong> keeps <code>anim_&lt;n&gt;</code>.</li>
+<li><strong>Rename</strong> renames the open file: <strong>Enter</strong> renames, and <strong>Escape</strong> cancels.
+<strong>Ctrl+Z</strong> still undoes what you did before. <code>require(&quot;animations.&lt;old&gt;&quot;)</code> calls in
+your game code don&#39;t change, and a toast reminds you to fix them.</li>
+<li><strong>Delete</strong> deletes the open file after a second click.</li>
+</ul></div>
+    <p class="next"><a class="button" href="debugging.html">Next: Debugging and shortcuts</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

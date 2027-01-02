@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Song editor · Nekomata</title>
+<meta name="description" content="Writing songs, and bouncing them to .wav files.">
+<meta property="og:title" content="Song editor · Nekomata">
+<meta property="og:description" content="Writing songs, and bouncing them to .wav files.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html" aria-current="page">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="song-editor">Song editor</h1>
+    <p class="lead">Writing songs, and bouncing them to .wav files.</p>
+    <nav class="toc" aria-label="On this page"><a href="#song-files">Song files</a><a href="#arrangement-screen">Arrangement screen</a><a href="#phrase-screen">Phrase screen</a><a href="#bouncing-songs">Bouncing songs</a></nav>
+    
+    
+    <div class="prose"><p>The Song tab of the <a href="tools.html">tools window</a> writes the song files under <code>songs/</code>,
+which a game plays with <a href="songs.html"><code>song</code></a>. It has two screens. The <strong>arrangement
+screen</strong> lays out the song: which chain each track plays, and which phrases each
+chain holds. The <strong>phrase screen</strong> shows one phrase, step by step.</p>
+<p>A new song needs an instrument, so make one in the
+<a href="instrument-editor.html">instrument editor</a> first.</p>
+<ol>
+<li>Run <code>nekomata tools path/to/my_game</code> and click the <strong>Song</strong> tab.</li>
+<li>Press <strong>Ctrl+Shift+N</strong>, type a name and press <strong>Enter</strong>. This makes
+<code>songs/&lt;name&gt;.lua</code>.</li>
+<li>Press <strong>Enter</strong> three times. The first makes a chain with a phrase in the song
+cell under the cursor, the second goes to the chain, and the third opens the
+phrase on the phrase screen.</li>
+<li>Write notes with the piano keys: <strong>Z</strong> to <strong>M</strong> is one octave. <strong>Space</strong> plays the
+phrase in a loop, and stops it.</li>
+<li>Press <strong>Escape</strong> twice to go back to the song grid. <strong>Space</strong> there plays the
+song.</li>
+</ol>
+<p><strong>Enter</strong> always goes one level down, from a song cell to the chain pane to the
+phrase screen, and <strong>Escape</strong> one level up. Every change is
+<a href="tools.html#how-changes-are-saved">saved at once</a>.</p>
+<h2 id="song-files"><a href="#song-files">Song files</a></h2><p>These work on both screens:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Ctrl+Shift+N</strong></td>
+<td>Saves a new song file, <code>song_&lt;n&gt;</code>, and starts renaming it</td>
+</tr>
+<tr>
+<td><strong>Ctrl+Shift+R</strong></td>
+<td>Renames the open song file. So does a click on its name under SONG</td>
+</tr>
+<tr>
+<td><strong>Ctrl+Shift+Delete</strong></td>
+<td>Deletes the open song file. So does <strong>Del</strong> under SONG</td>
+</tr>
+<tr>
+<td><strong>Ctrl+PgUp</strong> / <strong>Ctrl+PgDn</strong></td>
+<td>Opens the song file before / after. So do <strong>&lt;</strong> and <strong>&gt;</strong> beside SONG</td>
+</tr>
+<tr>
+<td><strong>Ctrl+Z</strong> / <strong>Ctrl+Shift+Z</strong></td>
+<td>Undoes / redoes. There is one history for the whole file</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li><strong>Rename:</strong> <strong>Enter</strong> renames, and <strong>Escape</strong> keeps the name. A name takes letters,
+digits, <code>_</code> and <code>-</code>. A name another song file has is refused: a toast says so, and
+the name stays open to fix. <strong>Ctrl+Z</strong> still undoes what you did before the rename.</li>
+<li><strong>Delete:</strong> the first press only asks. Press again within 3 seconds to delete the
+file. The next song file opens. After the last one, the tab says there are no song
+files. A delete can&#39;t be undone.</li>
+<li>Neither changes <code>require(&quot;songs.&lt;name&gt;&quot;)</code> calls in your game code. A toast reminds
+you to fix them.</li>
+</ul>
+<p>A song file that isn&#39;t plain data, or that <code>song.compile</code> refuses, opens read-only.
+A red line, <code>read-only: &lt;reason&gt;</code>, says why. The song is still drawn, and every edit
+is refused until the file changes on disk. A file with the retired <code>loop</code> stays
+read-only until <code>nekomata migrate</code> rewrites it: see
+<a href="migrating.html#migrating-from-loop">Migrating from <code>loop</code></a>.</p>
+<p>Both headers end with <strong>SPACE</strong>, the <a href="reverb-delay-pan.html#spaces">space</a> open in the
+<a href="tools.html#sends">Sends tab</a>. The song is heard through it here, and a click on it
+opens that tab. A song has no sends of its own: in the game it plays through the
+space the game has switched to.</p>
+<h2 id="arrangement-screen"><a href="#arrangement-screen">Arrangement screen</a></h2><p><img src="../images/tools.png" alt="Nekomata tools window on the Song tab, arranging the band example&#39;s chorus: five tracks each starting a chain, the bass chain on the right and the song overview below" loading="lazy"></p>
+<ul>
+<li><strong>Header:</strong> the song file, the song&#39;s bpm (an <a href="tools.html#encoders">encoder</a>, a round
+dial), what is playing, <strong>Bounce</strong> and <strong>CLEAR UNUSED</strong>. While the song plays, it
+shows the play time and the current tempo.</li>
+<li><strong>Song grid</strong> (left): one line per row, and one <strong>song cell</strong> for each of the 8
+tracks, which names a chain or is empty. Above each track is the row it is playing.
+There is no row limit: the grid scrolls past the last filled row, and the empty
+rows after it aren&#39;t written.</li>
+<li><strong>Chain pane</strong> (right): the chain under the cursor, one line per <strong>chain entry</strong>
+(its phrase and transpose), then an empty line for adding one. A chain holds 1 to
+16 chain entries, none of them empty.</li>
+<li><strong>Song overview</strong> (bottom): the song in time order. See
+<a href="song-editor.html#song-overview">Song overview</a>.</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>On the song grid</th>
+<th>On the chain pane</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Arrows</td>
+<td>Move the cursor</td>
+<td>Move the cursor; <strong>Left</strong> / <strong>Right</strong> pick phrase or transpose</td>
+</tr>
+<tr>
+<td><strong>Enter</strong></td>
+<td>Opens the chain in the chain pane. On an empty song cell, makes a chain with a new phrase</td>
+<td>Opens the phrase on the phrase screen. On the empty line, adds a chain entry with a new phrase</td>
+</tr>
+<tr>
+<td><strong>Escape</strong></td>
+<td>Drops the selection</td>
+<td>Drops the selection, else goes back to the song grid</td>
+</tr>
+<tr>
+<td><strong>Ctrl+Left</strong> / <strong>Ctrl+Right</strong></td>
+<td>Pick the chain by name, one at a time</td>
+<td>Pick the phrase one at a time, or transpose by 1 semitone</td>
+</tr>
+<tr>
+<td><strong>Ctrl+Up</strong> / <strong>Ctrl+Down</strong></td>
+<td>Pick the chain by name, 5 at a time</td>
+<td>Pick the phrase 5 at a time, or transpose by 12 semitones</td>
+</tr>
+<tr>
+<td>Letters, digits, <code>_</code></td>
+<td><a href="song-editor.html#searching-by-name">Search</a> the chains</td>
+<td>Search the phrases, on the phrase column</td>
+</tr>
+<tr>
+<td><strong>Delete</strong></td>
+<td>Clears the song cells; nothing shifts</td>
+<td>Removes the chain entries and closes the gap</td>
+</tr>
+<tr>
+<td><strong>Insert</strong></td>
+<td>Adds an empty row at the cursor and pushes the rows below down</td>
+<td>Copies the chain entry with its transpose and pushes the rest down</td>
+</tr>
+<tr>
+<td><strong>Ctrl+Delete</strong></td>
+<td>Deletes the selection&#39;s rows and moves the rows below up</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Ctrl+L</strong> / <strong>Ctrl+B</strong> / <strong>Ctrl+E</strong></td>
+<td>Turn loop start / loop back / stop on or off on the cursor&#39;s row</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Shift</strong> + arrows</td>
+<td>Select a rectangle of song cells</td>
+<td>Select chain entries (<strong>Up</strong> / <strong>Down</strong>)</td>
+</tr>
+<tr>
+<td><strong>Ctrl+C</strong></td>
+<td>Copies</td>
+<td>Copies</td>
+</tr>
+<tr>
+<td><strong>Ctrl+X</strong></td>
+<td>Cuts; nothing shifts</td>
+<td>Cuts and closes the gap</td>
+</tr>
+<tr>
+<td><strong>Ctrl+V</strong></td>
+<td>Pastes over what is there, down and right, up to track 8</td>
+<td>Pastes over what is there, down, up to line 16</td>
+</tr>
+<tr>
+<td><strong>Alt+Up</strong> / <strong>Alt+Down</strong></td>
+<td>Move the song cells a row, swapping with what they pass</td>
+<td>Move the chain entries a place, swapping likewise</td>
+</tr>
+<tr>
+<td><strong>Ctrl+D</strong></td>
+<td>Clones each distinct chain the song cells name</td>
+<td>Clones the chain entries&#39; phrases</td>
+</tr>
+<tr>
+<td><strong>Ctrl+Shift+D</strong></td>
+<td>Deep clone: the chains and each distinct phrase they play</td>
+<td>As <strong>Ctrl+D</strong></td>
+</tr>
+<tr>
+<td><strong>Ctrl+R</strong></td>
+<td>Renames the chain everywhere</td>
+<td>Renames the phrase everywhere</td>
+</tr>
+<tr>
+<td><strong>Space</strong></td>
+<td>Plays the song from the top, and stops</td>
+<td>Plays the chain alone in a loop, and stops</td>
+</tr>
+<tr>
+<td><strong>Shift+Space</strong></td>
+<td>Plays the song from the cursor&#39;s row, and stops</td>
+<td>As <strong>Space</strong></td>
+</tr>
+</tbody></table>
+</div><p>Song cells and chain entries have a clipboard each. <strong>Ctrl+V</strong> pastes the one for
+where the cursor is.</p>
+<p><strong>Playing.</strong> From the cursor&#39;s row, each track with a chain on that row starts there
+and the others stay silent, as with <code>song.play(handle, row)</code>. Each track&#39;s row is lit
+as it plays. The song grid&#39;s cursor follows the song, also back to a loop start. A
+chain or a phrase plays alone even when nothing in the song uses it, so you can write
+a song from the bottom up.</p>
+<h3 id="row-markers"><a href="#row-markers">Row markers</a></h3><p>Beside each row&#39;s number are its <a href="songs.html#row-markers">row markers</a>: <code>[</code> loop start, <code>]</code> loop
+back, <code>■</code> stop. Click a marker&#39;s place to turn it on or off on that row, or use its
+key. A song with no markers stops after its last row. For a song that loops, put a
+loop back on its last row.</p>
+<p>A marker stays with its row when you add or delete rows above it. It also moves with
+<strong>Alt+Up</strong> / <strong>Alt+Down</strong> when the selection covers all 8 tracks. Each marker change
+is one undo step. The file holds markers as keys on the row:
+<code>{ &quot;verse&quot;, false, &quot;drums&quot;, loop_back = true }</code>. An empty row takes no time, so
+adding one changes nothing you hear.</p>
+<h3 id="chains-and-phrases"><a href="#chains-and-phrases">Chains and phrases</a></h3><p>New chains and phrases take the next free name: <code>01</code>, <code>02</code> and so on. A new phrase is
+16 rests long. It starts on the instrument the chain&#39;s last phrase starts on, else
+the song&#39;s first instrument, else the first file in <code>instruments/</code>. Without any
+instrument file, no phrase can be made. To put a new chain in a filled song cell,
+press <strong>Delete</strong>, then <strong>Enter</strong>.</p>
+<ul>
+<li><strong>Clone:</strong> the clone replaces the original only in the song cells or chain entries
+you cloned. A deep clone copies each phrase once, so the copies share the phrases
+the originals shared.</li>
+<li><strong>A clone&#39;s name</strong> is the start of the original&#39;s name, <code>_</code> and the lowest free
+number, 8 characters at most. <code>lead</code> clones to <code>lead_01</code>, and <code>lead_01</code> to
+<code>lead_02</code>. <code>abcdefgh</code> clones to <code>abcde_01</code>, then <code>abcde_02</code>, later <code>abcd_100</code>, up
+to <code>a_999999</code>.</li>
+<li><strong>Rename:</strong> a name has 1 to 8 of <code>a-z</code>, <code>0-9</code> and <code>_</code>. <strong>Enter</strong> renames, and
+<strong>Escape</strong> cancels. Every song cell or chain entry with the old name changes.</li>
+<li><strong>CLEAR UNUSED</strong> removes the chains no song cell names and the phrases no placed
+chain plays. It shows how many there are (<code>2 ch 5 ph</code>, or a dimmed <code>none</code>). Until
+then they stay in the file, also a phrase whose chain entry you remove. The song
+plays the same after, and one <strong>Ctrl+Z</strong> puts them back. If the phrase on the
+phrase screen goes, that screen shows the song&#39;s first.</li>
+</ul>
+<h3 id="searching-by-name"><a href="#searching-by-name">Searching by name</a></h3><p>Type on a song cell, or on a chain entry&#39;s phrase, to search by name. The cell shows
+the typed letters bright and the rest of the first match dim. With several matches, a
+list opens below, sorted by name, four at a time.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>While searching</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Up</strong> / <strong>Down</strong></td>
+<td>Choose a match</td>
+</tr>
+<tr>
+<td><strong>Enter</strong></td>
+<td>Picks it. Nothing changes until then</td>
+</tr>
+<tr>
+<td><strong>Backspace</strong></td>
+<td>Takes a letter back</td>
+</tr>
+<tr>
+<td><strong>Escape</strong></td>
+<td>Cancels, and leaves the cell as it was</td>
+</tr>
+</tbody></table>
+</div><p>A letter that matches no name is ignored.</p>
+<h3 id="song-overview"><a href="#song-overview">Song overview</a></h3><p>The overview has one lane per track, with the rows lined up across the lanes. A row
+is as long as its longest chain, and a line marks where it starts. The cursor&#39;s song
+cell is outlined.</p>
+<ul>
+<li>Click a place to move the song grid&#39;s cursor, the chain pane and the phrase screen
+to the step playing there. The mouse wheel scrolls a song too long to fit.</li>
+<li>Each chain entry&#39;s phrase is a block in its chain&#39;s color, as long as its steps
+last at its own steps per beat. Its notes are marked when there is room.</li>
+<li>A shorter chain repeats to fill its row and is cut off at the row&#39;s end. An empty
+song cell leaves its lane blank for the row. An all-empty row takes no time.</li>
+<li><code>HOP</code> is followed: a chain whose last entry hops starts over at that step. After a
+<code>HOPFF</code>, the lane is blank until the row ends.</li>
+<li>Row markers are followed: the overview ends at a stop or after the last row. It
+follows a loop back to its loop start once, and brackets each pass along the foot
+of the ruler.</li>
+<li>The ruler gives the play time at each bar, and counts every <code>TPO</code> on the way.</li>
+<li>While the song plays, a line marks the playhead. The overview turns a page to keep
+it in sight, also after a loop back and a <code>song.jump</code>. Played from the cursor&#39;s
+row, the overview starts at that row.</li>
+</ul>
+<h3 id="refused-edits"><a href="#refused-edits">Refused edits</a></h3><p>The editor never leaves a song that <code>song.compile</code> refuses. An edit it refuses
+changes nothing, shows nothing, and writes one line to the log:</p>
+<ul>
+<li>a clone or a rename on an empty song cell, or a clone on the phrase screen;</li>
+<li>removing or cutting a chain&#39;s last chain entry, or adding a 17th;</li>
+<li>a clone with no free name left, or a chain or phrase name that is in use or breaks
+the rules;</li>
+<li>a move past either end;</li>
+<li>a marker that would leave a loop with no chain in it.</li>
+</ul>
+<p>Refusals on the phrase screen are logged the same way. A paste that is cut short logs
+how many song cells or chain entries it dropped.</p>
+<h2 id="phrase-screen"><a href="#phrase-screen">Phrase screen</a></h2><p><img src="../images/songs-phrase.png" alt="The Song tab&#39;s phrase screen with the band example&#39;s bass phrase open: its chain on the left, the step grid of notes, step volumes, step commands and instruments, and the step under the cursor described below" loading="lazy"></p>
+<ul>
+<li><strong>Header:</strong> the song file, the phrase, <a href="tools.html#encoders">encoders</a> for the phrase&#39;s
+steps per beat and length and the song&#39;s bpm, the piano&#39;s octave, and the phrase&#39;s
+starting INSTRUMENT. Click INSTRUMENT for the next one, right-click for the one
+before.</li>
+<li><strong>Chain</strong> (left): the chain the phrase was opened from, with its track and row. The
+chain entry on screen is lit. Click another to put its phrase on screen.</li>
+<li><strong>Step list</strong> (middle): one line per step, with its note, step volume, three command
+columns (<code>CMD</code>, <code>CMD2</code>, <code>CMD3</code>) and the instrument it plays. A command that loses to
+one of its type to its right is dimmed: it doesn&#39;t play. An instrument the step
+names itself is bright. One it keeps from a step before, or from the phrase, is
+dimmed. Beat lines follow the phrase&#39;s steps per beat.</li>
+<li><strong>Step panel</strong> (bottom): the step under the cursor, its beat, where its instrument
+comes from, and the command in the column under the cursor (else the first) with a
+line of help.</li>
+</ul>
+<p>You can always write: there is no edit mode.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Arrows</td>
+<td>Move the cursor. <strong>Left</strong> / <strong>Right</strong> go through note, volume, each command column&#39;s type and value, and instrument</td>
+</tr>
+<tr>
+<td><strong>Z</strong> to <strong>M</strong>, <strong>Q</strong> to <strong>U</strong></td>
+<td>On the note: write a note, play it on the step&#39;s instrument and move down. The keys are the <a href="instrument-editor.html#keys">instrument editor&#39;s piano</a></td>
+</tr>
+<tr>
+<td><code>[</code> / <code>]</code></td>
+<td>Piano octave down / up</td>
+</tr>
+<tr>
+<td><strong>Backspace</strong></td>
+<td>Writes a rest. While you type a volume or a command, takes a character back</td>
+</tr>
+<tr>
+<td><code>`</code></td>
+<td>Writes a tie</td>
+</tr>
+<tr>
+<td>Digits</td>
+<td>On the volume: type it, three digits (<code>050</code> is 0.5)</td>
+</tr>
+<tr>
+<td>Letters</td>
+<td>On a command type: narrow the <a href="step-commands.html">step commands</a> the step allows. The last one left is written</td>
+</tr>
+<tr>
+<td>Hex digits</td>
+<td>On a command value: type it, two digits</td>
+</tr>
+<tr>
+<td><strong>Enter</strong></td>
+<td>Inserts a step (the last step moves to the cursor). While you type a value, writes it</td>
+</tr>
+<tr>
+<td><strong>Delete</strong></td>
+<td>Deletes the step. On a command column or the instrument, clears that</td>
+</tr>
+<tr>
+<td><strong>Ctrl</strong> + arrows</td>
+<td>Transpose the note, move the volume, change the command&#39;s type or value, or pick the step&#39;s instrument</td>
+</tr>
+<tr>
+<td><strong>Ctrl+I</strong></td>
+<td><a href="song-editor.html#interpolating">Interpolates</a> the volume or command column under the cursor</td>
+</tr>
+<tr>
+<td><strong>Space</strong></td>
+<td>Plays the phrase alone in a loop, and stops it</td>
+</tr>
+<tr>
+<td><strong>PgUp</strong> / <strong>PgDn</strong></td>
+<td>Shows the chain entry before / after. With no chain open, the song&#39;s phrase before / after</td>
+</tr>
+<tr>
+<td><strong>F</strong></td>
+<td>Turns <strong>Follow</strong> on or off, except on a command column, where letters type a command</td>
+</tr>
+<tr>
+<td><strong>Ctrl+N</strong></td>
+<td>Makes a new phrase and adds a chain entry playing it after the one on screen</td>
+</tr>
+<tr>
+<td><strong>Ctrl+R</strong></td>
+<td>Renames the phrase, also in every chain entry that plays it</td>
+</tr>
+<tr>
+<td><strong>Escape</strong></td>
+<td>Drops what you are typing, else goes back to the chain pane</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>With <strong>Follow</strong> on, while the song plays, the screen shows the chain and the chain
+entry its track is playing.</li>
+<li>A phrase made with <strong>Ctrl+N</strong> is 16 rests long, and starts on the instrument the
+phrase on screen starts on.</li>
+<li>A step&#39;s instrument is picked from those the song links, then from the files in
+<code>instruments/</code> it doesn&#39;t link yet. Picking one of those links it in the song&#39;s
+<code>instruments</code> under its file name. A step with no instrument keeps the one before
+it.</li>
+<li>Changing the steps per beat keeps a phrase&#39;s steps, and plays them faster or slower.</li>
+<li>Shortening a phrase drops the steps past its new end. Undo brings them back, and so
+does lengthening it again in the same drag.</li>
+<li>The phrase plays as <code>song.play</code> plays it inside the song: at the song&#39;s bpm, on its
+instruments.</li>
+<li>The file starts with the comment <code>-- Song file written by the nekomata song editor.</code>
+and holds phrases as token arrays. A step that names an instrument is
+<code>{ note = &quot;C4&quot;, instrument = &quot;lead&quot; }</code>.</li>
+</ul>
+<h3 id="interpolating"><a href="#interpolating">Interpolating</a></h3><p><strong>Ctrl+I</strong> fills the steps between two others in the column under the cursor. It
+starts from the nearest step at or above the cursor with a value there, and ends at
+the next step below with one.</p>
+<ul>
+<li><strong>On a command column,</strong> both must hold a command of one type, such as <code>TBR10</code> and
+<code>TBR40</code>. The steps between get that type, with values in a straight line: <code>TBR1C</code>,
+<code>TBR28</code>, <code>TBR34</code>. Steps whose kind doesn&#39;t take the command are left out: a
+<a href="step-commands.html#psl-glide"><code>PSL</code></a> skips ties and rests.</li>
+<li><strong>On the volume,</strong> it goes between two notes, or ties with a step volume. A note
+without a volume counts as 1. The ties between that have no volume get one, so a
+note fades out over its ties.</li>
+</ul>
+<p>One <strong>Ctrl+I</strong> is one undo step. Without two such steps, with two command types, or
+with no step between to fill, it changes nothing and says why.</p>
+<h2 id="bouncing-songs"><a href="#bouncing-songs">Bouncing songs</a></h2><p>A bounce writes a song to a WAV file, to hear it outside the engine, finish it in
+another program or hand it to someone. In the editor, press <strong>Bounce</strong> on the
+arrangement screen: it writes <code>bounces/&lt;song&gt;/mix.wav</code>, dry, and a toast says what was
+written, or why nothing was. On the command line, <code>nekomata bounce --song &lt;name&gt;</code> does
+the same, with options:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">nekomata</span> bounce --song theme                 <span class="t-c"># the project in .</span>
+<span class="t-e">nekomata</span> bounce path/to/game --song theme --wet
+<span class="t-e">nekomata</span> bounce --song theme --row 4         <span class="t-c"># from row 4 on</span>
+<span class="t-e">nekomata</span> bounce --song theme --loop          <span class="t-c"># just its loop, in loop.wav</span>
+<span class="t-e">nekomata</span> bounce --song theme --tracks        <span class="t-c"># and a file for each track</span></code></pre></div><ul>
+<li>The song plays once, from its first row, as its <a href="songs.html#row-markers">row markers</a>
+say. It ends at the first loop back or stop, or after its last row. Its notes are
+released there, and the file ends once the sound has died away, or 10 seconds later.</li>
+<li>The file is stereo, with every pan kept, 16-bit PCM at 48 kHz, as loud as the game
+plays the song.</li>
+<li><code>--wet</code> adds the <a href="tools.html#sends">sends</a>, as the project&#39;s <code>sends.lua</code> sets them.</li>
+<li><code>--row &lt;n&gt;</code> starts at row <code>n</code>, counted from 0 as in <code>song.play(handle, row)</code>. Use it
+for a section only <code>song.jump</code> reaches.</li>
+<li><code>--loop</code> writes only the song&#39;s loop, to <code>loop.wav</code> in place of <code>mix.wav</code>: the rows
+from the loop start to the loop back. It is the loop&#39;s second time round, cut at its
+exact length. What still rings at the end of the first is heard at the start, so a
+player that loops the file repeats it without a gap. With <code>--row &lt;n&gt;</code>, it is the
+first loop reached from row <code>n</code>. A song that reaches no loop back has no loop to
+write.</li>
+<li><code>--tracks</code> also writes <code>track_1.wav</code> to <code>track_8.wav</code>, to finish the mix in a DAW.
+The numbers are the Song tab&#39;s T1 to T8.<ul>
+<li>Each file is the whole song with the other tracks left out, so the files line up
+at their start. With <code>--loop</code>, each is that track&#39;s part of the loop.</li>
+<li>They are always dry, also with <code>--wet</code>.</li>
+<li>A track that makes no sound gets no file, and one an earlier bounce wrote for it
+is removed.</li>
+<li>Played together, they don&#39;t add up exactly to the mix. The engine softly rounds
+off the peaks of everything it plays at once, so a loud mix is rounder.</li>
+</ul>
+</li>
+<li><code>--seed &lt;n&gt;</code> changes what the <code>CHA</code> steps do. They play the same way in every bounce
+with the same seed, which is 1 unless set. In the game they stay random.</li>
+<li><code>--force</code> overwrites a file of the same name that a bounce didn&#39;t write. Without it,
+that file is skipped. A bounce always overwrites its own.</li>
+<li>A song that doesn&#39;t compile, makes no sound, plays for more than an hour, or has an
+instrument or sample that can&#39;t be read isn&#39;t bounced. The command says why.</li>
+<li><code>--song</code> doesn&#39;t go with an instrument&#39;s name, <code>--note</code> or <code>--hold</code>.</li>
+</ul>
+<p>The game never loads anything in <code>bounces/</code>, and <code>nekomata export</code> leaves the folder
+out. To stream a bounced song in the game, copy it to <code>music/</code>. The <code>.gitignore</code> of
+<code>nekomata init</code> leaves the folder out of git too, since you can make the files again.</p></div>
+    <p class="next"><a class="button" href="art-editors.html">Next: Art editors</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

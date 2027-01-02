@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Android · Nekomata</title>
+<meta name="description" content="Exporting an APK, trying it on a phone and signing it.">
+<meta property="og:title" content="Android · Nekomata">
+<meta property="og:description" content="Exporting an APK, trying it on a phone and signing it.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html" aria-current="page">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="android">Android</h1>
+    <p class="lead">Exporting an APK, trying it on a phone and signing it.</p>
+    <nav class="toc" aria-label="On this page"><a href="#what-_config-sets">What _config sets</a><a href="#trying-it-on-a-device">Trying it on a device</a><a href="#signing-android-exports">Signing Android Exports</a><a href="#publishing">Publishing</a></nav>
+    
+    
+    <div class="prose"><p>Nekomata exports a game as an APK, the file that installs an app on Android. It runs on
+phones and tablets (arm64) with Android 9 (API 28) or newer, and on the x86_64 emulator.
+You don&#39;t need the Android SDK or Java.</p>
+<ol>
+<li>Give the game a <code>game_id</code> in <a href="game-loop.html#_config"><code>_config</code></a>, such as
+<code>com.yourname.snake</code>. If it&#39;s played with the keyboard, add
+<a href="game-loop.html#touch-buttons-and-sticks">touch buttons</a>.</li>
+<li>Run <code>nekomata export --target android</code>. It writes <code>&lt;name&gt;-android.apk</code>. The first time,
+it downloads the Android <a href="export.html#cross-platform-templates">template</a>.</li>
+<li><a href="android.html#trying-it-on-a-device">Try it on a device</a>.</li>
+<li>Before you share it, <a href="android.html#signing-android-exports">make a key of your own</a>, and use it for
+every version.</li>
+<li><a href="android.html#publishing">Publish it</a>.</li>
+</ol>
+<h2 id="what-_config-sets"><a href="#what-_config-sets">What <code>_config</code> sets</a></h2><ul>
+<li><p><strong>Package name.</strong> This is your <code>game_id</code>. Android tells apps apart by it, so keep it
+the same: a new one is a different app, with its own save data. Android wants a
+reverse-DNS name, so the export changes an id that isn&#39;t one, and prints the name it
+used:</p>
+<ul>
+<li>Characters other than letters, digits and <code>_</code> become <code>_</code>.</li>
+<li>A part that doesn&#39;t start with a letter gets an <code>x</code> in front.</li>
+<li>A part that is a Java keyword (<code>new</code>, <code>class</code>, …) gets a <code>_</code> after it.</li>
+</ul>
+<p>So <code>com.yourname.my-game</code> and <code>com.yourname.my_game</code> end up as the same package, and one
+game installs over the other. Give each game its own id.</p>
+</li>
+<li><p><strong>Version.</strong> Raise <code>android_version_code</code> for every release you publish.
+<code>android_version_name</code> is the version players see.</p>
+</li>
+<li><p><strong>Orientation.</strong> <code>orientation</code> is landscape unless you set it. The game runs
+full-screen, with the status and navigation bars hidden.</p>
+</li>
+<li><p><strong>Icon.</strong> The launcher icon is your <code>icon</code> sprite, or the nekomata cat.</p>
+</li>
+<li><p><strong>Network access.</strong> The APK asks for Android&#39;s <code>INTERNET</code> permission only with
+<code>network = true</code>, so an offline game asks for nothing. Android grants it on install,
+without asking the player.</p>
+</li>
+</ul>
+<p>While the app is in the background, the game doesn&#39;t run. Its
+<a href="connections.html">connections</a> stay open, but Android or the server may close one
+meanwhile. The game then reads its <code>close</code> event when the player returns, and can connect
+again.</p>
+<h2 id="trying-it-on-a-device"><a href="#trying-it-on-a-device">Trying it on a device</a></h2><p>With a USB cable:</p>
+<ol>
+<li>Turn on <em>Developer options</em> and <em>USB debugging</em> on the device.</li>
+<li>Run <code>adb install -r snake-android.apk</code>. <code>adb</code> comes with Android&#39;s
+<a href="https://developer.android.com/tools/releases/platform-tools">platform tools</a>.</li>
+<li><code>adb logcat -s nekomata</code> shows the engine&#39;s log and what your game prints.</li>
+</ol>
+<p>Without a cable, copy the APK to the device (a download link, cloud drive or USB storage),
+open it in a file manager, and allow that app to <em>install unknown apps</em> when Android asks.</p>
+<h2 id="signing-android-exports"><a href="#signing-android-exports">Signing Android Exports</a></h2><p>Android only installs signed APKs, and installs an update only when it was signed with the
+same key as the version before.</p>
+<p>Without a key of yours, <code>nekomata export</code> signs with a built-in <strong>debug key</strong>. It is fine
+for trying the game and for itch.io. But it&#39;s public, so anyone can sign an APK that
+installs over yours, and app stores refuse it.</p>
+<p>To sign with your own key:</p>
+<ol>
+<li><p>Make a PKCS#12 keystore with an RSA key, once:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>keytool -genkeypair -keyalg RSA -keysize 4096 -validity 10000 \
+  -storetype PKCS12 -alias release -keystore release.p12</code></pre></div><p><code>keytool</code> comes with Java. A keystore made with <code>openssl pkcs12 -export</code> works too, as
+long as the key is RSA.</p>
+</li>
+<li><p>Export with it. The password comes from an environment variable, never from the
+command line:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>export NEKOMATA_ANDROID_KEYSTORE_PASSWORD=<span class="t-s">'...'</span>
+<span class="t-e">nekomata</span> export --target android --android-keystore release.p12</code></pre></div></li>
+</ol>
+<p><strong>Keep the same keystore for every update of the game, for as long as it is published.</strong>
+Players can&#39;t install an update signed with another key. They would have to uninstall the
+game first, and that deletes their save data. If you lose the keystore or its password, no
+later version can update the installed game. Keep a copy somewhere safe, outside the game&#39;s
+repository, and don&#39;t commit it.</p>
+<p>Going from the debug key to your own is a change of key too. So pick your key before you
+share the first build that you want players to update.</p>
+<h2 id="publishing"><a href="#publishing">Publishing</a></h2><p><strong>On itch.io</strong>, upload the <code>.apk</code> as a file of your project and tick the <em>Android</em> platform
+for it. Players download it in a mobile browser or the itch app, and install it as above.
+<code>butler push</code> works too: <code>butler push snake-android.apk you/snake:android</code>.</p>
+<p><strong>Google Play</strong> isn&#39;t supported yet. It needs a newer target API, and an App Bundle
+(<code>.aab</code>) instead of an APK.</p></div>
+    <p class="next"><a class="button" href="credits-and-license.html">Next: Credits and license</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

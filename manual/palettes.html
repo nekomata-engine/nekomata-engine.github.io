@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Palettes · Nekomata</title>
+<meta name="description" content="Your own colors, and recoloring the art.">
+<meta property="og:title" content="Palettes · Nekomata">
+<meta property="og:description" content="Your own colors, and recoloring the art.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html" aria-current="page">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="palettes">Palettes</h1>
+    <p class="lead">Your own colors, and recoloring the art.</p>
+    <nav class="toc" aria-label="On this page"><a href="#custom-palettes-palettepng">Custom palettes (palette.png)</a><a href="#palette-edits-paletteeditslua">Palette edits (palette/edits.lua)</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/palette_swap.html">
+  <img src="../shots/palette_swap.png" alt="" loading="lazy" width="320" height="180"><b>Palette swap</b><span>The same sprites with a different palette.</span></a></li></ul></aside>
+    <div class="prose"><p>A palette is the list of colors that <code>gfx</code> draws with. The default one is Pico-8&#39;s 16
+colors. A <code>palette.png</code> replaces it, and <code>palette/edits.lua</code> changes single colors and
+recolors your art with them.</p>
+<p>With your own palette, give its slots names of your own. This is
+<a href="https://lospec.com/palette-list/sweetie-16">sweetie16</a>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> COLOR = {
+  NIGHT = <span class="t-n">1</span>, PURPLE = <span class="t-n">2</span>, RED = <span class="t-n">3</span>, ORANGE = <span class="t-n">4</span>,
+  YELLOW = <span class="t-n">5</span>, LIME = <span class="t-n">6</span>, GREEN = <span class="t-n">7</span>, TEAL = <span class="t-n">8</span>,
+  NAVY = <span class="t-n">9</span>, BLUE = <span class="t-n">10</span>, SKY = <span class="t-n">11</span>, CYAN = <span class="t-n">12</span>,
+  WHITE = <span class="t-n">13</span>, SILVER = <span class="t-n">14</span>, GRAY = <span class="t-n">15</span>, SHADOW = <span class="t-n">16</span>,
+}
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(COLOR.NIGHT)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">20</span>, <span class="t-n">20</span>, <span class="t-n">40</span>, <span class="t-n">40</span>, COLOR.RED)
+<span class="t-k">end</span></code></pre></div><p>The <code>gfx.COLOR_*</code> constants still work, but they are numbers of slots, named after
+Pico-8&#39;s colors. In sweetie16, <code>gfx.COLOR_RED</code> is slot 9, a navy blue.</p>
+<p><a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/palette_swap"><code>examples/palette_swap</code></a>
+is a game with this palette.</p>
+<h2 id="custom-palettes-palettepng"><a href="#custom-palettes-palettepng">Custom palettes (<code>palette.png</code>)</a></h2><p>Put a <code>palette.png</code> at the root of your project. Each pixel is one slot. They count from
+left to right, then down, and the top-left pixel is slot 1.</p>
+<ul>
+<li><strong>It can be any rectangle.</strong> 16×1 and 4×4 pixels both make 16 colors, and 16×2 makes 32.</li>
+<li><strong>One pixel for each color.</strong> On lospec.com, download the &quot;1px cells&quot; version. In the
+others, each color is a block of many pixels.</li>
+<li><strong>At most 256 slots.</strong> Colors after the 256th are in no slot, with a warning, and their
+pixels in your art are <a href="palettes.html#palette-edits-paletteeditslua">off-palette</a>.</li>
+<li><strong>Slots are opaque.</strong> A transparent pixel makes a slot of its color, without the
+transparency, and gives a warning. To draw something see-through, pass an <code>alpha</code>:
+<code>gfx.rect_fill(x, y, w, h, gfx.COLOR_RED, 0.5)</code>.</li>
+<li>A slot that the palette doesn&#39;t have draws in magenta, <code>(255, 0, 255)</code>. With 8 colors,
+that is <code>gfx.COLOR_RED</code> (slot 9) and all after it.</li>
+<li>The pause menu keeps its own colors.</li>
+<li>Saving a new <code>palette.png</code> changes the colors of the running game at once.</li>
+<li><code>nekomata export</code> includes it.</li>
+</ul>
+<p>Aseprite can load <code>palette.png</code> as its palette too, so you paint with the colors your
+game draws.</p>
+<h2 id="palette-edits-paletteeditslua"><a href="#palette-edits-paletteeditslua">Palette edits (<code>palette/edits.lua</code>)</a></h2><p>This file changes the palette, and your art follows, as when you recolor a slot in
+Pico-8. The <a href="art-editors.html#palette-editor">palette editor</a> writes it for you.</p>
+<p>Your art is painted in the colors of the <strong>source palette</strong>: <code>palette.png</code>, or Pico-8&#39;s
+colors without one. When a slot gets a new color, every pixel painted in its source color
+draws in the new one. The files <code>sprites.png</code>, <code>palette.png</code> and your images don&#39;t change.</p>
+<p>The file lists the whole palette, in order:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">return</span> {
+  { from = <span class="t-n">1</span> },                     <span class="t-c">-- source slot 1, unchanged, now slot 1</span>
+  { from = <span class="t-n">9</span>, color = <span class="t-s">"29adff"</span> },   <span class="t-c">-- source slot 9, recolored, now slot 2</span>
+  { color = <span class="t-s">"ffffff"</span> },             <span class="t-c">-- a slot with no source pixels</span>
+  <span class="t-c">-- source slots not listed are deleted</span>
+}</code></pre></div><ul>
+<li><strong>Recolor:</strong> <code>{ from = n, color = &quot;rrggbb&quot; }</code> draws every pixel of source slot <code>n</code> in
+the new color, in the sprite sheet and in every image.</li>
+<li><strong>Reorder:</strong> listing the source slots in another order changes their numbers, so
+<code>gfx.clear(2)</code> or a tint draws another color. The art looks the same.</li>
+<li><strong>Delete:</strong> a source slot that isn&#39;t in the list is deleted. Its pixels become
+off-palette.</li>
+<li><strong>Add:</strong> <code>{ color = &quot;rrggbb&quot; }</code> adds a slot with no source pixels, for a color that you
+only draw from code.</li>
+</ul>
+<p>The list has at most 256 slots, and each source slot at most once.</p>
+<p><strong>Off-palette pixels</strong> have a color that is in no source slot, or in a deleted one. They
+draw as painted, and no recolor changes them. Each sheet or image that has some gives one
+warning when it loads. This is so without the file too.</p>
+<p><strong>Two source slots with the same color:</strong> the pixels belong to the lower slot, with a
+warning. This is so without the file too.</p>
+<p><strong>What follows the edited palette:</strong> <code>gfx.clear</code>, shapes, text, tints and flashes, and the
+slot that <code>gfx.get_px</code> and <code>gfx.get_spr_px</code> return. <code>font.png</code> isn&#39;t recolored.</p>
+<p><strong>With the sheet editor&#39;s cell edits:</strong> they come after the palette edits. Their <code>remap</code>
+and <code>transparent</code> name slots of the edited palette, and never change an off-palette pixel.</p>
+<p><strong>Mistakes in the file</strong> give a warning, never an error. A bad entry is skipped. If the
+whole file can&#39;t be read, the palette is the source palette.</p>
+<p>Saving the file changes the running game at once, without restarting your script.
+<code>nekomata export</code> includes it on every platform.</p></div>
+    <p class="next"><a class="button" href="fonts.html">Next: Fonts</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

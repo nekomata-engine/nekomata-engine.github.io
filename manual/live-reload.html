@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Live reload · Nekomata</title>
+<meta name="description" content="How to write scripts that reload without breaking, and what a reset does.">
+<meta property="og:title" content="Live reload · Nekomata">
+<meta property="og:description" content="How to write scripts that reload without breaking, and what a reset does.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html" aria-current="page">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="live-reload">Live reload</h1>
+    <p class="lead">How to write scripts that reload without breaking, and what a reset does.</p>
+    <nav class="toc" aria-label="On this page"><a href="#what-a-save-does">What a save does</a><a href="#mutable-state-goes-in-state">Mutable state goes in State</a><a href="#classes-live-in-their-own-module">Classes live in their own module</a><a href="#the-top-level-of-a-file-only-declares-things">The top level of a file only declares things</a><a href="#adding-a-field-to-state-mid-session">Adding a field to State mid-session</a><a href="#closures-stored-in-state-go-stale">Closures stored in State go stale</a><a href="#catching-stray-globals">Catching stray globals</a><a href="#reset">Reset</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/scene_switching.html">
+  <img src="../shots/scene_switching.png" alt="" loading="lazy" width="320" height="180"><b>Scenes</b><span>Switching between menu, game and credits.</span></a></li></ul></aside>
+    <div class="prose"><p><code>nekomata dev</code> applies your changes to the running game each time you save a file.
+You can change the code while you play, without losing your progress. This chapter
+says what a save does, and the few rules that make your code work with it.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> SPEED = <span class="t-n">40</span> <span class="t-c">-- change this and save: the square changes speed where it is</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { x = <span class="t-n">0</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.x = (State.x + SPEED * dt) % <span class="t-e">neko</span>.GAME_W
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.rect_fill(State.x, <span class="t-n">82</span>, <span class="t-n">16</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+<span class="t-k">end</span></code></pre></div><h2 id="what-a-save-does"><a href="#what-a-save-does">What a save does</a></h2><p><strong>A <code>.lua</code> file, or anything in <code>data/</code>.</strong> Nekomata runs the main script again, with
+every file it <code>require</code>s, and uses the new <code>_update</code> and <code>_draw</code>. <code>State</code> and other
+globals are kept, and <code>_init</code> does not run. Songs stop:
+<a href="songs.html">start them from <code>_update</code></a>. Other sounds go on.</p>
+<p>If a file doesn&#39;t compile, nothing changes. The game keeps running the code from
+before, and the error shows on the screen until you fix it.</p>
+<p><strong>Art and sound.</strong> The sprite sheet, images, palette, samples, music files, the
+current shader, and the settings of the reverb and the delay are loaded again without
+running your code. For a new <code>font.png</code>, or a change in <code>_config</code>, restart the game.</p>
+<h2 id="mutable-state-goes-in-state"><a href="#mutable-state-goes-in-state">Mutable state goes in <code>State</code></a></h2><p>Keep everything that changes while the game runs in one global table, by convention
+<code>State</code>. Create it only in <code>_init</code>. <code>_init</code> runs once at the start and on
+<a href="live-reload.html#reset">Reset</a>, so the table outlives a save.</p>
+<p>A file&#39;s <code>local</code>s are made again on every save. A <code>local State</code> at the top of a file
+would be a new, empty table after each save, and the running game would be lost.</p>
+<p>That includes caches and counters inside <strong>modules</strong> (the files you <code>require</code>). Keep
+functions and constants in a module, and its data in <code>State</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- enemy.lua</span>
+<span class="t-k">local</span> Enemy = {}
+
+<span class="t-c">-- Don't: `local next_id = 1` here goes back to 1 on every save.</span>
+<span class="t-k">function</span> Enemy.spawn(x, y)
+  State.next_enemy_id = (State.next_enemy_id <span class="t-k">or</span> <span class="t-n">0</span>) + <span class="t-n">1</span>
+  <span class="t-k">return</span> { id = State.next_enemy_id, x = x, y = y }
+<span class="t-k">end</span>
+
+<span class="t-k">return</span> Enemy</code></pre></div><p>Constants can stay <code>local</code> at the top of a file. They get the same value again on each
+save, and a value you change applies at once. A module can be a
+<code>local Foo = require(&quot;foo&quot;)</code> at the top of a file, or a global
+<code>Foo = require(&quot;foo&quot;)</code> to use <code>Foo</code> in every file.</p>
+<h2 id="classes-live-in-their-own-module"><a href="#classes-live-in-their-own-module">Classes live in their own module</a></h2><p>Put each class in a file of its own, and <code>return</code> it. A save then updates the table
+that the module returned, and doesn&#39;t replace it: changed fields are copied in, removed
+ones are cleared, and its metatable is replaced. Objects in <code>State</code> made with
+<code>setmetatable(obj, Enemy)</code> call the new methods from the next frame on.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- enemy.lua</span>
+<span class="t-k">local</span> Enemy = {}
+Enemy.__index = Enemy
+
+<span class="t-k">function</span> Enemy.new(x, y)
+  <span class="t-k">return</span> setmetatable({ x = x, y = y }, Enemy)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> Enemy:update(dt)
+  self.x = self.x - <span class="t-n">20</span> * dt <span class="t-c">-- change the speed and save: existing enemies follow</span>
+<span class="t-k">end</span>
+
+<span class="t-k">return</span> Enemy</code></pre></div><p>This works only for the table a module returns, and only for its own fields:</p>
+<ul>
+<li>A table inside it, such as <code>Enemy.stats = { hp = 3 }</code>, is replaced.</li>
+<li>A class in the main script, or in a table the module doesn&#39;t return, is a new table
+after each save. Objects already in <code>State</code> keep the old methods until you
+<a href="live-reload.html#reset">reset</a>.</li>
+</ul>
+<h2 id="the-top-level-of-a-file-only-declares-things"><a href="#the-top-level-of-a-file-only-declares-things">The top level of a file only declares things</a></h2><p>The top level of a file runs again on each save. Put only what can be repeated there:
+locals, functions, <code>require</code>s, and reading data (<code>neko.read_json</code>, <code>neko.read_text</code>).</p>
+<p>Actions go in <code>_init</code> or in the other callbacks: playing a sound, setting a shader,
+creating enemies. At the top level they would run on every save. A sound would play
+again each time.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> LEVELS = <span class="t-e">neko</span>.read_json(<span class="t-s">"levels.json"</span>) <span class="t-c">-- reads: fine at the top</span>
+<span class="t-k">local</span> START = require(<span class="t-s">"instruments.start"</span>) <span class="t-c">-- reads too</span>
+
+<span class="t-c">-- Don't: `synth.sfx(START)` here would play on every save.</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { level = <span class="t-n">1</span> }
+  <span class="t-e">synth</span>.sfx(START) <span class="t-c">-- an action: runs once, and again on reset</span>
+  <span class="t-e">gfx</span>.shader_set(<span class="t-s">"crt"</span>)
+<span class="t-k">end</span></code></pre></div><h2 id="adding-a-field-to-state-mid-session"><a href="#adding-a-field-to-state-mid-session">Adding a field to <code>State</code> mid-session</a></h2><p><code>_init</code> doesn&#39;t run on a save, so a field you add there doesn&#39;t exist yet in the
+running game. Give it its first value where you use it:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.combo = State.combo <span class="t-k">or</span> <span class="t-n">0</span> <span class="t-c">-- a new field: there from the next save on</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    State.combo = State.combo + <span class="t-n">1</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span></code></pre></div><p>Or press F5 to <a href="live-reload.html#reset">reset</a>, which runs the new <code>_init</code>. No callback runs on a
+reload.</p>
+<h2 id="closures-stored-in-state-go-stale"><a href="#closures-stored-in-state-go-stale">Closures stored in <code>State</code> go stale</a></h2><p>A function in <code>State</code> stays the version from before the save: a save replaces the code
+in your files, not the values in <code>State</code>. So store a name in <code>State</code>, and look the
+function up by it each frame:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> SCENES = {
+  menu = require(<span class="t-s">"scenes.menu"</span>),
+  gameplay = require(<span class="t-s">"scenes.gameplay"</span>),
+}
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { scene = <span class="t-s">"menu"</span> } <span class="t-c">-- not `scene = SCENES.menu.update`</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  SCENES[State.scene].update(dt)
+<span class="t-k">end</span></code></pre></div><p>A <a href="util.html">state machine</a> does this for you.</p>
+<h2 id="catching-stray-globals"><a href="#catching-stray-globals">Catching stray globals</a></h2><p>Forgetting <code>local</code> makes a global by accident, such as <code>score</code> or <code>timer</code>.
+lua-language-server finds these with its <code>lowercase-global</code> check: it marks every
+lowercase global. So write the globals you mean to have with a capital, as in <code>State</code>.
+Nekomata&#39;s own lowercase tables aren&#39;t marked, because <code>nekomata init</code> writes
+<code>meta/nekomata.lua</code>, which declares them.</p>
+<p>The check is on by default, at the level Information, and your code editor shows it as
+a hint. On the command line, <code>lua-language-server --check</code> reports it only with
+<code>--checklevel=Information</code>.</p>
+<p><a href="https://github.com/nekomata-engine/nekomata/blob/main/examples/hello_nekomata.lua"><code>examples/hello_nekomata.lua</code></a>
+and
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/examples/input.lua"><code>examples/input.lua</code></a>
+are small games written this way.</p>
+<h2 id="reset"><a href="#reset">Reset</a></h2><p>A reset starts the game over without closing its window. Press <strong>F5</strong> (or <strong>Ctrl+R</strong>
+or <strong>Cmd+R</strong>), or pick <strong>Reset Game</strong> in the pause menu. <strong>Clear Save Data</strong> there
+deletes the save and then resets too.</p>
+<p>Nekomata makes a new Lua state, runs your main script and its <code>require</code>s, then calls
+<code>_config</code> and <code>_init</code>.</p>
+<p>A reset clears:</p>
+<ul>
+<li>All of Lua: <code>State</code>, every other global, modules and <code>local</code>s, also the tables that
+<a href="live-reload.html#classes-live-in-their-own-module">a save keeps</a>.</li>
+<li>Pause menu items from <code>neko.menu_item</code>. Those added at the top level of a file or in
+<code>_init</code> come back.</li>
+<li>Running effects (<code>effect.flash</code>, <code>effect.screen_shake</code>, <code>effect.hitstop</code>,
+<code>effect.slow_mo</code>) and <code>neko.debug</code> rows.</li>
+<li>All sound of the synth: songs, sound effects, held notes, and what is left of the
+reverb and the delay.</li>
+<li><a href="connections.html">Connections</a>, which all close.</li>
+<li>The pause menu, which closes, so that the new run isn&#39;t paused.</li>
+</ul>
+<p>A reset keeps:</p>
+<ul>
+<li><code>neko.elapsed</code>, which counts from when the program started. For a timer of one run,
+keep your own in <code>State</code>.</li>
+<li>Music from <code>music/</code> that is playing. Call <code>music.stop()</code> in <code>_init</code> for silence.</li>
+<li>What is saved on disk: save data (unless you picked <strong>Clear Save Data</strong>), volumes,
+the fullscreen setting, and the player&#39;s keys and gamepad buttons.</li>
+<li>Loaded files: <code>sprites.png</code>, images, samples and music.</li>
+<li>The window and every other <a href="game-loop.html#_config"><code>_config</code></a> setting.</li>
+</ul>
+<p>To work on one part of the game, use <code>neko.IS_DEV</code> in <code>_init</code> to set <code>State</code> up for it.
+Each reset then takes you right back there.</p></div>
+    <p class="next"><a class="button" href="code-editors.html">Next: Code editors</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

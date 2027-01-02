@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>A game on GitHub · Nekomata</title>
+<meta name="description" content="Checking a game on each pull request, and releasing its new versions.">
+<meta property="og:title" content="A game on GitHub · Nekomata">
+<meta property="og:description" content="Checking a game on each pull request, and releasing its new versions.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html" aria-current="page">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="a-game-on-github">A game on GitHub</h1>
+    <p class="lead">Checking a game on each pull request, and releasing its new versions.</p>
+    <nav class="toc" aria-label="On this page"><a href="#checking-a-game-on-github">Checking a game on GitHub</a><a href="#releasing-a-game-on-github">Releasing a game on GitHub</a></nav>
+    
+    
+    <div class="prose"><p>If your game is in a GitHub repository, GitHub can check it on every pull request, and
+release its new versions. Run this in the project&#39;s folder, whether the project is new
+or not:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">nekomata</span> init --github</code></pre></div><p>Then commit the files it wrote, and push. The next pull request has a check that fails
+when the game has a script error.</p>
+<p>It writes two files. Both are yours to edit: nothing overwrites them, and a file that
+is already there is skipped.</p>
+<ul>
+<li><code>.github/workflows/check.yml</code> has two jobs: <a href="github.html#checking-a-game-on-github">one that checks the
+game</a> and <a href="github.html#releasing-a-game-on-github">one that releases
+it</a>.</li>
+<li><code>.nekomata-version</code> has the version of Nekomata you run. A development build doesn&#39;t
+write it.</li>
+</ul>
+<p>Some projects get less:</p>
+<ul>
+<li>A game that another workflow of yours checks gets no second one.</li>
+<li>A game that releases itself with <code>gh release create</code> gets the check job alone.</li>
+<li>In a subfolder of a repository, <code>init --github</code> writes neither file, because GitHub
+only reads workflows at the root. Add the workflow at the root by hand, with the
+<code>folder</code> setting below.</li>
+</ul>
+<p>It also tells you when the version in <code>main.lua</code> is missing, isn&#39;t three numbers, or is
+a finished one that the first push would release.</p>
+<h2 id="checking-a-game-on-github"><a href="#checking-a-game-on-github">Checking a game on GitHub</a></h2><p>This is the check job. To write it by hand, add <code>.github/workflows/check.yml</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: nekomata-engine/nekomata/.github/workflows/game-check.yml@main</code></pre></div><p>It installs Nekomata, runs <code>./run_tests.sh</code> if your repository has one, then runs
+<a href="project-layout.html#checking-for-script-errors"><code>nekomata check</code></a> on the game. It
+installs the version in <code>.nekomata-version</code>, such as <code>4.2.0</code>, or the latest release
+without that file. Change that version when you update Nekomata.</p>
+<p>Two settings go under <code>with:</code>, below <code>uses:</code>, when you need them:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>    with:
+      folder: game
+      more: |
+        nekomata check --frames 1500 play_through.lua
+        nekomata check sounds</code></pre></div><ul>
+<li><code>folder</code> is where <code>main.lua</code>, <code>run_tests.sh</code> and <code>.nekomata-version</code> are, if they
+aren&#39;t at the root of the repository.</li>
+<li><code>more</code> is more commands to run, one per line, from that folder.</li>
+</ul>
+<h2 id="releasing-a-game-on-github"><a href="#releasing-a-game-on-github">Releasing a game on GitHub</a></h2><p>When you merge a new version number, the release job tags that commit and publishes a
+release:</p>
+<ol>
+<li>Write the version in your code, on a line such as <code>VERSION = &quot;1.2.3&quot;</code>. A new project
+starts with <code>0.1.0-dev</code> in <code>main.lua</code>. A version with a dash, such as <code>1.3.0-dev</code>, is never
+released.</li>
+<li>When the version is finished, drop <code>-dev</code> and merge.</li>
+</ol>
+<p>If you have a <code>.github/workflows/check.yml</code> without the job, add it there. <code>needs</code> is the
+name of the job that checks the game:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>  release:
+    needs: check
+    permissions:
+      contents: write
+    uses: nekomata-engine/nekomata/.github/workflows/game-release.yml@main
+    with:
+      version_file: main.lua</code></pre></div><p>It runs after the <code>check</code> job, so a version that fails its checks isn&#39;t released. On a
+pull request it releases nothing, and says in its summary what a merge would release. On
+the main branch it releases the version if there is no tag for it yet, such as <code>v1.2.3</code>.
+So the first merge after you add the job releases the version you have now, unless you
+have tagged it.</p>
+<ul>
+<li><code>version_file</code> is the file with the version, <code>main.lua</code> unless you set it. The first
+<code>version = &quot;1.2.3&quot;</code> in it counts, in capitals or not.</li>
+<li><code>name</code> goes before the version in the release&#39;s title. Without it, that is the
+repository&#39;s name.</li>
+<li><code>notes</code> is the folder of your release notes, <code>docs/releases</code> unless you set it. For
+version 1.2.3 it reads <code>1.2.3.md</code> there. Without that file, the notes are GitHub&#39;s list
+of the pull requests merged since the last release.</li>
+</ul>
+<p>The release has your code but no builds. <a href="export.html"><code>nekomata export</code></a> makes those.</p></div>
+    <p class="next"><a class="button" href="from-pico-8.html">Next: Coming from Pico-8</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Demoscene · Nekomata</title>
+<meta name="description" content="A spinning cube with a two-tailed cat, over a starfield, drawn with a triangle batch.">
+<meta property="og:title" content="Demoscene · Nekomata">
+<meta property="og:description" content="A spinning cube with a two-tailed cat, over a starfield, drawn with a triangle batch.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Demoscene</h1>
+  <p class="lead">A spinning cube with a two-tailed cat, over a starfield, drawn with a triangle batch. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.5.0/examples/demoscene.lua">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/demoscene.neko" data-player="../engine/player.html" data-title="Demoscene">
+    <img src="../shots/demoscene.png" alt="Demoscene, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- NEKOMATA demoscene demo: a solid cube with a cat on every side, rainbow</span>
+<span class="t-c">-- boxes that fly behind and in front of it, a starfield, and a rasterbar.</span>
+<span class="t-c">-- The cube, the boxes and the title are all made of one thing, a box, and</span>
+<span class="t-c">-- `gfx.tri_batch` draws every box in one call. No textures: each tile of</span>
+<span class="t-c">-- the cube is two flat triangles, so its pattern can move.</span>
+<span class="t-c">-- examples/cube shows the same call in its simplest form.</span>
+
+<span class="t-k">local</span> LOOP = <span class="t-n">5</span> <span class="t-c">-- seconds until everything is back where it started</span>
+<span class="t-k">local</span> TAU = <span class="t-n">2</span> * math.pi
+
+<span class="t-c">-- The viewer is at 0, 0, 0. x goes right, y goes down, z goes away.</span>
+<span class="t-k">local</span> ZOOM = <span class="t-n">180</span> <span class="t-c">-- pixels per unit, at a distance of 1</span>
+<span class="t-k">local</span> CX, CY = <span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span>, <span class="t-n">100</span>
+<span class="t-k">local</span> CUBE_Z = <span class="t-n">5</span>
+<span class="t-k">local</span> CUBE_SIZE = <span class="t-n">1.1</span> <span class="t-c">-- from its middle to the middle of a side</span>
+<span class="t-k">local</span> LIGHT = { <span class="t-n">0.3</span>, <span class="t-n">0.6</span>, <span class="t-n">0.74</span> } <span class="t-c">-- where the light goes: right, down and away</span>
+
+<span class="t-c">-- Each color with the one it has in the shade.</span>
+<span class="t-k">local</span> RAINBOW = {
+  { <span class="t-e">gfx</span>.COLOR_RED,    <span class="t-e">gfx</span>.COLOR_DARK_PURPLE },
+  { <span class="t-e">gfx</span>.COLOR_ORANGE, <span class="t-e">gfx</span>.COLOR_BROWN },
+  { <span class="t-e">gfx</span>.COLOR_YELLOW, <span class="t-e">gfx</span>.COLOR_ORANGE },
+  { <span class="t-e">gfx</span>.COLOR_GREEN,  <span class="t-e">gfx</span>.COLOR_DARK_GREEN },
+  { <span class="t-e">gfx</span>.COLOR_BLUE,   <span class="t-e">gfx</span>.COLOR_DARK_BLUE },
+  { <span class="t-e">gfx</span>.COLOR_PINK,   <span class="t-e">gfx</span>.COLOR_DARK_PURPLE },
+  { <span class="t-e">gfx</span>.COLOR_PEACH,  <span class="t-e">gfx</span>.COLOR_INDIGO },
+}
+
+<span class="t-c">-- What every side of the cube shows: nekomata's cat, from docs/cat. The</span>
+<span class="t-c">-- rainbow runs through the dots, a frame around it.</span>
+<span class="t-k">local</span> CAT = {
+  <span class="t-s">"...................."</span>,
+  <span class="t-s">"...................."</span>,
+  <span class="t-s">".. f            f .."</span>,
+  <span class="t-s">"..fff m      m fff.."</span>,
+  <span class="t-s">"..fkf mm    mm fkf.."</span>,
+  <span class="t-s">".. f  mmm  mmm  f .."</span>,
+  <span class="t-s">".. a  maammaam  a .."</span>,
+  <span class="t-s">".. am meoaaoem ma .."</span>,
+  <span class="t-s">"..  a aeoaaoea a  .."</span>,
+  <span class="t-s">"..  a maaccaam a  .."</span>,
+  <span class="t-s">".. am  mcnncm  ma .."</span>,
+  <span class="t-s">".. a    mccm    a .."</span>,
+  <span class="t-s">"..am   maccam   ma.."</span>,
+  <span class="t-s">"..a    maccam    a.."</span>,
+  <span class="t-s">"..am  maaccaam  ma.."</span>,
+  <span class="t-s">".. am maaooaam ma .."</span>,
+  <span class="t-s">"..  mamccaaccmam  .."</span>,
+  <span class="t-s">"..    mccmmccm    .."</span>,
+  <span class="t-s">"...................."</span>,
+  <span class="t-s">"...................."</span>,
+}
+<span class="t-k">local</span> CAT_COLORS = {
+  [<span class="t-s">" "</span>] = { <span class="t-e">gfx</span>.COLOR_DARK_BLUE, <span class="t-e">gfx</span>.COLOR_BLACK },
+  o = { <span class="t-e">gfx</span>.COLOR_DARK_BLUE, <span class="t-e">gfx</span>.COLOR_BLACK },   <span class="t-c">-- pupils and mouth</span>
+  a = { <span class="t-e">gfx</span>.COLOR_ORANGE, <span class="t-e">gfx</span>.COLOR_BROWN },      <span class="t-c">-- coat</span>
+  m = { <span class="t-e">gfx</span>.COLOR_BROWN, <span class="t-e">gfx</span>.COLOR_DARK_PURPLE }, <span class="t-c">-- stripes and ears</span>
+  n = { <span class="t-e">gfx</span>.COLOR_BROWN, <span class="t-e">gfx</span>.COLOR_DARK_PURPLE }, <span class="t-c">-- nose</span>
+  c = { <span class="t-e">gfx</span>.COLOR_WHITE, <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY },  <span class="t-c">-- muzzle, chest and paws</span>
+  e = { <span class="t-e">gfx</span>.COLOR_BLUE, <span class="t-e">gfx</span>.COLOR_BLUE },         <span class="t-c">-- eyes</span>
+  f = { <span class="t-e">gfx</span>.COLOR_BLUE, <span class="t-e">gfx</span>.COLOR_BLUE },         <span class="t-c">-- the flames on its tails</span>
+  k = { <span class="t-e">gfx</span>.COLOR_WHITE, <span class="t-e">gfx</span>.COLOR_WHITE },       <span class="t-c">-- the middle of a flame</span>
+}
+
+<span class="t-k">local</span> TITLE = {
+  <span class="t-s">"#...# ##### #...# .###. #...# .###. ##### .###."</span>,
+  <span class="t-s">"##..# #.... #..#. #...# ##.## #...# ..#.. #...#"</span>,
+  <span class="t-s">"#.#.# ####. ###.. #...# #.#.# ##### ..#.. #####"</span>,
+  <span class="t-s">"#..## #.... #..#. #...# #...# #...# ..#.. #...#"</span>,
+  <span class="t-s">"#...# ##### #...# .###. #...# #...# ..#.. #...#"</span>,
+}
+<span class="t-k">local</span> TITLE_Z = <span class="t-n">3</span>     <span class="t-c">-- in front of the cube</span>
+<span class="t-k">local</span> TITLE_Y = <span class="t-n">11</span>    <span class="t-c">-- where its top is on screen</span>
+<span class="t-k">local</span> TITLE_PIXEL = <span class="t-n">6</span> <span class="t-c">-- how big each # is on screen</span>
+
+<span class="t-k">local</span> NUM_BOXES = <span class="t-n">14</span>
+<span class="t-k">local</span> BOX_SIZE = <span class="t-n">0.12</span>
+<span class="t-k">local</span> ORBIT = <span class="t-n">2.3</span> <span class="t-c">-- how far the boxes stay from the cube's middle</span>
+<span class="t-k">local</span> NUM_STARS = <span class="t-n">120</span>
+<span class="t-k">local</span> STAR_DEPTH = <span class="t-n">6</span>
+<span class="t-k">local</span> RASTERBAR_H = <span class="t-n">8</span>
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Nekomata Demo"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { time = <span class="t-n">0</span>, stars = {} }
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, NUM_STARS <span class="t-k">do</span>
+    State.stars[i] = {
+      x = (math.random() - <span class="t-n">0.5</span>) * <span class="t-n">8</span>,
+      y = (math.random() - <span class="t-n">0.5</span>) * <span class="t-n">5</span>,
+      z = math.random() * STAR_DEPTH,
+    }
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.time = (State.time + dt) % LOOP
+<span class="t-k">end</span>
+
+<span class="t-c">-- An angle that makes `count` whole turns per loop.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> turns(count)
+  <span class="t-k">return</span> State.time / LOOP * count * TAU
+<span class="t-k">end</span>
+
+<span class="t-c">-- The rainbow moves on by `count` whole rainbows per loop.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> rainbow(at, count)
+  <span class="t-k">return</span> RAINBOW[math.floor(at + State.time / LOOP * count * #RAINBOW) % #RAINBOW + <span class="t-n">1</span>]
+<span class="t-k">end</span>
+
+<span class="t-c">-- Kept between frames, so that `_draw` makes no new tables.</span>
+<span class="t-k">local</span> triangles = {}
+<span class="t-k">local</span> filled = <span class="t-n">0</span> <span class="t-c">-- how many numbers of `triangles` this frame has used</span>
+
+<span class="t-c">-- Adds a triangle's corner: the middle of a box's side, then `u` times to the</span>
+<span class="t-c">-- right and `v` times down.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> add_corner(x, y, z, right, down, u, v)
+  x, y, z = x + right[<span class="t-n">1</span>] * u + down[<span class="t-n">1</span>] * v, y + right[<span class="t-n">2</span>] * u + down[<span class="t-n">2</span>] * v, z + right[<span class="t-n">3</span>] * u + down[<span class="t-n">3</span>] * v
+  triangles[filled + <span class="t-n">1</span>] = CX + x * ZOOM / z <span class="t-c">-- twice as far, half as big</span>
+  triangles[filled + <span class="t-n">2</span>] = CY + y * ZOOM / z
+  triangles[filled + <span class="t-n">3</span>] = z
+  triangles[filled + <span class="t-n">4</span>], triangles[filled + <span class="t-n">5</span>] = <span class="t-n">0</span>, <span class="t-n">0</span> <span class="t-c">-- no texture</span>
+  filled = filled + <span class="t-n">5</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- Adds a side of a box, two triangles for each of its tiles.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> add_side(x, y, z, right, down, light, tiles)
+  <span class="t-k">local</span> count = #tiles
+  <span class="t-k">for</span> row = <span class="t-n">1</span>, count <span class="t-k">do</span>
+    <span class="t-k">local</span> v1, v2 = <span class="t-n">2</span> * (row - <span class="t-n">1</span>) / count - <span class="t-n">1</span>, <span class="t-n">2</span> * row / count - <span class="t-n">1</span>
+    <span class="t-k">for</span> column = <span class="t-n">1</span>, count <span class="t-k">do</span>
+      <span class="t-k">local</span> u1, u2 = <span class="t-n">2</span> * (column - <span class="t-n">1</span>) / count - <span class="t-n">1</span>, <span class="t-n">2</span> * column / count - <span class="t-n">1</span>
+      <span class="t-c">-- Between light and shade, a side is a checkerboard for a moment.</span>
+      <span class="t-k">local</span> is_lit = light &gt; ((row + column) % <span class="t-n">2</span> == <span class="t-n">0</span> <span class="t-k">and</span> <span class="t-n">0.28</span> <span class="t-k">or</span> <span class="t-n">0.34</span>)
+      <span class="t-k">local</span> color = tiles[row][column][is_lit <span class="t-k">and</span> <span class="t-n">1</span> <span class="t-k">or</span> <span class="t-n">2</span>]
+      add_corner(x, y, z, right, down, u1, v1)
+      add_corner(x, y, z, right, down, u2, v1)
+      add_corner(x, y, z, right, down, u2, v2)
+      triangles[filled + <span class="t-n">1</span>] = color
+      filled = filled + <span class="t-n">1</span>
+      add_corner(x, y, z, right, down, u1, v1)
+      add_corner(x, y, z, right, down, u2, v2)
+      add_corner(x, y, z, right, down, u1, v2)
+      triangles[filled + <span class="t-n">1</span>] = color
+      filled = filled + <span class="t-n">1</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- Adds a box around x, y, z. Its three arms go from there to the middle of</span>
+<span class="t-c">-- its right, bottom and back side, so they turn the box and size it. `tiles`</span>
+<span class="t-c">-- holds rows of colors, and every side shows them.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> add_box(x, y, z, arms, tiles)
+  <span class="t-k">for</span> i, out <span class="t-k">in</span> ipairs(arms) <span class="t-k">do</span>
+    <span class="t-c">-- Of two opposite sides, the viewer can only see one.</span>
+    <span class="t-k">local</span> right, down = arms[i == <span class="t-n">1</span> <span class="t-k">and</span> <span class="t-n">3</span> <span class="t-k">or</span> <span class="t-n">1</span>], arms[i == <span class="t-n">2</span> <span class="t-k">and</span> <span class="t-n">3</span> <span class="t-k">or</span> <span class="t-n">2</span>]
+    <span class="t-k">local</span> length_squared = out[<span class="t-n">1</span>] ^ <span class="t-n">2</span> + out[<span class="t-n">2</span>] ^ <span class="t-n">2</span> + out[<span class="t-n">3</span>] ^ <span class="t-n">2</span>
+    <span class="t-k">local</span> facing = x * out[<span class="t-n">1</span>] + y * out[<span class="t-n">2</span>] + z * out[<span class="t-n">3</span>]
+    <span class="t-k">if</span> math.abs(facing) &gt; length_squared <span class="t-k">then</span>
+      <span class="t-k">local</span> way = facing &gt; <span class="t-n">0</span> <span class="t-k">and</span> -<span class="t-n">1</span> <span class="t-k">or</span> <span class="t-n">1</span>
+      <span class="t-k">local</span> light = -way * (out[<span class="t-n">1</span>] * LIGHT[<span class="t-n">1</span>] + out[<span class="t-n">2</span>] * LIGHT[<span class="t-n">2</span>] + out[<span class="t-n">3</span>] * LIGHT[<span class="t-n">3</span>]) / math.sqrt(length_squared)
+      add_side(x + way * out[<span class="t-n">1</span>], y + way * out[<span class="t-n">2</span>], z + way * out[<span class="t-n">3</span>], right, down, light, tiles)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-c">-- Turns one arm of a box: around the upright axis, then towards the viewer,</span>
+<span class="t-c">-- then sideways.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> turn_arm(arm, x, y, z, spin, tilt, roll)
+  <span class="t-k">local</span> s, c = math.sin(spin), math.cos(spin)
+  x, z = c * x + s * z, c * z - s * x
+  s, c = math.sin(tilt), math.cos(tilt)
+  y, z = c * y - s * z, s * y + c * z
+  s, c = math.sin(roll), math.cos(roll)
+  arm[<span class="t-n">1</span>], arm[<span class="t-n">2</span>], arm[<span class="t-n">3</span>] = c * x - s * y, s * x + c * y, z
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> turn_arms(arms, size, spin, tilt, roll)
+  turn_arm(arms[<span class="t-n">1</span>], size, <span class="t-n">0</span>, <span class="t-n">0</span>, spin, tilt, roll)
+  turn_arm(arms[<span class="t-n">2</span>], <span class="t-n">0</span>, size, <span class="t-n">0</span>, spin, tilt, roll)
+  turn_arm(arms[<span class="t-n">3</span>], <span class="t-n">0</span>, <span class="t-n">0</span>, size, spin, tilt, roll)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> cube_arms = { {}, {}, {} }
+<span class="t-k">local</span> cube_tiles = {}
+<span class="t-k">for</span> row = <span class="t-n">1</span>, #CAT <span class="t-k">do</span>
+  cube_tiles[row] = {}
+<span class="t-k">end</span>
+
+<span class="t-c">-- The cat stands still, and the rainbow runs outwards through its frame.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> add_cube()
+  <span class="t-k">local</span> middle = (#CAT + <span class="t-n">1</span>) / <span class="t-n">2</span>
+  <span class="t-k">for</span> row, line <span class="t-k">in</span> ipairs(CAT) <span class="t-k">do</span>
+    <span class="t-k">for</span> column = <span class="t-n">1</span>, #line <span class="t-k">do</span>
+      <span class="t-k">local</span> ring = math.sqrt((row - middle) ^ <span class="t-n">2</span> + (column - middle) ^ <span class="t-n">2</span>)
+      cube_tiles[row][column] = CAT_COLORS[line:sub(column, column)] <span class="t-k">or</span> rainbow(ring, -<span class="t-n">2</span>)
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> tilt = <span class="t-n">0.45</span> * math.sin(turns(<span class="t-n">1</span>)) - <span class="t-n">0.15</span> <span class="t-c">-- the top shows, then the bottom</span>
+  turn_arms(cube_arms, CUBE_SIZE, turns(<span class="t-n">1</span>), tilt, <span class="t-n">0.25</span> * math.sin(turns(<span class="t-n">2</span>)))
+  add_box(<span class="t-n">0</span>, <span class="t-n">0.05</span>, CUBE_Z, cube_arms, cube_tiles)
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> orbit_arms = { {}, {}, {} }
+<span class="t-k">local</span> orbit_tiles = { {} } <span class="t-c">-- a single tile</span>
+
+<span class="t-c">-- A tilted ring of boxes: high behind the cube, and low in front of it.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> add_orbit()
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, NUM_BOXES <span class="t-k">do</span>
+    <span class="t-k">local</span> angle = turns(<span class="t-n">1</span>) + i / NUM_BOXES * TAU
+    turn_arms(orbit_arms, BOX_SIZE, angle * <span class="t-n">2</span>, angle, <span class="t-n">0</span>)
+    orbit_tiles[<span class="t-n">1</span>][<span class="t-n">1</span>] = RAINBOW[i % #RAINBOW + <span class="t-n">1</span>]
+    <span class="t-k">local</span> x, y, z = ORBIT * math.cos(angle), -<span class="t-n">0.6</span> * math.sin(angle + <span class="t-n">0.7</span>), ORBIT * math.sin(angle)
+    add_box(x, y, CUBE_Z + z, orbit_arms, orbit_tiles)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> TITLE_UNIT = TITLE_Z / ZOOM <span class="t-c">-- what is one pixel on screen, that far away</span>
+<span class="t-k">local</span> TITLE_DEPTH = <span class="t-n">0.07</span>
+<span class="t-k">local</span> TITLE_ARMS = { { TITLE_PIXEL / <span class="t-n">2</span> * TITLE_UNIT, <span class="t-n">0</span>, <span class="t-n">0</span> }, { <span class="t-n">0</span>, TITLE_PIXEL / <span class="t-n">2</span> * TITLE_UNIT, <span class="t-n">0</span> }, { <span class="t-n">0</span>, <span class="t-n">0</span>, TITLE_DEPTH } }
+<span class="t-k">local</span> title_color = { <span class="t-e">gfx</span>.COLOR_WHITE, <span class="t-e">gfx</span>.COLOR_DARK_BLUE }
+<span class="t-k">local</span> title_tiles = { { title_color } }
+
+<span class="t-c">-- Every pixel of the title is a box. The letters ride a wave.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> add_title()
+  <span class="t-k">for</span> row, line <span class="t-k">in</span> ipairs(TITLE) <span class="t-k">do</span>
+    <span class="t-k">for</span> column = <span class="t-n">1</span>, #line <span class="t-k">do</span>
+      <span class="t-k">if</span> line:sub(column, column) == <span class="t-s">"#"</span> <span class="t-k">then</span>
+        <span class="t-k">local</span> letter = math.floor(column / <span class="t-n">6</span>)
+        <span class="t-k">local</span> bob = math.floor(<span class="t-n">3</span> * math.sin(turns(<span class="t-n">2</span>) - letter * <span class="t-n">0.8</span>) + <span class="t-n">0.5</span>) <span class="t-c">-- whole pixels stay sharp</span>
+        <span class="t-k">local</span> x = (column - (#line + <span class="t-n">1</span>) / <span class="t-n">2</span>) * TITLE_PIXEL
+        <span class="t-k">local</span> y = TITLE_Y + (row - <span class="t-n">0.5</span>) * TITLE_PIXEL + bob - CY
+        title_color[<span class="t-n">1</span>] = rainbow(letter, -<span class="t-n">2</span>)[<span class="t-n">1</span>]
+        add_box(x * TITLE_UNIT, y * TITLE_UNIT, TITLE_Z + TITLE_DEPTH, TITLE_ARMS, title_tiles)
+      <span class="t-k">end</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_stars()
+  <span class="t-k">for</span> _, star <span class="t-k">in</span> ipairs(State.stars) <span class="t-k">do</span>
+    <span class="t-c">-- A star that has passed the viewer starts again, far away.</span>
+    <span class="t-k">local</span> z = (star.z - State.time / LOOP * <span class="t-n">2</span> * STAR_DEPTH) % STAR_DEPTH + <span class="t-n">0.1</span>
+    <span class="t-k">local</span> color = <span class="t-e">gfx</span>.COLOR_DARK_BLUE
+    <span class="t-k">if</span> z &lt; <span class="t-n">1.5</span> <span class="t-k">then</span>
+      color = <span class="t-e">gfx</span>.COLOR_WHITE
+    <span class="t-k">elseif</span> z &lt; <span class="t-n">3</span> <span class="t-k">then</span>
+      color = <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY
+    <span class="t-k">elseif</span> z &lt; <span class="t-n">4.5</span> <span class="t-k">then</span>
+      color = <span class="t-e">gfx</span>.COLOR_INDIGO
+    <span class="t-k">end</span>
+    <span class="t-k">local</span> near, far = ZOOM / z, ZOOM / (z + <span class="t-n">0.12</span>) <span class="t-c">-- a near star has a longer trail</span>
+    <span class="t-e">gfx</span>.line(CX + star.x * near, CY + star.y * near, CX + star.x * far, CY + star.y * far, color)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_rasterbar()
+  <span class="t-k">for</span> y = <span class="t-n">0</span>, RASTERBAR_H - <span class="t-n">1</span> <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.rect_fill(<span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_H - RASTERBAR_H + y, <span class="t-e">neko</span>.GAME_W, <span class="t-n">1</span>, rainbow(y, <span class="t-n">6</span>)[<span class="t-n">1</span>])
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  draw_stars()
+
+  filled = <span class="t-n">0</span>
+  add_cube()
+  add_orbit()
+  add_title()
+  <span class="t-c">-- The last frame may have had more triangles: drop what is left of them.</span>
+  <span class="t-k">for</span> i = #triangles, filled + <span class="t-n">1</span>, -<span class="t-n">1</span> <span class="t-k">do</span>
+    triangles[i] = <span class="t-k">nil</span>
+  <span class="t-k">end</span>
+  <span class="t-e">gfx</span>.tri_batch(triangles) <span class="t-c">-- what is nearer hides what is behind, in any order</span>
+
+  draw_rasterbar()
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

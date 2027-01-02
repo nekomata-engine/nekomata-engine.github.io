@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Debugging and shortcuts · Nekomata</title>
+<meta name="description" content="Finding errors, measuring speed, and the keys that work in every game.">
+<meta property="og:title" content="Debugging and shortcuts · Nekomata">
+<meta property="og:description" content="Finding errors, measuring speed, and the keys that work in every game.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html" aria-current="page">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="debugging-and-shortcuts">Debugging and shortcuts</h1>
+    <p class="lead">Finding errors, measuring speed, and the keys that work in every game.</p>
+    <nav class="toc" aria-label="On this page"><a href="#finding-mistakes-early">Finding mistakes early</a><a href="#shortcuts">Shortcuts</a><a href="#verbose-mode-nekomata_verbose1">Verbose mode (NEKOMATA_VERBOSE=1)</a><a href="#how-much-fits-in-a-frame">How much fits in a frame</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/debug.html">
+  <img src="../shots/debug.png" alt="" loading="lazy" width="320" height="180"><b>Debug overlay</b><span>Showing values on screen while you play.</span></a></li></ul></aside>
+    <div class="prose"><p>With live reload, the quickest way to look inside a running game is <code>print</code>. Put one in
+<code>_update</code> or <code>_draw</code>, save, and read the value in the terminal while the game goes on:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { player = { x = <span class="t-n">10</span>, y = <span class="t-n">20</span> }, coins = { <span class="t-n">3</span>, <span class="t-n">5</span> } }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    print(<span class="t-e">neko</span>.dump(State)) <span class="t-c">-- J, or a gamepad's south button</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">neko</span>.debug.set(<span class="t-s">"x"</span>, State.player.x) <span class="t-c">-- press ~ to see it</span>
+<span class="t-k">end</span></code></pre></div><ul>
+<li><code>neko.dump(v)</code> turns any value into readable text, for <code>print</code> or for <code>gfx.text</code>.
+Lua&#39;s own <code>print(my_table)</code> only shows something like <code>table: 0x55a...</code>. Tables are
+written with everything inside them and their keys sorted, and lists in order. A
+table that contains itself shows as <code>&lt;cycle&gt;</code>, and functions, userdata and threads as
+placeholders.</li>
+<li><code>neko.debug.set(key, value)</code> shows a value on the debug overlay, which <strong>~</strong> opens.
+This suits values that change each frame. See <a href="saves-and-menu.html">Saves and menu</a>.</li>
+</ul>
+<p>To find script errors without playing, run
+<a href="project-layout.html#checking-for-script-errors"><code>nekomata check</code></a>. Your
+<a href="code-editors.html">code editor</a> can mark them in the code.</p>
+<h2 id="finding-mistakes-early"><a href="#finding-mistakes-early">Finding mistakes early</a></h2><p>A wrong name in Lua gives <code>nil</code> and no error. The error comes later, somewhere else,
+when something uses that <code>nil</code>. So check what you count on, above all in <code>_init</code> and at
+the start of functions. The game then stops at the real mistake.</p>
+<ul>
+<li><code>assert(cond, msg)</code> raises an error when <code>cond</code> is false or <code>nil</code>:
+<code>assert(player, &quot;player is nil in _update&quot;)</code>.</li>
+<li><code>error(msg)</code> raises an error. <code>nekomata dev</code> shows it on the game&#39;s screen, in red,
+with the calls that led to it.</li>
+<li><code>print(debug.traceback())</code> prints the calls that led to this line.</li>
+<li><code>pcall(fn, ...)</code> calls <code>fn</code>, and returns <code>false, msg</code> instead of stopping when it
+raises an error. Use it around code that may fail while the rest of the game should
+go on, such as reading optional data.</li>
+</ul>
+<h2 id="shortcuts"><a href="#shortcuts">Shortcuts</a></h2><p>These keys work in every game, unless the table says otherwise:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Esc</strong>, <strong>P</strong>, <strong>Enter</strong>, gamepad <strong>Start</strong></td>
+<td>Opens the <a href="debugging.html#the-pause-menu">pause menu</a>, unless <a href="game-loop.html#_config"><code>_config</code></a> turns it off.</td>
+</tr>
+<tr>
+<td><strong>Alt+Enter</strong></td>
+<td>Switches fullscreen on or off.</td>
+</tr>
+<tr>
+<td><strong>Shift+M</strong></td>
+<td>Mutes all sound, or turns it back on.</td>
+</tr>
+<tr>
+<td><strong>~</strong></td>
+<td>Shows the debug overlay: the frame rate and, in dev mode, the rows of <code>neko.debug.set</code>.</td>
+</tr>
+<tr>
+<td><strong>F5</strong>, <strong>Ctrl+R</strong>, <strong>Cmd+R</strong></td>
+<td><a href="live-reload.html#reset">Resets</a> the game.</td>
+</tr>
+<tr>
+<td><strong>F8</strong>, <strong>Ctrl+F</strong>, <strong>Cmd+F</strong></td>
+<td>Saves a <a href="debugging.html#screenshots-and-gifs">screenshot</a>. On desktop only.</td>
+</tr>
+<tr>
+<td><strong>F9</strong>, <strong>Ctrl+G</strong>, <strong>Cmd+G</strong></td>
+<td>Saves the last 5 seconds as a <a href="debugging.html#screenshots-and-gifs">GIF</a>. In <code>nekomata dev</code> only.</td>
+</tr>
+<tr>
+<td><strong>Shift+Esc</strong></td>
+<td>Quits the game. In <code>nekomata dev</code> only.</td>
+</tr>
+</tbody></table>
+</div><p>Fullscreen is borderless. The choice is saved, and applies before the first frame the
+next time. What else decides about fullscreen at the start is in
+<a href="game-loop.html#window-sizing-and-scaling">Window sizing and scaling</a>.</p>
+<p>Turning the sound back on with <strong>Shift+M</strong> sets the music and the sfx volume to 100%,
+whatever they were before. Both are 100% until the player changes them in the pause
+menu.</p>
+<p>The volumes and the fullscreen choice are saved in <code>settings.json</code>, in the game&#39;s own
+data folder, next to <code>save.json</code>. On the web they are in <code>localStorage</code>, under
+<code>neko.settings.&lt;game_id&gt;</code>.</p>
+<h3 id="the-pause-menu"><a href="#the-pause-menu">The pause menu</a></h3><p><strong>Esc</strong>, <strong>P</strong>, <strong>Start</strong> and <strong>BTN2</strong> close the menu again. <strong>Enter</strong> picks the
+selected row.</p>
+<p>While the game is paused, <code>_update</code> doesn&#39;t run. <code>_draw</code> still runs each frame, with
+the menu on top. Music pauses too, and goes on when the menu closes.</p>
+<p>On a touch screen, tap a row to choose it. A tap on a volume makes it one step louder,
+and silence comes after 100%.</p>
+<p>On Android, the system&#39;s <strong>Back</strong> button or gesture opens the menu, goes back one page,
+and closes it. The system bars are hidden, so with gestures the first swipe shows them
+and the second one is Back.</p>
+<h3 id="screenshots-and-gifs"><a href="#screenshots-and-gifs">Screenshots and GIFs</a></h3><p>Both go to your Downloads folder, at twice the game&#39;s size (640x360 for a 320x180
+game). They are named after the game and the time, such as
+<code>snake-20260101-120000.gif</code> for the <code>game_id</code> <code>com.example.snake</code>.</p>
+<ul>
+<li>A screenshot is a PNG with the exact colors of the game.</li>
+<li><code>nekomata dev</code> always keeps the last 5 seconds or so of the game in memory. So save
+the GIF after the good moment, not before it. It has about 30 frames per second at
+most, and plays at the speed the game ran, also where the game stuttered.</li>
+<li><code>nekomata run</code> and exported games don&#39;t record, because recording costs time in each
+frame.</li>
+</ul>
+<h2 id="verbose-mode-nekomata_verbose1"><a href="#verbose-mode-nekomata_verbose1">Verbose mode (<code>NEKOMATA_VERBOSE=1</code>)</a></h2><p>Set <code>NEKOMATA_VERBOSE=1</code> in your shell to make Nekomata print more:</p>
+<ul>
+<li><strong>At the start</strong>, right after <code>_init</code>: whether it is a debug or a release build, the
+platform, the settings of Lua&#39;s garbage collector, the resolution, the sprite size,
+whether the game has the pause menu, a palette of its own and a font of its own, the
+script&#39;s path, and how much memory Lua uses. This is useful in a bug report.</li>
+<li><strong>Every second</strong>: the time of a frame in milliseconds (<code>avg</code>, <code>p50</code>, <code>p99</code> and
+<code>max</code>), how many frames took longer than 16.7 ms, and how much memory Lua uses, in KB.
+This shows a game that still runs, but slower.</li>
+</ul>
+<p>Set <code>NEKOMATA_RAYLIB_VERBOSE=1</code> for the messages of raylib, the library under
+Nekomata: graphics, audio device, gamepads, and textures in every frame. They are apart
+because there are so many. For everything, set both:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>NEKOMATA_VERBOSE=1 NEKOMATA_RAYLIB_VERBOSE=1 nekomata dev path/to/game</code></pre></div><p>A game that runs well at 60 frames per second prints this:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>[nekomata] -- startup snapshot --
+[nekomata] build release on linux
+[nekomata] gc inc pause=250 stepmul=200 stepsize=11200
+[nekomata] resolution 320x180 pixel-perfect=off sprite-size=16
+[nekomata] pause-menu=on palette=pico-8 font=bundled
+[nekomata] script=examples/hello_nekomata.lua lua-heap-after-init=80 KB
+[nekomata] -- end startup snapshot --
+[nekomata] frame avg 16.67ms (p50 16.67 / p99 16.67 / max 16.67); over-budget 0/61; lua heap 164 KB</code></pre></div><p>One that got slower prints this:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>[nekomata] frame avg 43.21ms (p50 43.00 / p99 48.10 / max 51.20); over-budget 61/61; lua heap 12 KB</code></pre></div><p><code>avg</code> is two to three times as high, and every frame is over the limit. The <code>lua heap</code>
+near zero says why: the garbage collector runs all the time, so nothing stays in memory
+for longer than a frame.</p>
+<p>In a web export, add <code>?verbose</code> to the page&#39;s address, as in
+<code>http://localhost:3535/?verbose</code>, and read the browser&#39;s console.</p>
+<p>Without the variable, this costs nothing.</p>
+<h3 id="colors-in-the-terminal"><a href="#colors-in-the-terminal">Colors in the terminal</a></h3><p>Nekomata colors its own messages. It doesn&#39;t when its output goes to a file or another
+program. To turn the colors off elsewhere, such as in a log viewer that doesn&#39;t show
+them, set <code>NO_COLOR</code> to any value, as <a href="https://no-color.org">no-color.org</a> describes:</p>
+<ul>
+<li>Linux, macOS: <code>NO_COLOR=1</code></li>
+<li>PowerShell, for this session: <code>$env:NO_COLOR = &quot;1&quot;</code>. For all of them:
+<code>[Environment]::SetEnvironmentVariable(&quot;NO_COLOR&quot;, &quot;1&quot;, &quot;User&quot;)</code></li>
+<li>cmd: <code>set NO_COLOR=1</code></li>
+</ul>
+<h2 id="how-much-fits-in-a-frame"><a href="#how-much-fits-in-a-frame">How much fits in a frame</a></h2><p>About this much fits in a frame at 60 frames per second, when a game does
+nothing else:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>In one frame</th>
+<th align="right">Galaxy S23</th>
+<th align="right">Laptop, in Chrome</th>
+<th align="right">Laptop, Linux build</th>
+<th align="right">Laptop, <code>luajit</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sprites of 16x16, one <code>gfx.spr</code> each</td>
+<td align="right">49,000</td>
+<td align="right">56,000</td>
+<td align="right">71,000</td>
+<td align="right">58,000</td>
+</tr>
+<tr>
+<td>Shapes of 16x16, such as <code>gfx.rect_fill</code></td>
+<td align="right">11,000</td>
+<td align="right">22,000</td>
+<td align="right">28,000</td>
+<td align="right">35,000</td>
+</tr>
+<tr>
+<td>Labels of 16 characters that change</td>
+<td align="right">2,900</td>
+<td align="right">4,200</td>
+<td align="right">4,500</td>
+<td align="right">4,700</td>
+</tr>
+<tr>
+<td>Points, each moved by 20 additions and multiplications and a square root</td>
+<td align="right">140,000</td>
+<td align="right">160,000</td>
+<td align="right">210,000</td>
+<td align="right">2,200,000</td>
+</tr>
+<tr>
+<td>New tables with a string and a small table in them, soon thrown away</td>
+<td align="right">31,000</td>
+<td align="right">45,000</td>
+<td align="right">51,000</td>
+<td align="right">9,300</td>
+</tr>
+<tr>
+<td>Triangles moved in Lua, drawn by one <a href="3d.html"><code>gfx.tri_batch</code></a></td>
+<td align="right">14,000</td>
+<td align="right">23,000</td>
+<td align="right">27,000</td>
+<td align="right">56,000</td>
+</tr>
+<tr>
+<td><strong>Everything at once: enemies</strong></td>
+<td align="right"><strong>4,500</strong></td>
+<td align="right"><strong>7,100</strong></td>
+<td align="right"><strong>8,600</strong></td>
+<td align="right"><strong>11,000</strong></td>
+</tr>
+</tbody></table>
+</div><p><strong>The last row matters most</strong>, because a real game does everything at once. Each of
+its enemies moves, keeps away from its neighbours, and is drawn with a health bar.
+Some have a label or make a table, and a song and a shader run all the time.</p>
+<p>LuaJIT is about ten times as fast at arithmetic, but slower at making tables. A
+<a href="game-loop.html#writing-a-luajit-game"><code>luajit</code> game</a> gains most when it reuses its
+tables.</p>
+<p>The numbers are a guide, not a promise. They are rounded down, and come from a
+Samsung Galaxy S23 and a laptop with an AMD Ryzen AI 9 HX 370 and its built-in
+graphics at 1920x1080, in December 2026. Your players may have slower machines, so
+leave room.</p>
+<p>To measure your own machine, see
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/docs/stress-test.md">docs/stress-test.md</a>.
+It says how to run the test on a computer, in a browser and on a phone, for which you
+need the engine&#39;s source. It also says what each number counts, and has the full
+results.</p></div>
+    <p class="next"><a class="button" href="export.html">Next: Export</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

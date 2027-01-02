@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Graphics · Nekomata</title>
+<meta name="description" content="Shapes, sprites, images, text and the camera, with gfx.">
+<meta property="og:title" content="Graphics · Nekomata">
+<meta property="og:description" content="Shapes, sprites, images, text and the camera, with gfx.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html" aria-current="page">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details><script>{
+  const to = null, sections = {"custom-palettes-palettepng":"palettes.html#custom-palettes-palettepng","palette-edits-paletteeditslua":"palettes.html#palette-edits-paletteeditslua","custom-fonts-fontpng":"fonts.html","3d-with-a-triangle-batch":"3d.html","tiled-floors":"3d.html#tiled-floors","water-and-glass":"3d.html#water-and-glass","fog":"3d.html#fog","good-to-know":"3d.html#good-to-know"};
+  const go = () => {
+    const id = location.hash.slice(1);
+    const url = Object.hasOwn(sections, id) ? sections[id] : to;
+    if (url) location.replace(url);
+  };
+  go();
+  addEventListener("hashchange", go);
+}</script>
+  <article>
+    <h1 id="graphics">Graphics</h1>
+    <p class="lead">Shapes, sprites, images, text and the camera, with gfx.</p>
+    <nav class="toc" aria-label="On this page"><a href="#colors">Colors</a><a href="#screen-and-camera">Screen and Camera</a><a href="#shapes">Shapes</a><a href="#text">Text</a><a href="#sprites">Sprites</a><a href="#images">Images</a><a href="#reading-pixels">Reading pixels</a><a href="#scrolling-with-the-camera">Scrolling with the Camera</a><a href="#scaling-sprites">Scaling sprites</a><a href="#performance">Performance</a></nav>
+    <figure class="visual">
+    <ul class="swatches">
+      <li><button type="button" class="swatch" data-copy="gfx.COLOR_BLACK" style="--c:#000000">
+        <span class="chip"></span><span>1 black</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_DARK_BLUE" style="--c:#1d2b53">
+        <span class="chip"></span><span>2 dark blue</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_DARK_PURPLE" style="--c:#7e2553">
+        <span class="chip"></span><span>3 dark purple</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_DARK_GREEN" style="--c:#008751">
+        <span class="chip"></span><span>4 dark green</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_BROWN" style="--c:#ab5236">
+        <span class="chip"></span><span>5 brown</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_DARK_GRAY" style="--c:#5f574f">
+        <span class="chip"></span><span>6 dark gray</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_LIGHT_GRAY" style="--c:#c2c3c7">
+        <span class="chip"></span><span>7 light gray</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_WHITE" style="--c:#fff1e8">
+        <span class="chip"></span><span>8 white</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_RED" style="--c:#ff004d">
+        <span class="chip"></span><span>9 red</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_ORANGE" style="--c:#ffa300">
+        <span class="chip"></span><span>10 orange</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_YELLOW" style="--c:#ffec27">
+        <span class="chip"></span><span>11 yellow</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_GREEN" style="--c:#00e436">
+        <span class="chip"></span><span>12 green</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_BLUE" style="--c:#29adff">
+        <span class="chip"></span><span>13 blue</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_INDIGO" style="--c:#83769c">
+        <span class="chip"></span><span>14 indigo</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_PINK" style="--c:#ff77a8">
+        <span class="chip"></span><span>15 pink</span></button></li><li><button type="button" class="swatch" data-copy="gfx.COLOR_PEACH" style="--c:#ffccaa">
+        <span class="chip"></span><span>16 peach</span></button></li>
+    </ul>
+    <figcaption>The default palette. Click a color to copy its constant.</figcaption>
+  </figure>
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/shapes.html">
+  <img src="../shots/shapes.png" alt="" loading="lazy" width="320" height="180"><b>Shapes</b><span>All the gfx shape functions.</span></a></li><li><a class="card" href="../play/spr.html">
+  <img src="../shots/spr.png" alt="" loading="lazy" width="320" height="180"><b>Sprites</b><span>Drawing sprites with flip, tint, rotation and scale.</span></a></li><li><a class="card" href="../play/text.html">
+  <img src="../shots/text.png" alt="" loading="lazy" width="320" height="180"><b>Text</b><span>Text with scale, rotation and spacing.</span></a></li><li><a class="card" href="../play/images.html">
+  <img src="../shots/images.png" alt="" loading="lazy" width="320" height="180"><b>Images</b><span>Drawing image files of any size.</span></a></li><li><a class="card" href="../play/scrolling.html">
+  <img src="../shots/scrolling.png" alt="" loading="lazy" width="320" height="180"><b>Scrolling</b><span>A camera in a world bigger than the screen.</span></a></li></ul></aside>
+    <div class="prose"><p>The <code>gfx</code> table draws to the screen: shapes, text, sprites and images. It also has
+the Camera, which scrolls a world bigger than the screen.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { x = <span class="t-n">40</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.x = (State.x + <span class="t-n">30</span> * dt) % <span class="t-e">neko</span>.GAME_W
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">0</span>, <span class="t-n">140</span>, <span class="t-e">neko</span>.GAME_W, <span class="t-n">40</span>, <span class="t-e">gfx</span>.COLOR_DARK_GREEN)
+  <span class="t-e">gfx</span>.circ_fill(State.x, <span class="t-n">130</span>, <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Hello!"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><p>These rules hold for all of <code>gfx</code>:</p>
+<ul>
+<li><strong>Where.</strong> The drawing calls and <code>gfx.camera</code> exist only inside <code>_draw</code>. In <code>_init</code>
+or <code>_update</code> they raise an error.</li>
+<li><strong>Positions</strong> are in game-space pixels, from the top-left. The screen is 320×180
+unless <code>_config</code> <a href="game-loop.html#_config">says otherwise</a>. Positions are rounded to
+whole pixels, except in <code>gfx.tri_batch</code>.</li>
+<li><strong>Colors</strong> are numbers, best written as the <a href="graphics.html#colors">constants</a> below.</li>
+<li><strong><code>alpha</code></strong> is the opacity, from <code>0</code> (invisible) to <code>1</code> (opaque). Where it is
+written <code>alpha?</code>, you can leave it out for an opaque draw.</li>
+<li><strong>The <code>_ex</code> functions</strong> are the extended ones. They take every argument, and only a
+shape&#39;s <code>alpha</code> can be left out. If you use the same values often, write a small
+function of your own around the call.</li>
+<li><strong><code>rotation</code></strong> is in radians, and <code>0</code> is no rotation. Use <code>math.rad(45)</code> to write
+degrees. The picture or text turns around its <strong>center</strong>, and <code>x, y</code> is where its
+top-left would be without the rotation.</li>
+<li><strong><code>tint</code></strong> is a color that the picture is multiplied by, such as <code>gfx.COLOR_RED</code> for
+a hit flash. <code>gfx.COLOR_TRUE_WHITE</code> changes nothing. A tint can&#39;t turn a sprite all
+white: use a <a href="shaders.html">shader</a>, or draw a colored rectangle on top.</li>
+</ul>
+<p><code>gfx.tri_batch</code> has its own chapter, <a href="3d.html">3D</a>, and so do <code>gfx.shader_set</code> and
+<code>gfx.shader_uniform</code>, <a href="shaders.html">Shaders</a>.</p>
+<h2 id="colors"><a href="#colors">Colors</a></h2><p>A color is the number of a slot in the palette, starting at 1. The constants name the
+16 slots of the default palette, Pico-8&#39;s:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th align="right">Slot</th>
+<th>Constant</th>
+<th align="right">Slot</th>
+<th>Constant</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td><code>gfx.COLOR_BLACK</code></td>
+<td align="right">9</td>
+<td><code>gfx.COLOR_RED</code></td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td><code>gfx.COLOR_DARK_BLUE</code></td>
+<td align="right">10</td>
+<td><code>gfx.COLOR_ORANGE</code></td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td><code>gfx.COLOR_DARK_PURPLE</code></td>
+<td align="right">11</td>
+<td><code>gfx.COLOR_YELLOW</code></td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td><code>gfx.COLOR_DARK_GREEN</code></td>
+<td align="right">12</td>
+<td><code>gfx.COLOR_GREEN</code></td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td><code>gfx.COLOR_BROWN</code></td>
+<td align="right">13</td>
+<td><code>gfx.COLOR_BLUE</code></td>
+</tr>
+<tr>
+<td align="right">6</td>
+<td><code>gfx.COLOR_DARK_GRAY</code></td>
+<td align="right">14</td>
+<td><code>gfx.COLOR_INDIGO</code></td>
+</tr>
+<tr>
+<td align="right">7</td>
+<td><code>gfx.COLOR_LIGHT_GRAY</code></td>
+<td align="right">15</td>
+<td><code>gfx.COLOR_PINK</code></td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td><code>gfx.COLOR_WHITE</code></td>
+<td align="right">16</td>
+<td><code>gfx.COLOR_PEACH</code></td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>With <a href="palettes.html">your own palette</a>, the constants keep their slots, but the slots
+have your colors: <code>gfx.COLOR_RED</code> is then whatever is in slot 9.</li>
+<li><code>gfx.COLOR_TRUE_WHITE</code> is slot <code>0</code>: pure white, <code>(255, 255, 255)</code>, with every
+palette. Use it as the tint that keeps a sprite&#39;s own colors. <code>gfx.COLOR_WHITE</code> is
+slightly warm in the default palette, <code>(255, 241, 232)</code>, so as a tint it turns
+sprites a little peach.</li>
+<li>A number below <code>0</code> or above the palette&#39;s last slot draws in magenta, so that you
+notice it.</li>
+</ul>
+<h2 id="screen-and-camera"><a href="#screen-and-camera">Screen and Camera</a></h2><ul>
+<li><code>gfx.clear(color)</code>: fills the whole screen, wherever the Camera is. It also empties
+the depth of the <a href="3d.html#good-to-know">triangle batches</a>.</li>
+<li><code>gfx.camera(x?, y?)</code>: shifts everything drawn after it in this <code>_draw</code>. See
+<a href="graphics.html#scrolling-with-the-camera">Scrolling with the Camera</a>.</li>
+</ul>
+<h2 id="shapes"><a href="#shapes">Shapes</a></h2><ul>
+<li><code>gfx.px(x, y, color, alpha?)</code>: one pixel.</li>
+<li><code>gfx.line(x1, y1, x2, y2, color, alpha?)</code>: a line, 1 pixel thick.</li>
+<li><code>gfx.line_ex(x1, y1, x2, y2, thickness, color, alpha?)</code>: a line with a thickness in
+pixels.</li>
+<li><code>gfx.rect(x, y, w, h, color, alpha?)</code>: the outline of a rectangle, 1 pixel thick.</li>
+<li><code>gfx.rect_fill(x, y, w, h, color, alpha?)</code>: a filled rectangle.</li>
+<li><code>gfx.rect_ex(x, y, w, h, thickness, color, alpha?)</code>: the outline of a rectangle, with
+a thickness in pixels.</li>
+<li><code>gfx.circ(x, y, r, color, alpha?)</code>: the outline of a circle around <code>(x, y)</code>, 1 pixel
+thick.</li>
+<li><code>gfx.circ_fill(x, y, r, color, alpha?)</code>: a filled circle around <code>(x, y)</code>.</li>
+<li><code>gfx.circ_ex(x, y, r, thickness, color, alpha?)</code>: the outline of a circle, with a
+thickness in pixels. Half of it is inside the radius and half outside. So circles
+with a thickness of 1 and the radii <code>r</code>, <code>r - 1</code> and <code>r - 2</code> touch each other, while
+circles drawn with <code>gfx.circ</code> can leave gaps.</li>
+<li><code>gfx.tri(x1, y1, x2, y2, x3, y3, color, alpha?)</code>: the outline of a triangle, 1 pixel
+thick. For a thicker one, draw three <code>gfx.line_ex</code>.</li>
+<li><code>gfx.tri_fill(x1, y1, x2, y2, x3, y3, color, alpha?)</code>: a filled triangle. The points
+can go in any order.</li>
+</ul>
+<h2 id="text"><a href="#text">Text</a></h2><ul>
+<li><code>gfx.text(text, x, y, color, alpha?)</code>: draws text with its top-left at <code>(x, y)</code>. The
+text can be any value: numbers, booleans and <code>nil</code> are shown as <code>tostring</code> writes
+them.</li>
+<li><code>gfx.text_ex(text, x, y, scale, rotation, color, alpha, spacing)</code>: text with a size, a
+rotation and letter spacing.<ul>
+<li><code>scale</code> multiplies the font&#39;s size. <strong>Use whole numbers</strong> (<code>1</code>, <code>2</code>, <code>3</code>): others
+blur the letters.</li>
+<li><code>spacing</code> is the number of extra pixels after each letter, multiplied by <code>scale</code>.
+<code>0</code> adds none, and a negative number pulls the letters together: <code>-1</code> at scale 2
+moves them 2 pixels closer. At a whole <code>scale</code>, whole numbers stay sharp and others
+blur. It is required.</li>
+</ul>
+</li>
+</ul>
+<p>The font is monogram, with letters of 5×7 pixels and lines of 12, unless the project
+has <a href="fonts.html">its own</a>. <a href="credits-and-license.html#credits">Credits</a> says which letters
+it has. To measure text, use <a href="saves-and-menu.html"><code>neko.measure_text</code></a>, which works in
+every callback.</p>
+<h2 id="sprites"><a href="#sprites">Sprites</a></h2><p>Sprites come from <code>sprites.png</code>, next to your <code>main.lua</code>. It is cut into cells of 16×16
+pixels, or of <a href="game-loop.html#_config"><code>sprite_size</code></a>. A sprite&#39;s <code>index</code> is its cell: 1
+is the top-left one, and they count to the right, then down. An index with no cell
+draws nothing. Transparent pixels stay transparent.</p>
+<ul>
+<li><code>gfx.spr(index, x, y, alpha?)</code>: draws a sprite with its top-left at <code>(x, y)</code>.</li>
+<li><code>gfx.spr_ex(index, x, y, flip_x, flip_y, rotation, tint, alpha)</code>: a sprite with
+flips, a rotation and a tint. <code>flip_x</code> mirrors it left to right, and <code>flip_y</code> top to
+bottom. Both are booleans.</li>
+<li><code>gfx.spr_batch(index, positions)</code>: a <strong>sprite batch</strong>. It draws one sprite at many
+places, which costs less than a <code>gfx.spr</code> for each. <code>positions</code> is a flat table of
+top-left corners, <code>{x1, y1, x2, y2, ...}</code>. An empty table draws nothing. An odd
+number of values, or a value that isn&#39;t a number, raises an error. It takes no
+<code>alpha</code>.</li>
+<li><code>gfx.spr_batch_ex(index, positions, flip_x, flip_y, rotation, tint, alpha)</code>: a sprite
+batch with the arguments of <code>gfx.spr_ex</code>, the same for every copy. Each copy turns
+around its own center.</li>
+<li><code>gfx.sspr(sx, sy, sw, sh, dx, dy, alpha?)</code>: draws any rectangle of <code>sprites.png</code> at
+<code>(dx, dy)</code>, at its own size. <code>sx, sy</code> is its top-left on the sheet and <code>sw, sh</code> its
+size, in pixels.</li>
+<li><code>gfx.sspr_ex(sx, sy, sw, sh, dx, dy, dw, dh, flip_x, flip_y, rotation, tint, alpha)</code>:
+draws a rectangle of <code>sprites.png</code> stretched to <code>dw, dh</code>, then flipped, turned and
+tinted like <code>gfx.spr_ex</code>.</li>
+</ul>
+<p>Keep the table of a sprite batch from frame to frame, and remove what is left over when
+there are fewer copies than before:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> BULLET = <span class="t-n">1</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { bullets = { { x = <span class="t-n">20</span>, y = <span class="t-n">30</span> }, { x = <span class="t-n">60</span>, y = <span class="t-n">50</span> } }, pos = {} }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-k">local</span> pos = State.pos
+  <span class="t-k">for</span> i, b <span class="t-k">in</span> ipairs(State.bullets) <span class="t-k">do</span>
+    pos[<span class="t-n">2</span> * i - <span class="t-n">1</span>], pos[<span class="t-n">2</span> * i] = b.x, b.y
+  <span class="t-k">end</span>
+  <span class="t-k">for</span> i = #pos, <span class="t-n">2</span> * #State.bullets + <span class="t-n">1</span>, -<span class="t-n">1</span> <span class="t-k">do</span> pos[i] = <span class="t-k">nil</span> <span class="t-k">end</span>
+  <span class="t-e">gfx</span>.spr_batch(BULLET, pos)
+<span class="t-k">end</span></code></pre></div><h2 id="images"><a href="#images">Images</a></h2><p>An image is a PNG of any size in the <code>images/</code> folder. Use images for backgrounds,
+title cards, portraits and anything else that doesn&#39;t fit the sprite grid. An image&#39;s
+name is its file name without <code>.png</code>: <code>images/title.png</code> is <code>&quot;title&quot;</code>.</p>
+<ul>
+<li><code>gfx.img(name, x, y, alpha?)</code>: draws the whole image at its own size.</li>
+<li><code>gfx.img_ex(name, x, y, flip_x, flip_y, rotation, tint, alpha)</code>: like <code>gfx.spr_ex</code>.</li>
+<li><code>gfx.img_sspr(name, sx, sy, sw, sh, dx, dy, alpha?)</code>: draws a rectangle of the image
+at its own size, like <code>gfx.sspr</code>.</li>
+<li><code>gfx.img_sspr_ex(name, sx, sy, sw, sh, dx, dy, dw, dh, flip_x, flip_y, rotation, tint, alpha)</code>:
+like <code>gfx.sspr_ex</code>.</li>
+<li><code>gfx.img_size(name)</code>: returns the image&#39;s width and height, or <code>nil, nil</code> when there
+is no such image.</li>
+<li><code>gfx.has_img(name)</code>: <code>true</code> when there is an image with that name.</li>
+</ul>
+<p>The last two work in every callback. Drawing a missing image does nothing. Upper and
+lower case matter in a name: in <code>nekomata dev</code>, a name that is wrong only in that gives a
+warning.</p>
+<p>In <code>nekomata dev</code>, saving, adding or deleting a PNG reloads only that image.
+<code>nekomata export</code> includes the images.
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/images"><code>examples/images</code></a>
+shows all of these calls.</p>
+<h2 id="reading-pixels"><a href="#reading-pixels">Reading pixels</a></h2><p>Both functions work in <code>_update</code> and <code>_draw</code>, but not in <code>_init</code>. They return
+<code>r, g, b, palette_index</code>. The index is the palette slot with exactly that color, or
+<code>nil</code> when no slot has it.</p>
+<ul>
+<li><code>gfx.get_spr_px(index, x, y)</code>: a pixel of a sprite in <code>sprites.png</code>. <code>(0, 0)</code> is the
+top-left of the sprite&#39;s cell. What was drawn doesn&#39;t matter. Use it for collisions
+that follow a sprite&#39;s shape, or for a level painted in the sheet: read it on the
+first <code>_update</code> and create what it shows. It returns four <code>nil</code>s for a transparent
+pixel, an index with no cell, a place outside the cell, or a project with no
+<code>sprites.png</code>.</li>
+<li><code>gfx.get_px(x, y)</code>: a pixel of the screen, <strong>as it was in the last frame</strong>. What this
+<code>_draw</code> has drawn so far isn&#39;t in it. <code>x, y</code> are screen pixels, like the mouse&#39;s: the
+Camera doesn&#39;t move them. It is <a href="graphics.html#performance">slow</a>. It returns four <code>nil</code>s for a
+place outside the screen, and before anything was drawn. The game&#39;s first call does
+too when it comes from <code>_draw</code>; from <code>_update</code> it works at once.</li>
+</ul>
+<p><code>gfx.get_px</code> can do collisions by color: draw the walls in one color, and in <code>_update</code>
+look at the place where the player wants to go.</p>
+<h2 id="scrolling-with-the-camera"><a href="#scrolling-with-the-camera">Scrolling with the Camera</a></h2><p>A world bigger than the screen is drawn through the <strong>Camera</strong>: the place in the world
+that is at the screen&#39;s top-left. Call <code>gfx.camera(x, y)</code> at the top of <code>_draw</code>, then
+draw the world with the positions things have in it. <code>gfx.camera()</code> without arguments
+goes back to <code>0, 0</code>, to draw the score and the rest that stays in place:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { cam = { x = <span class="t-n">0</span>, y = <span class="t-n">0</span> }, score = <span class="t-n">0</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.cam.x = State.cam.x + <span class="t-n">20</span> * dt
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.camera(State.cam.x, State.cam.y)
+  <span class="t-k">for</span> x = <span class="t-n">0</span>, <span class="t-n">2000</span>, <span class="t-n">50</span> <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.rect_fill(x, <span class="t-n">100</span>, <span class="t-n">20</span>, <span class="t-n">20</span>, <span class="t-e">gfx</span>.COLOR_GREEN) <span class="t-c">-- the world</span>
+  <span class="t-k">end</span>
+  <span class="t-e">gfx</span>.camera() <span class="t-c">-- from here on, positions on the screen</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"score "</span> .. State.score, <span class="t-n">2</span>, <span class="t-n">2</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><ul>
+<li>Every <code>_draw</code> starts with the Camera at <code>0, 0</code>, so call it each frame.</li>
+<li>The Camera&#39;s position is rounded to whole pixels, so sprites don&#39;t shimmer while they
+scroll. Keep the fractions in <code>State</code> if you move it smoothly. Negative positions
+work.</li>
+<li>Set <code>pixel_perfect = true</code> in <a href="game-loop.html#_config"><code>_config</code></a> for a scrolling game.
+Otherwise some game pixels can be a screen pixel larger than others, and those rows
+shimmer while scrolling.</li>
+<li>It returns the position it had before, in whole pixels, so a function can put it
+back: <code>local px, py = gfx.camera(); draw_hud(); gfx.camera(px, py)</code>.</li>
+<li>Pass both <code>x</code> and <code>y</code> or neither. Anything else raises an error.</li>
+<li>Only drawing moves. <code>gfx.clear</code> and <code>gfx.get_px</code> ignore the Camera, and the mouse and
+touch points stay in screen pixels. Add the Camera&#39;s position to the mouse&#39;s to get
+the place in the world under the cursor. <code>effect.screen_shake</code> still shakes the
+picture.</li>
+<li>It can&#39;t zoom or rotate.</li>
+</ul>
+<p>To follow a player, use <a href="util.html"><code>util.camera_follow</code></a>.
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/scrolling"><code>examples/scrolling</code></a>
+does that in a level wider than the screen, with a HUD, and picks objects with the
+mouse.</p>
+<h2 id="scaling-sprites"><a href="#scaling-sprites">Scaling sprites</a></h2><p><code>gfx.spr</code> and <code>gfx.spr_ex</code> draw a sprite at its own size. To scale one, use
+<code>gfx.sspr_ex</code> with a larger or smaller <code>dw, dh</code>. These helpers cover most games. Copy
+them into yours and change them as you need:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- A rectangle of the sheet, scaled.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> sspr_scaled(sx, sy, sw, sh, dx, dy, scale)
+  <span class="t-e">gfx</span>.sspr_ex(
+    sx, sy, sw, sh,
+    dx, dy, sw * scale, sh * scale,
+    <span class="t-k">false</span>, <span class="t-k">false</span>, <span class="t-n">0</span>, <span class="t-e">gfx</span>.COLOR_TRUE_WHITE, <span class="t-n">1.0</span>
+  )
+<span class="t-k">end</span>
+
+<span class="t-c">-- A sprite turned around its center.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> spr_rot(index, x, y, rotation)
+  <span class="t-e">gfx</span>.spr_ex(index, x, y, <span class="t-k">false</span>, <span class="t-k">false</span>, rotation, <span class="t-e">gfx</span>.COLOR_TRUE_WHITE, <span class="t-n">1.0</span>)
+<span class="t-k">end</span>
+
+<span class="t-c">-- A sprite with a tint.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> spr_tinted(index, x, y, tint)
+  <span class="t-e">gfx</span>.spr_ex(index, x, y, <span class="t-k">false</span>, <span class="t-k">false</span>, <span class="t-n">0</span>, tint, <span class="t-n">1.0</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-k">local</span> size = <span class="t-e">neko</span>.SPRITE_SIZE
+  sspr_scaled(<span class="t-n">0</span>, <span class="t-n">0</span>, size, size, <span class="t-n">20</span>, <span class="t-n">20</span>, <span class="t-n">2</span>) <span class="t-c">-- sprite 1, twice as large</span>
+  spr_rot(<span class="t-n">1</span>, <span class="t-n">80</span>, <span class="t-n">20</span>, math.rad(<span class="t-n">45</span>))
+  spr_tinted(<span class="t-n">1</span>, <span class="t-n">120</span>, <span class="t-n">20</span>, <span class="t-e">gfx</span>.COLOR_RED)
+<span class="t-k">end</span></code></pre></div><h2 id="performance"><a href="#performance">Performance</a></h2><ul>
+<li><strong><code>gfx.get_px</code> is slow</strong>, most of all on the web. After a game&#39;s first call, the engine
+copies every frame back from the graphics card. To read your own sprites, use
+<code>gfx.get_spr_px</code>, which is cheap.</li>
+<li>For thousands of copies of one sprite, such as particles, bullets or crowds, use
+<code>gfx.spr_batch</code>.</li>
+<li><a href="debugging.html#how-much-fits-in-a-frame">How much fits in a frame</a> has the number of
+sprites, shapes and labels that devices can draw.</li>
+</ul></div>
+    <p class="next"><a class="button" href="palettes.html">Next: Palettes</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

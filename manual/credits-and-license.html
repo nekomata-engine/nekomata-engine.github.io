@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Credits and license · Nekomata</title>
+<meta name="description" content="You can sell your games. What to include with them.">
+<meta property="og:title" content="Credits and license · Nekomata">
+<meta property="og:description" content="You can sell your games. What to include with them.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html" aria-current="page">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="credits-and-license">Credits and license</h1>
+    <p class="lead">You can sell your games. What to include with them.</p>
+    <nav class="toc" aria-label="On this page"><a href="#license">License</a><a href="#credits">Credits</a><a href="#reference-and-inspiration">Reference and Inspiration</a></nav>
+    
+    
+    <div class="prose"><p>Your game is yours. You can keep its code and assets closed, and sell it under any terms
+you like. This chapter says which license files go with it, and whose work Nekomata is
+built on.</p>
+<h2 id="license"><a href="#license">License</a></h2><p>Nekomata is dual-licensed. You choose one of:</p>
+<ul>
+<li><a href="https://github.com/nekomata-engine/nekomata/blob/main/LICENSE-MIT">MIT license</a></li>
+<li><a href="https://github.com/nekomata-engine/nekomata/blob/main/LICENSE-APACHE">Apache License, Version 2.0</a></li>
+</ul>
+<h3 id="shipping-games"><a href="#shipping-games">Shipping games</a></h3><p>An exported game contains the engine and the libraries it uses, so their notices have to
+ship with it: Nekomata&#39;s copyright and license text (<code>LICENSE-MIT</code> and <code>LICENSE-APACHE</code>)
+and <code>THIRD_PARTY_LICENSES.md</code>.</p>
+<p><code>nekomata export</code> puts all three in a <code>LICENSES/</code> folder in every game zip it writes.
+The macOS <code>.app</code> also has a copy inside, in <code>Contents/Resources/LICENSES/</code>, so you can
+ship it on its own, as in a dmg or a store upload. An APK has them inside too. If you
+repackage another build, such as in an installer or for a store, take the <code>LICENSES/</code>
+folder with it.</p>
+<h2 id="credits"><a href="#credits">Credits</a></h2><p>Nekomata is built with <a href="https://rust-lang.org/">Rust</a>.</p>
+<ul>
+<li><strong>Raylib and the sola-raylib Rust bindings</strong>: <a href="https://raylib.com">Raylib</a> does much of
+the work, from input to drawing to sound.</li>
+<li><strong>mlua</strong>: the Rust bindings for Lua.</li>
+<li><strong>monogram-extended</strong>: the built-in font, used by <code>gfx.text</code> when the game has no font of
+its own, and by the pause menu, the error screen, the debug overlay and the tools window.
+A 5×7 pixel font with about 500 characters: Basic Latin, Latin-1, Latin Extended-A, and
+parts of Greek and Cyrillic. By <a href="https://datagoblin.itch.io/monogram">datagoblin</a>,
+released under Creative Commons Zero (CC0).</li>
+<li><strong>Silver</strong>: the font of the
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/custom_font"><code>examples/custom_font</code></a>
+demo. A pixel font of about 5×9, with
+broad European and partial CJK coverage. By Poppy Works
+(<a href="https://poppyworks.itch.io/silver">poppyworks.itch.io/silver</a>), licensed under
+<a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a>.</li>
+<li><strong>FreeType</strong>: draws the characters of a TTF or OTF font for <code>nekomata font bake</code>. It
+follows the font&#39;s TrueType hinting, so pixel fonts hinted with <code>ttfautohint</code> come out
+right at their design size. It is part of Nekomata, so there is nothing to install.
+Licensed under the FreeType License (BSD-style).</li>
+</ul>
+<p>Every Rust library that Nekomata uses is in
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/THIRD_PARTY_LICENSES.md">THIRD_PARTY_LICENSES.md</a>,
+with the text of its license. The file is also in every release of the engine, next to the
+program, and in the <code>LICENSES/</code> folder of every exported game zip.</p>
+<h2 id="reference-and-inspiration"><a href="#reference-and-inspiration">Reference and Inspiration</a></h2><ul>
+<li>Pico-8</li>
+<li>Pyxel</li>
+<li>Love2D</li>
+<li>Playdate SDK</li>
+<li>DragonRuby Game Toolkit (DRGTK)</li>
+</ul></div>
+    <p class="next"><a class="button" href="cheatsheet.html">Next: Cheatsheet</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

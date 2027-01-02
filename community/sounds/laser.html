@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Laser · Nekomata</title>
+<meta name="description" content="A short laser shot.">
+<meta property="og:title" content="Laser · Nekomata">
+<meta property="og:description" content="A short laser shot.">
+<link rel="icon" href="../../images/cat-ginger.png">
+<link rel="preload" href="../../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<script type="module" src="../../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../../index.html"><img src="../../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../../manual/index.html">Manual</a><a href="../../play/index.html">Examples</a><a href="../../community/index.html#games">Games</a><a href="../../community/index.html" aria-current="page">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="../index.html">Community</a> / Sound effects</p>
+  <h1>Laser</h1>
+  <p class="lead">A short laser shot.</p>
+  
+  <div class="split item"><div><div class="sounds one"><button type="button" class="sound" data-sound="../../sounds/community-laser.wav">
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.0V30.0M5.5 2.6V29.4M9.5 2.8V29.2M13.5 3.1V28.9M17.5 3.4V28.6M21.5 3.8V28.2M25.5 4.0V28.0M29.5 4.6V27.4M33.5 4.8V27.2M37.5 5.0V27.0M41.5 5.3V26.7M45.5 5.6V26.4M49.5 6.0V26.0M53.5 6.1V25.9M57.5 6.4V25.6M61.5 6.6V25.4M65.5 6.8V25.2M69.5 7.3V24.7M73.5 7.5V24.5M77.5 7.9V24.1M81.5 8.3V23.7M85.5 8.5V23.5M89.5 8.8V23.2M93.5 9.2V22.8M97.5 9.5V22.5M101.5 10.1V21.9M105.5 10.4V21.6M109.5 10.7V21.3M113.5 11.1V20.9M117.5 11.5V20.5M121.5 12.0V20.0M125.5 12.2V19.8M129.5 12.7V19.3M133.5 13.1V18.9M137.5 13.5V18.5M141.5 14.0V18.0M145.5 14.4V17.6M149.5 14.8V17.2M153.5 15.1V16.9M157.5 15.6V16.4"/></svg>
+    <span>Listen</span></button></div><div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">return</span> {
+  model = <span class="t-e">synth</span>.FM2,
+  harmonics = <span class="t-n">0.477</span>,
+  timbre = <span class="t-n">0.5</span>,
+  morph = <span class="t-n">0.7</span>,
+  freq = <span class="t-n">1760</span>,
+  volume = <span class="t-n">0.7</span>,
+  amp = <span class="t-n">1</span>,
+  aux = <span class="t-n">0</span>,
+  mods = {
+    { shape = <span class="t-e">synth</span>.AHD, dest = <span class="t-e">synth</span>.LEVEL, amount = <span class="t-n">1</span>, attack = <span class="t-n">0</span>, hold = <span class="t-n">0</span>, decay = <span class="t-n">200</span> },
+    { shape = <span class="t-e">synth</span>.AHD, dest = <span class="t-e">synth</span>.PITCH, amount = -<span class="t-n">30</span>, attack = <span class="t-n">160</span>, hold = <span class="t-e">synth</span>.FOREVER, decay = <span class="t-n">0</span> },
+  },
+}</code></pre></div></div><div class="about">
+    <h2>Use it</h2><p>Save it as <code>instruments/laser.lua</code> and play it:</p><div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">synth</span>.sfx(require(<span class="t-s">"instruments.laser"</span>))</code></pre></div>
+    <p><a class="button" href="../../community/sounds/laser.zip" download>Download .zip</a></p>
+    <dl class="facts">
+      <dt>By</dt><dd>Nekomata</dd>
+      <dt>License</dt><dd><a href="https://opensource.org/license/mit">MIT</a></dd>
+      <dt>Tags</dt><dd>effect</dd>
+      <dt>Files</dt><dd><a href="https://github.com/nekomata-engine/nekomata/tree/main/site/community/sounds/laser">On GitHub</a></dd>
+    </dl>
+  </div></div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../../manual/index.html">Manual</a></li>
+      <li><a href="../../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

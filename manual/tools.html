@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Tools window · Nekomata</title>
+<meta name="description" content="Opening the tools window, its keys and encoders, the saves and sends tabs, and other tools to use.">
+<meta property="og:title" content="Tools window · Nekomata">
+<meta property="og:description" content="Opening the tools window, its keys and encoders, the saves and sends tabs, and other tools to use.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html" aria-current="page">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details><script>{
+  const to = null, sections = {"instrument-editor":"instrument-editor.html#instrument-editor","bouncing-instruments":"instrument-editor.html#bouncing-instruments","bouncing-songs":"song-editor.html#bouncing-songs","songs":"song-editor.html","arrangement-screen":"song-editor.html#arrangement-screen","phrase-screen":"song-editor.html#phrase-screen","palette-editor":"art-editors.html#palette-editor","sheet-editor":"art-editors.html#sheet-editor","animation-editor":"art-editors.html#animation-editor"};
+  const go = () => {
+    const id = location.hash.slice(1);
+    const url = Object.hasOwn(sections, id) ? sections[id] : to;
+    if (url) location.replace(url);
+  };
+  go();
+  addEventListener("hashchange", go);
+}</script>
+  <article>
+    <h1 id="tools-window">Tools window</h1>
+    <p class="lead">Opening the tools window, its keys and encoders, the saves and sends tabs, and other tools to use.</p>
+    <nav class="toc" aria-label="On this page"><a href="#opening-a-project-or-a-file">Opening a project or a file</a><a href="#keys-in-every-tab">Keys in every tab</a><a href="#encoders">Encoders</a><a href="#how-changes-are-saved">How changes are saved</a><a href="#saves">Saves</a><a href="#sends">Sends</a><a href="#bring-your-own-tools">Bring Your Own Tools</a></nav>
+    
+    
+    <div class="prose"><p>The tools window has editors for a project&#39;s instruments, songs, palette, sprite
+sheet and animations. It runs on desktop, beside your code editor and the game.</p>
+<ol>
+<li>Run <code>nekomata tools path/to/my_game</code>. Without a path, it opens the current
+directory.</li>
+<li>Click a tab at the top to pick a tool.</li>
+<li>Change something. Every finished change is saved to its file at once, and a
+game running in <code>nekomata dev</code> reloads that file.</li>
+</ol>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Instr</td>
+<td><a href="instrument-editor.html">Instrument editor</a>. The window opens on this tab</td>
+</tr>
+<tr>
+<td>Song</td>
+<td><a href="song-editor.html">Song editor</a></td>
+</tr>
+<tr>
+<td>Palette</td>
+<td><a href="art-editors.html#palette-editor">Palette editor</a></td>
+</tr>
+<tr>
+<td>Sheet</td>
+<td><a href="art-editors.html#sheet-editor">Sheet editor</a></td>
+</tr>
+<tr>
+<td>Anim</td>
+<td><a href="art-editors.html#animation-editor">Animation editor</a></td>
+</tr>
+<tr>
+<td>Saves</td>
+<td><a href="tools.html#saves">Shows the game&#39;s save data</a></td>
+</tr>
+<tr>
+<td>Sends</td>
+<td><a href="tools.html#sends">Edits the reverb and the delay</a></td>
+</tr>
+</tbody></table>
+</div><h2 id="opening-a-project-or-a-file"><a href="#opening-a-project-or-a-file">Opening a project or a file</a></h2><p><code>nekomata tools [path]</code> takes a project directory or a <code>.lua</code> file. It loads the
+project&#39;s <code>sprites.png</code>, <code>palette.png</code> and <code>sfx/</code>, and the files under
+<code>instruments/</code>, <code>songs/</code> and <code>animations/</code>. The window is 1280×720 when it opens.</p>
+<p>To start on one file, pass it: <code>nekomata tools my_game/instruments/kick.lua</code>
+opens the project in <code>my_game</code> with the kick in the Instr tab. A song file opens
+in the Song tab, and an animation file in the Anim tab. The file has to be right
+in the project&#39;s <code>instruments/</code>, <code>songs/</code> or <code>animations/</code> folder. Any other file
+of a project except <code>main.lua</code> is an error. Your code editor can open files this
+way too: see
+<a href="code-editors.html#opening-a-file-in-the-tools-window">Opening a file in the tools window</a>.</p>
+<h2 id="keys-in-every-tab"><a href="#keys-in-every-tab">Keys in every tab</a></h2><div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Ctrl+Z</strong></td>
+<td>Undoes the last change, in every tab but Saves</td>
+</tr>
+<tr>
+<td><strong>Escape</strong></td>
+<td>Cancels what is open in the tab. With nothing to cancel, asks &quot;Close the tools window?&quot;</td>
+</tr>
+<tr>
+<td><strong>Enter</strong></td>
+<td>Confirms what you type. In the close question, closes the window</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>Escape cancels text being typed: a name, the exact value of an
+<a href="tools.html#encoders">encoder</a> (a round dial), a hex color, an animation event name, or a
+step&#39;s volume or command. It also closes a list that is open in Instr. In Song
+it goes up a level towards the song grid, and drops a selection on the grid.</li>
+<li>In the close question, a second <strong>Escape</strong> keeps the window open. The question
+doesn&#39;t appear while a mouse button is held. Closing the window by its title bar
+never asks.</li>
+<li>No key switches tabs. The number keys belong to the tabs: in Instr and Song they
+are the piano&#39;s sharps.</li>
+</ul>
+<h2 id="encoders"><a href="#encoders">Encoders</a></h2><p>An <strong>encoder</strong> is a round dial that sets one value. Encoders work the same in every
+tab:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Drag up or down</td>
+<td>Turns the encoder</td>
+</tr>
+<tr>
+<td>Wheel over it</td>
+<td>Turns the encoder</td>
+</tr>
+<tr>
+<td>Hold <strong>Ctrl</strong></td>
+<td>Turns in fine steps</td>
+</tr>
+<tr>
+<td>Hold <strong>Shift</strong></td>
+<td>Snaps to round values</td>
+</tr>
+<tr>
+<td>Double-click</td>
+<td>Opens a box for an exact value: <strong>Enter</strong> sets it, <strong>Escape</strong> cancels</td>
+</tr>
+<tr>
+<td>Right-click</td>
+<td>Resets to the default value (in Palette, to the source color&#39;s)</td>
+</tr>
+</tbody></table>
+</div><p>While you drag, the cursor hides and stays in place, so a drag never runs out of
+screen. It comes back on the encoder when you let go. Nothing else in the window
+reacts to the mouse until then: letting go over a button doesn&#39;t press it.</p>
+<p>The Instr and Song tabs play sound, so they show a master volume encoder in the
+header. It scales everything the tools window plays and is never saved. It has no
+box for an exact value.</p>
+<h2 id="how-changes-are-saved"><a href="#how-changes-are-saved">How changes are saved</a></h2><p>The Instr, Song, Palette, Sheet, Anim and Sends tabs have no save button.</p>
+<ul>
+<li>Each editor writes its files whole, as plain data with a header comment. Hand
+edits that aren&#39;t plain data are lost on the next save.</li>
+<li>A file the editor can&#39;t read as plain data opens read-only, with the reason
+shown. It is never overwritten.</li>
+<li>The tools reload files that change outside the window, within a second: a WAV in
+<code>sfx/</code>, <code>sprites.png</code>, <code>palette.png</code>, <code>sends.lua</code>, <code>sprites/edits.lua</code>,
+<code>palette/edits.lua</code>, and any instrument, song or animation file you add, edit or
+remove.</li>
+<li>In the Instr, Song and Anim tabs, undo starts over from a file that changed
+outside. A change that arrives while you turn an encoder waits until you let go.
+Your version is then saved over it, and a toast says so.</li>
+<li>If the open file is deleted or moved away, the file now at its place in the list
+opens.</li>
+</ul>
+<h2 id="saves"><a href="#saves">Saves</a></h2><p>Shows the game&#39;s save data, to check a save format or the state between runs. It
+reads the project&#39;s <code>_config().game_id</code> and shows the path and the contents of the
+current <code>save.json</code>, as the engine wrote it.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key or button</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>R</strong> or <strong>Refresh</strong></td>
+<td>Reads the file again. The tab doesn&#39;t do this by itself, so press it after the running game has saved</td>
+</tr>
+<tr>
+<td><strong>F</strong> or <strong>Open Folder</strong></td>
+<td>Shows the file&#39;s folder in the system&#39;s file manager (<code>xdg-open</code> on Linux, <code>open</code> on macOS, <code>explorer</code> on Windows)</td>
+</tr>
+<tr>
+<td><strong>Clear</strong></td>
+<td>Deletes the save file. The next <code>neko.load()</code> returns <code>nil</code></td>
+</tr>
+</tbody></table>
+</div><h2 id="sends"><a href="#sends">Sends</a></h2><p>Edits the project&#39;s <a href="reverb-delay-pan.html#spaces">spaces</a>: the settings of the
+reverb and the delay.</p>
+<ol>
+<li>Click a space in the picker. The tab opens on the default space,
+<a href="reverb-delay-pan.html#sends-settings"><code>sends.lua</code></a>.</li>
+<li>Turn an <a href="tools.html#encoders">encoder</a>. The reverb has <strong>decay</strong>, <strong>tone</strong> and <strong>level</strong>.
+The delay has <strong>time</strong>, <strong>feedback</strong>, <strong>tone</strong>, <strong>width</strong> and <strong>level</strong>. Each
+encoder shows its value.</li>
+<li>To hear it, play an instrument in the
+<a href="instrument-editor.html">instrument editor</a> whose <strong>reverb</strong> or <strong>delay_send</strong>
+level is turned up. The Sends tab plays nothing itself.</li>
+</ol>
+<p>The whole tools window plays through the open space. A new setting is heard there,
+and in a game running in <code>nekomata dev</code>, as soon as it is saved.</p>
+<ul>
+<li>Without a <code>sends.lua</code>, the tab shows the defaults and writes the file on the
+first change.</li>
+<li>A problem in the file, such as a value out of range or an unknown key, is listed
+under the encoders.</li>
+<li>When the spaces fill more than three rows, scroll the picker with the wheel or
+its <strong>^</strong> and <strong>v</strong> arrows.</li>
+<li><strong>New</strong> saves a copy of the open space under a name you type.</li>
+<li><strong>Rename</strong>, or <strong>Ctrl+R</strong>, renames the open space&#39;s file.</li>
+<li><strong>Delete</strong>, pressed twice, deletes the open space&#39;s file.</li>
+<li>The default space can&#39;t be renamed or deleted. Renaming and deleting don&#39;t
+change your <code>synth.space</code> calls.</li>
+</ul>
+<h2 id="bring-your-own-tools"><a href="#bring-your-own-tools">Bring Your Own Tools</a></h2><p>The tools window has no sprite painter, <code>.wav</code> sound effect generator or map
+editor. You can find assets on <a href="https://opengameart.org/">opengameart.org</a> and
+<a href="https://itch.io">itch.io</a>, or make your own. These tools work well with Nekomata:</p>
+<ul>
+<li><strong>Sprite Editors</strong>:<ul>
+<li><a href="https://www.aseprite.org/">Aseprite</a>: an excellent pixel art editor</li>
+<li><a href="https://www.piskelapp.com/">Piskel</a>: free, online sprite editor</li>
+</ul>
+</li>
+<li><strong>Sound</strong>:<ul>
+<li><a href="https://sfxr.me/">jsfxr</a>: 8-bit sound effect generator; download WAVs</li>
+<li><a href="https://1bitdragon.com/">1BITDRAGON</a>: an easy-to-use music creation tool</li>
+<li><a href="https://github.com/adamico/pikutracker">pikutracker</a>: a PICO-8 music
+tracker that also opens <code>.p8</code> and <code>.p8.png</code> carts and MIDI files (up to 4
+voices). Its Nekomata Export writes them as songs and instruments into your
+project, and lists what it couldn&#39;t carry over. The 0.1.0 release doesn&#39;t
+have that export yet: build pikutracker from source</li>
+</ul>
+</li>
+<li><strong>Map Editors</strong>:<ul>
+<li><a href="https://www.mapeditor.org/">Tiled</a>: free and open source map editor with
+Lua export</li>
+</ul>
+</li>
+</ul></div>
+    <p class="next"><a class="button" href="instrument-editor.html">Next: Instrument editor</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

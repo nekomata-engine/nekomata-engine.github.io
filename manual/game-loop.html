@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>The game loop and _config · Nekomata</title>
+<meta name="description" content="The callbacks, the game&#39;s settings, the window, and Nekomata&#39;s additions to Lua.">
+<meta property="og:title" content="The game loop and _config · Nekomata">
+<meta property="og:description" content="The callbacks, the game&#39;s settings, the window, and Nekomata&#39;s additions to Lua.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html" aria-current="page">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="the-game-loop-and-_config">The game loop and _config</h1>
+    <p class="lead">The callbacks, the game&#39;s settings, the window, and Nekomata&#39;s additions to Lua.</p>
+    <nav class="toc" aria-label="On this page"><a href="#_config">_config</a><a href="#touch-buttons-and-sticks">Touch buttons and sticks</a><a href="#window-sizing-and-scaling">Window sizing and scaling</a><a href="#lua-api">Lua API</a><a href="#compound-assignment-operators">Compound assignment operators</a><a href="#indexing">Indexing</a><a href="#randomness">Randomness</a><a href="#writing-a-luajit-game">Writing a luajit game</a><a href="#limits">Limits</a></nav>
+    <figure class="visual loop">
+    <ol><li><code>_config()</code><span>once, before the window opens</span></li><li><code>_init()</code><span>once, and again on reset</span></li></ol>
+    <ol class="cycle"><li><code>_update(dt)</code><span>update your game</span></li><li><code>_draw(dt)</code><span>draw it</span></li></ol>
+    <figcaption>_update and _draw run every frame. All four are optional.</figcaption>
+  </figure>
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/operators.html">
+  <img src="../shots/operators.png" alt="" loading="lazy" width="320" height="180"><b>Operators</b><span>Compound assignment operators, like +=.</span></a></li><li><a class="card" href="../play/rng.html">
+  <img src="../shots/rng.png" alt="" loading="lazy" width="320" height="180"><b>Randomness</b><span>Random numbers with and without a seed.</span></a></li></ul></aside>
+    <div class="prose"><p>Nekomata calls a few functions that your game defines, and does the rest itself: the
+window, the pause menu, loading files. This chapter is about those functions, the
+game&#39;s settings, and what Nekomata adds to Lua.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Snake"</span>, game_id = <span class="t-s">"com.example.snake"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { x = <span class="t-n">0</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.x = (State.x + <span class="t-n">60</span> * dt) % <span class="t-e">neko</span>.GAME_W <span class="t-c">-- 60 pixels per second</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-e">gfx</span>.rect_fill(State.x, <span class="t-n">82</span>, <span class="t-n">16</span>, <span class="t-n">16</span>, <span class="t-e">gfx</span>.COLOR_YELLOW)
+<span class="t-k">end</span></code></pre></div><p>Define these as globals. Each one is optional:</p>
+<ul>
+<li><code>_init()</code> runs once at the start, and again on <a href="live-reload.html#reset">Reset</a>. Set
+up <code>State</code> here, and any other global that lasts longer than a frame.</li>
+<li><code>_update(dt)</code> runs each frame, before <code>_draw</code>. <code>dt</code> is the time since the last
+frame, in seconds. Multiply speeds by it, so that the game runs at the same speed
+at any frame rate.</li>
+<li><code>_draw(dt)</code> runs each frame, after <code>_update</code>, with the same <code>dt</code>.</li>
+<li><code>_config()</code> runs once, before the window opens. It returns a table with the game&#39;s
+settings.</li>
+</ul>
+<h2 id="_config"><a href="#_config"><code>_config</code></a></h2><p>Every setting is optional. <code>_config()</code> is read once, at the start. An edit to it
+changes no setting on save or on <a href="live-reload.html#reset">Reset</a>: restart the game to
+see it. A reset that finds a changed setting names it in the console.</p>
+<p>The <a href="cheatsheet.html">cheatsheet</a> has all of them in one list.</p>
+<h3 id="the-game-and-its-window"><a href="#the-game-and-its-window">The game and its window</a></h3><ul>
+<li><code>name</code>: the name players see, in the window&#39;s title bar and as the name of the
+macOS app (<code>Sprite Example.app</code>, and <code>CFBundleName</code> and <code>CFBundleDisplayName</code> in
+its Info.plist). <code>nekomata export</code> also names its zips and the Linux and Windows
+programs after it, in lowercase ASCII with dashes. The default is the name of the
+project&#39;s folder (<code>my_game/main.lua</code> gives &quot;my_game&quot;), or &quot;Nekomata&quot; when there is
+no path.</li>
+<li><code>pixel_perfect</code> (default <code>false</code>): <code>true</code> draws the game at whole-number scales
+only (1×, 2×, 3×, ...), with black bars in the space left over. <code>false</code> uses any
+scale that fits the window. It keeps the game&#39;s proportions, so bars only appear on
+the axis with extra room. <code>false</code> still looks good: at common fullscreen
+resolutions (720p, 1080p, 4K), a 320×180 game lands on a whole number anyway.</li>
+<li><code>game_id</code>: a reverse-DNS name such as <code>com.example.snake</code>. It keeps the game&#39;s save
+data apart from other games&#39;, and is its macOS bundle identifier and its Android
+package name (see <a href="android.html">Android</a>). <code>neko.save</code> and <code>neko.load</code> need it. A
+game that saves nothing can leave it out.</li>
+<li><code>icon</code> (default: the Nekomata icon): the sprite to use as the game&#39;s icon, by its
+number in <code>sprites.png</code>, as in <code>gfx.spr</code>. It is the window&#39;s icon on Linux and
+Windows. <code>nekomata export</code> also makes the macOS app&#39;s icon from it, which the Dock
+and Finder show, and the Android launcher icon.</li>
+<li><code>game_width</code> (default <code>320</code>) and <code>game_height</code> (default <code>180</code>): the size of the
+game&#39;s screen, in pixels. See
+<a href="game-loop.html#another-resolution">Another resolution</a>.</li>
+<li><code>sprite_size</code> (default <code>16</code>): the side of one sprite in <code>sprites.png</code>, in pixels.
+<code>gfx.spr</code>, the sheet editor&#39;s grid and <code>icon</code> go by it, and <code>neko.SPRITE_SIZE</code>
+holds it. The width and height of <code>sprites.png</code> must be multiples of it. If they
+aren&#39;t, the window gets the default icon. How large the sheet can be is in
+<a href="game-loop.html#limits">Limits</a>.</li>
+<li><code>initial_fullscreen</code> (default <code>false</code>): <code>true</code> starts the game in fullscreen the
+first time a player runs it. Once the player switches fullscreen on or off, their
+choice counts.</li>
+</ul>
+<h3 id="running-and-pausing"><a href="#running-and-pausing">Running and pausing</a></h3><ul>
+<li><code>pause_menu</code> (default <code>true</code>): <code>false</code> turns the built-in pause menu off, so that
+the game can have its own. The <a href="debugging.html#shortcuts">pause keys</a> (Esc, P, Enter,
+a gamepad&#39;s Start, Android&#39;s Back) then go to the game. Build the menu with
+<code>neko.toggle_fullscreen</code>, <code>neko.quit</code> and the <code>input.key_*</code> functions. You also
+lose what is inside the built-in menu: the screens that remap the keyboard and the
+gamepad, the Input Tester, moving through it with a gamepad, and the rows added
+with <code>neko.menu_item</code>. This suits prototypes played with the keyboard.</li>
+<li><code>pause_on_focus_lost</code> (default <code>true</code>): the game pauses while another window is in
+front, and goes on when the player returns. No menu shows. <code>_update</code> stops, <code>_draw</code>
+keeps running so that the picture stays, and on desktop the audio keeps playing.
+Set it to <code>false</code> for a game that should run in the background, such as an idle
+game. Whatever you set, the gamepad is ignored while another window is in front,
+and on the web the audio stops while the browser tab is hidden.</li>
+<li><code>max_fps</code> (default <code>60</code>): the most frames per second the game runs, a positive
+whole number such as <code>30</code> or <code>120</code>. You can&#39;t turn the limit off. <code>dt</code> is still the
+real time of a frame, so the game&#39;s speed doesn&#39;t change with it. See
+<a href="game-loop.html#frame-rate">Frame rate</a>.</li>
+<li><code>network</code> (default <code>false</code>): <code>true</code> lets the game open
+<a href="connections.html">connections</a>. Without it, <code>net.connect</code> raises an error. An
+Android export asks for the internet permission only when it&#39;s <code>true</code>.</li>
+</ul>
+<h3 id="input"><a href="#input">Input</a></h3><ul>
+<li><code>default_keys</code> and <code>default_pad</code>: the keys and gamepad buttons players start with,
+before they remap anything. See <a href="input.html#default-bindings">Default bindings</a>.</li>
+<li><code>action_names</code>: what your game calls its actions in the pause menu&#39;s input screens,
+which then show only the ones you name. See <a href="input.html#action-names">Action names</a>.</li>
+<li><code>touch_buttons</code> and <code>touch_stick</code>: buttons and sticks on a touch screen. See
+<a href="game-loop.html#touch-buttons-and-sticks">Touch buttons and sticks</a>.</li>
+</ul>
+<h3 id="exporting-and-lua"><a href="#exporting-and-lua">Exporting and Lua</a></h3><ul>
+<li><code>android_version_code</code> (default <code>1</code>): a whole number from 1 to 2100000000. Raise it
+for every release, so that Android installs the new APK as an update.</li>
+<li><code>android_version_name</code> (default <code>&quot;1.0&quot;</code>): the version players see on Android.</li>
+<li><code>orientation</code> (default <code>&quot;landscape&quot;</code>): how the screen turns on Android.
+<code>&quot;landscape&quot;</code> allows both landscape directions, <code>&quot;portrait&quot;</code> stays upright, and
+<code>&quot;sensor&quot;</code> turns whichever way the phone is held.</li>
+<li><code>lua_vm</code> (default <code>&quot;lua55&quot;</code>): the Lua that runs the game, <code>&quot;lua55&quot;</code> or <code>&quot;luajit&quot;</code>.
+See <a href="game-loop.html#writing-a-luajit-game">Writing a <code>luajit</code> game</a>.</li>
+<li><code>export_exclude</code>: a list of files and folders that <code>nekomata export</code> leaves out of
+the game, such as <code>{ &quot;tests&quot;, &quot;tests.lua&quot; }</code>. See
+<a href="export.html#leaving-files-out">Leaving files out</a>.</li>
+</ul>
+<h3 id="when-a-value-is-wrong"><a href="#when-a-value-is-wrong">When a value is wrong</a></h3><p>A wrong value in <code>initial_fullscreen</code>, <code>pause_on_focus_lost</code>, <code>network</code> (each must be
+<code>true</code> or <code>false</code>), <code>max_fps</code>, <code>lua_vm</code> or one of the three Android settings is
+reported as an error, and the game runs with the default. A wrong Android setting also
+stops an Android export until you fix it.</p>
+<h2 id="touch-buttons-and-sticks"><a href="#touch-buttons-and-sticks">Touch buttons and sticks</a></h2><p><code>touch_buttons</code> in <code>_config</code> shows buttons on the screen for players on a phone or
+tablet. It is a list of the actions they press, any of the 13:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> {
+    name = <span class="t-s">"Snake"</span>,
+    touch_buttons = { <span class="t-e">input</span>.LEFT, <span class="t-e">input</span>.RIGHT, <span class="t-e">input</span>.BTN1 },
+  }
+<span class="t-k">end</span></code></pre></div><p>The game reads them like a gamepad&#39;s buttons, with <code>input.held</code>, <code>input.pressed</code> and
+<code>input.released</code>. An entry that isn&#39;t an action is reported and skipped, and one that
+is there twice counts once.</p>
+<p><strong>Where they are.</strong> The directions are a d-pad at the bottom left. <code>BTN1</code> to <code>BTN4</code>
+are a diamond at the bottom right: <code>BTN1</code> at the bottom, <code>BTN2</code> right, <code>BTN3</code> at the
+top, <code>BTN4</code> left. <code>L1</code> and <code>R1</code> are in the top corners, with <code>L2</code> and <code>R2</code> just
+inside them. A pause button is at the top centre, unless <code>pause_menu</code> is <code>false</code>, and
+<code>SELECT</code> is left of it. Their size follows the short side of the window.</p>
+<p><strong>When they show.</strong> On Android, and in a browser on a phone or tablet, from the first
+frame. In any other browser, also on a laptop with a touch screen, they show from the
+first touch and then stay. A desktop build never shows them.
+<code>input.touch_overlay_visible()</code> tells the game whether they show.</p>
+<p><strong>What a finger does.</strong> A finger that lands on a button belongs to the buttons until
+it lifts. As it slides, it presses whichever button it&#39;s over. It&#39;s not in
+<code>input.touch</code>, and doesn&#39;t press the mouse.</p>
+<p><strong>How they look.</strong> An image named <code>touch_&lt;ACTION&gt;</code>, such as <code>images/touch_BTN1.png</code>,
+replaces that button&#39;s look, stretched to its size. <code>touch_PAUSE</code> is the pause
+button&#39;s.</p>
+<h3 id="sticks"><a href="#sticks">Sticks</a></h3><p><code>touch_stick</code> in <code>_config</code> adds analog sticks: <code>&quot;left&quot;</code> for moving, <code>&quot;right&quot;</code> for
+aiming, or <code>&quot;both&quot;</code>. <code>true</code> means <code>&quot;right&quot;</code>, and <code>false</code> is the default. Any other
+value is reported and adds no stick. With a stick, <code>touch_buttons</code> is optional: the
+stick and the pause button show without it.</p>
+<ul>
+<li>The left stick is <code>input.stick(1)</code>, for a gentle turn or a slow walk. It also holds
+<code>input.LEFT</code>, <code>RIGHT</code>, <code>UP</code> and <code>DOWN</code>, as a gamepad&#39;s left stick does, so it works
+in a game that only reads those. It takes the place of the d-pad: directions in
+<code>touch_buttons</code> get no button.</li>
+<li>The right stick is <code>input.stick(2)</code>.</li>
+<li>A finger that lands in a stick&#39;s half of the screen, off every button, becomes that
+stick&#39;s centre. Dragging it reads as <code>x, y</code> from -1 to 1, with the same radial
+deadzone as a gamepad. The stick is at its full tilt about an eighth of the
+window&#39;s short side away. Past that, the centre stays where it is.</li>
+<li>A ring and a knob show under the finger. Images named <code>touch_STICK</code> and
+<code>touch_KNOB</code> replace them. While no finger holds the left stick, it shows faintly
+where the d-pad would be.</li>
+<li>One finger holds a stick at a time. That finger isn&#39;t in <code>input.touch</code>, doesn&#39;t move
+the mouse, and presses no button as it slides. When it lifts, the stick is back at
+<code>0, 0</code>.</li>
+<li>The buttons keep their places, and win over a stick where they are in its half.</li>
+<li>While a finger holds a stick, the stick wins over a gamepad&#39;s and the keyboard&#39;s,
+whatever <code>input.last_source()</code> says. The source doesn&#39;t change.</li>
+<li>While the pause menu is open, the sticks are at rest and none starts. A finger that
+held one when the menu opened stays out of <code>input.touch</code> until it lifts. Without a
+d-pad, the player taps the menu&#39;s rows.</li>
+</ul>
+<h2 id="window-sizing-and-scaling"><a href="#window-sizing-and-scaling">Window sizing and scaling</a></h2><p>You don&#39;t have to think about the window&#39;s size: the game is scaled to it. The window
+opens at the largest whole-number scale that fits in about two-thirds of the display.
+A 320x180 game opens at 4x, 1280x720, on a 1080p display. A game larger than the
+display opens maximized. Players can resize the window, and switch fullscreen with
+Alt+Enter or in the pause menu.</p>
+<p>At the start, the first of these that applies decides about fullscreen: the
+<code>--fullscreen</code> flag, the player&#39;s saved choice, <code>initial_fullscreen</code>.</p>
+<p>With <a href="game-loop.html#_config"><code>pixel_perfect</code></a> on, the game keeps a whole-number scale at every
+window size. On Windows and Linux, Nekomata turns off the system&#39;s high-DPI mode and
+scales in real pixels. So whole-number scales land on whole pixels at a display
+scaling of 125% or 150% too.</p>
+<h3 id="another-resolution"><a href="#another-resolution">Another resolution</a></h3><p><code>game_width</code> and <code>game_height</code> are tested from about 320x180 to 640x360. Outside
+that, the pause menu and the tools keep their size in pixels: they may not fit on a
+very small screen, and look small on a very large one. Sprites (16 pixels) and the
+built-in font (5x7) don&#39;t grow with the resolution either, so in a 1280x720 game they
+are tiny.</p>
+<p>On the web, the canvas covers the page and the game is scaled inside it, as in a
+window. So any resolution works with the default page, also in an itch.io frame of any
+size, with no <code>--web-shell</code>. On a page of your own, the canvas follows the size its
+CSS gives it.</p>
+<h2 id="lua-api"><a href="#lua-api">Lua API</a></h2><p><a href="https://www.lua.org/manual/5.5/">View the Lua 5.5 docs for the whole language.</a></p>
+<p>Nekomata&#39;s functions are in lowercase tables: <code>gfx</code>, <code>effect</code>, <code>anim</code>, <code>music</code>,
+<code>synth</code>, <code>song</code>, <code>input</code>, <code>util</code>, <code>neko</code> and <code>net</code>. They aim to be simple, clearly
+named, and to take their arguments in a fixed order.</p>
+<p>This manual writes Lua in one style:</p>
+<ul>
+<li>Two spaces of indent.</li>
+<li><code>snake_case</code> for locals, functions and table fields.</li>
+<li><code>SCREAMING_SNAKE_CASE</code> for constants at the top of a file, such as
+<code>local TICK = 0.12</code>.</li>
+<li><code>Capitalized</code> for globals that last longer than a frame. The game&#39;s state is in
+<code>State</code>, set in <code>_init</code>. A module kept as a global is <code>Player = require(&quot;player&quot;)</code>.</li>
+</ul>
+<p>A lowercase global is marked in your code editor as a missing <code>local</code>. See
+<a href="live-reload.html#catching-stray-globals">Catching stray globals</a>.</p>
+<h2 id="compound-assignment-operators"><a href="#compound-assignment-operators">Compound assignment operators</a></h2><p>Nekomata adds these to Lua, by rewriting each <code>.lua</code> file before it runs:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>operator</th>
+<th>rewrite</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>+=</code></td>
+<td><code>x = x + y</code></td>
+</tr>
+<tr>
+<td><code>-=</code></td>
+<td><code>x = x - y</code></td>
+</tr>
+<tr>
+<td><code>*=</code></td>
+<td><code>x = x * y</code></td>
+</tr>
+<tr>
+<td><code>/=</code></td>
+<td><code>x = x / y</code></td>
+</tr>
+<tr>
+<td><code>%=</code></td>
+<td><code>x = x % y</code></td>
+</tr>
+</tbody></table>
+</div><div class="code"><button class="copy" type="button">Copy</button><pre><code>State.score = <span class="t-n">0</span>
+State.score += <span class="t-n">1</span></code></pre></div><ul>
+<li>They work only on a line of their own. <code>if cond then x += 1 end</code> isn&#39;t rewritten:
+write <code>x = x + 1</code> there.</li>
+<li>The left side is written twice, so <code>t[f()] += 1</code> calls <code>f()</code> twice.</li>
+</ul>
+<p>The <code>.luarc.json</code> that <code>nekomata init</code> writes tells lua-language-server about them, so
+that it doesn&#39;t mark them as errors.</p>
+<h2 id="indexing"><a href="#indexing">Indexing</a></h2><p>Lists start at 1, as in Lua itself. <code>gfx.spr(1, ...)</code> draws the top-left sprite.</p>
+<p>Palette colors start at 1 too: <code>gfx.COLOR_BLACK</code> is <code>1</code> and <code>gfx.COLOR_RED</code> is <code>9</code>,
+one more than in Pico-8. So a color&#39;s number is also its place in a Lua list. <code>0</code> is
+<code>gfx.COLOR_TRUE_WHITE</code>. A number below <code>0</code>, or above the last color of the palette,
+draws in magenta, so that you notice it.</p>
+<h2 id="randomness"><a href="#randomness">Randomness</a></h2><p>Use Lua&#39;s <code>math.random</code>. It gives other numbers on each run, with nothing to set up.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> n = math.random(<span class="t-n">1</span>, <span class="t-n">100</span>) <span class="t-c">-- a whole number from 1 to 100</span>
+<span class="t-k">local</span> f = math.random()       <span class="t-c">-- a number from 0 up to, but not including, 1</span></code></pre></div><p>For the same numbers on each run, as for replays, tests or levels that repeat, call
+<code>math.randomseed(n)</code> in <code>_init</code>. See
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/examples/rng.lua"><code>examples/rng.lua</code></a>
+for a small demo.</p>
+<h2 id="writing-a-luajit-game"><a href="#writing-a-luajit-game">Writing a <code>luajit</code> game</a></h2><p><code>lua_vm = &quot;luajit&quot;</code> in <code>_config</code> runs the game on LuaJIT, a faster Lua, on Linux x64
+and Windows x64. On every other platform (macOS, Linux ARM64, web, Android) the game
+runs on Lua 5.5, so it has to run unchanged on both. What LuaJIT gains is in
+<a href="debugging.html#how-much-fits-in-a-frame">How much fits in a frame</a>.</p>
+<p><code>nekomata run</code> and <code>nekomata dev</code> start the game with a second program,
+<code>nekomata-jit</code>, with the same arguments and live reload. The first time, <code>nekomata</code>
+downloads the one that matches its version and verifies it. It stops with an error if
+it can&#39;t. A changed <code>lua_vm</code> applies when you restart the game, and the console says
+so.</p>
+<p><strong>The language.</strong> Use Lua 5.1 syntax plus <code>goto</code>, which both know. These work on only
+one of the two:</p>
+<ul>
+<li>In Lua 5.5: integer division (<code>//</code>), the bitwise operators (<code>&amp;</code>, <code>|</code>, <code>~</code>, <code>&lt;&lt;</code>,
+<code>&gt;&gt;</code>) and <code>&lt;const&gt;</code>. Use <code>math.floor(a / b)</code> and <code>bit.*</code> instead.</li>
+<li>In LuaJIT: number suffixes (<code>LL</code>, <code>ULL</code>, <code>i</code>), <code>0b</code> numbers and names with letters
+outside ASCII.</li>
+</ul>
+<p><code>nekomata dev</code> reports any of them, outside strings and comments, as an error with the
+file and line, on every platform. <code>nekomata export</code> refuses the game until it&#39;s fixed.</p>
+<p><strong>The standard library</strong> is the same on both:</p>
+<ul>
+<li><code>bit</code> is LuaJIT&#39;s <a href="https://bitop.luajit.org/api.html">BitOp</a> library on both
+VMs. Every operation works on 32-bit integers and returns a signed 32-bit result, so
+<code>bit.lshift(1, 31) == -2147483648</code> on both. <code>require(&quot;bit&quot;)</code> returns it too.
+A <code>lua55</code> game has no <code>bit</code>.<ul>
+<li><code>bit.band(x, ...)</code>, <code>bit.bor(x, ...)</code>, <code>bit.bxor(x, ...)</code>: and, or, and exclusive or
+of all arguments. <code>bit.bnot(x)</code>: not.</li>
+<li><code>bit.lshift(x, n)</code>, <code>bit.rshift(x, n)</code>: shift by <code>n</code> bits. <code>bit.arshift(x, n)</code>: shift
+right and keep the sign.</li>
+<li><code>bit.rol(x, n)</code>, <code>bit.ror(x, n)</code>: rotate left or right by <code>n</code> bits.</li>
+<li><code>bit.tobit(x)</code>: <code>x</code> as a signed 32-bit integer. <code>bit.bswap(x)</code>: <code>x</code> with its bytes in
+the opposite order. <code>bit.tohex(x, n?)</code>: <code>x</code> as text in base 16, with <code>n</code> digits
+(default 8).</li>
+</ul>
+</li>
+<li><code>table.unpack</code> is there. Use it instead of <code>unpack</code>.</li>
+<li><code>unpack</code>, <code>setfenv</code>, <code>jit</code> and <code>ffi</code> are gone, and <code>require(&quot;ffi&quot;)</code> fails, because
+only one of the two has them. LuaJIT&#39;s modules <code>table.new</code>, <code>table.clear</code> and
+<code>string.buffer</code> can&#39;t be required either.</li>
+</ul>
+<p><strong>What only an export finds.</strong> LuaJIT accepts two things that Lua 5.5 refuses when it
+loads the file:</p>
+<ul>
+<li>Assigning to the variable of a <code>for</code> loop, as in <code>for i = 1, n do i = i + 1 end</code>
+(<code>attempt to assign to const variable &#39;i&#39;</code>). Copy it to a local first:
+<code>local j = i</code>.</li>
+<li>The same label again in a nested block, such as <code>::skip::</code> inside a block that
+already sees a <code>::skip::</code>.</li>
+</ul>
+<p>Such a game would run on your computer and fail on the web. So <code>nekomata export</code> first
+compiles every <code>.lua</code> file of a <code>luajit</code> game on Lua 5.5, and stops with the file and
+line if one fails. Export with <code>nekomata</code>: <code>nekomata-jit</code> can&#39;t do this check. For each
+target where the game runs on Lua 5.5, export prints a line that says so.</p>
+<p><strong>When <code>_config</code> can&#39;t be read.</strong> Nekomata reads <code>_config()</code> once before the game
+starts, to find <code>lua_vm</code>. If a file doesn&#39;t load or <code>_config()</code> raises an error, the
+game runs on <code>&quot;lua55&quot;</code> and shows the error with its file and line. <code>nekomata export</code>
+stops until it&#39;s fixed.</p>
+<h2 id="limits"><a href="#limits">Limits</a></h2><h3 id="size-of-spritespng"><a href="#size-of-spritespng">Size of <code>sprites.png</code></a></h3><p>Keep <code>sprites.png</code> within <strong>8192 pixels on each side</strong>. A graphics card can&#39;t load a
+larger picture than its limit: usually 16384 on desktop, but often 8192 or less on the
+web and on older hardware. Sprites past the limit draw as black squares, with no error.
+Nekomata logs a warning when it loads a sheet that is too large. If you have hundreds
+of frames, put them in many rows, not in one very wide row.</p>
+<h3 id="frame-rate"><a href="#frame-rate">Frame rate</a></h3><ul>
+<li>On a phone with a 120 Hz screen, a game runs at 60 unless <code>max_fps</code> asks for more.</li>
+<li>On the web, the game runs a frame on some of the display&#39;s refreshes and skips the
+others, so that the average is <code>max_fps</code>. A 60 Hz or 120 Hz display at 60 is smooth.
+When the display&#39;s rate isn&#39;t a multiple of <code>max_fps</code>, such as a 144 Hz monitor at
+60, frames stay for an uneven number of refreshes. That is a slight judder.</li>
+<li>A display or browser slower than <code>max_fps</code> runs at its own rate.</li>
+</ul></div>
+    <p class="next"><a class="button" href="live-reload.html">Next: Live reload</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

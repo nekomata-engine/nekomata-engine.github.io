@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Mouse, touch and keyboard · Nekomata</title>
+<meta name="description" content="Reading the mouse, fingers on the screen and single keys.">
+<meta property="og:title" content="Mouse, touch and keyboard · Nekomata">
+<meta property="og:description" content="Reading the mouse, fingers on the screen and single keys.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html" aria-current="page">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="mouse-touch-and-keyboard">Mouse, touch and keyboard</h1>
+    <p class="lead">Reading the mouse, fingers on the screen and single keys.</p>
+    <nav class="toc" aria-label="On this page"><a href="#mouse">Mouse</a><a href="#steering-by-mouse-movement">Steering by mouse movement</a><a href="#holding-the-mouse">Holding the mouse</a><a href="#touch">Touch</a><a href="#on-screen-buttons">On-screen buttons</a><a href="#direct-keyboard-if-you-really-need-it">Direct keyboard (if you really need it)</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/mouse.html">
+  <img src="../shots/mouse.png" alt="" loading="lazy" width="320" height="180"><b>Mouse</b><span>Position, buttons and wheel.</span></a></li><li><a class="card" href="../play/mouse_physics.html">
+  <img src="../shots/mouse_physics.png" alt="" loading="lazy" width="320" height="180"><b>Mouse physics</b><span>Drag the boxes and they push each other.</span></a></li><li><a class="card" href="../play/touch.html">
+  <img src="../shots/touch.png" alt="" loading="lazy" width="320" height="180"><b>Touch</b><span>Touch points and on-screen buttons.</span></a></li></ul></aside>
+    <div class="prose"><p>For games that are played with the mouse, with fingers on the screen, or with keys that
+aren&#39;t <a href="input.html">actions</a>. All positions are in game pixels, the same as for <code>gfx</code>,
+whatever the size of the window.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> BUTTON = { x = <span class="t-n">120</span>, y = <span class="t-n">80</span>, w = <span class="t-n">80</span>, h = <span class="t-n">20</span> }
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { clicks = <span class="t-n">0</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">local</span> is_over = <span class="t-e">input</span>.mouse_over(BUTTON.x, BUTTON.y, BUTTON.w, BUTTON.h)
+  <span class="t-k">if</span> is_over <span class="t-k">and</span> <span class="t-e">input</span>.mouse_pressed(<span class="t-e">input</span>.MOUSE_LEFT) <span class="t-k">then</span>
+    State.clicks = State.clicks + <span class="t-n">1</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.rect(BUTTON.x, BUTTON.y, BUTTON.w, BUTTON.h, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Clicks: "</span> .. State.clicks, BUTTON.x + <span class="t-n">8</span>, BUTTON.y + <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><h2 id="mouse"><a href="#mouse">Mouse</a></h2><ul>
+<li><p><code>input.mouse()</code>: the cursor&#39;s position, <code>x, y</code>. Over the letterbox bars the values are
+outside <code>0..neko.GAME_W</code> and <code>0..neko.GAME_H</code>.</p>
+</li>
+<li><p><code>input.mouse_pressed(button)</code>: true in the frame <code>button</code> goes down. The buttons are
+<code>input.MOUSE_LEFT</code>, <code>input.MOUSE_RIGHT</code> and <code>input.MOUSE_MIDDLE</code>.</p>
+</li>
+<li><p><code>input.mouse_held(button)</code>: true while <code>button</code> is held.</p>
+</li>
+<li><p><code>input.mouse_released(button)</code>: true in the frame <code>button</code> goes up.</p>
+</li>
+<li><p><code>input.mouse_over(x, y, w, h)</code>: true when the cursor is inside the window and over that
+rectangle. The left and top edges are inside, the right and bottom ones (<code>x + w</code>,
+<code>y + h</code>) outside. <code>input.mouse_over(0, 0, neko.GAME_W, neko.GAME_H)</code> is true when the
+cursor is over the game, not over the letterbox bars.</p>
+</li>
+<li><p><code>input.mouse_scroll()</code>: how far the wheel turned this frame. Above 0 is up, below 0 is
+down, and <code>0</code> is no scroll. Two fingers on a trackpad work too, and give fractions, so
+compare with <code>&gt; 0</code> and <code>&lt; 0</code>, not with <code>== 1</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> s = <span class="t-e">input</span>.mouse_scroll()
+<span class="t-k">if</span> s &gt; <span class="t-n">0</span> <span class="t-k">then</span> State.slot = math.max(<span class="t-n">1</span>, (State.slot <span class="t-k">or</span> <span class="t-n">1</span>) - <span class="t-n">1</span>) <span class="t-k">end</span>
+<span class="t-k">if</span> s &lt; <span class="t-n">0</span> <span class="t-k">then</span> State.slot = math.min(<span class="t-n">8</span>, (State.slot <span class="t-k">or</span> <span class="t-n">1</span>) + <span class="t-n">1</span>) <span class="t-k">end</span></code></pre></div></li>
+<li><p><code>input.mouse_delta()</code>: how far the mouse moved this frame. See
+<a href="mouse-touch-keyboard.html#steering-by-mouse-movement">Steering by mouse movement</a>.</p>
+</li>
+<li><p><code>input.set_mouse_visible(visible)</code>: shows or hides the cursor over the game window.
+Call it in <code>_init</code> to hide the cursor before the first frame, for a game that draws
+its own.</p>
+</li>
+<li><p><code>input.mouse_visible()</code>: true when the cursor is shown. It follows
+<code>set_mouse_visible</code> at once, so this switches it:
+<code>input.set_mouse_visible(not input.mouse_visible())</code>.</p>
+</li>
+<li><p><code>input.set_mouse_grabbed(grabbed)</code> and <code>input.mouse_grabbed()</code>: keep the mouse inside
+the game. See <a href="mouse-touch-keyboard.html#holding-the-mouse">Holding the mouse</a>.</p>
+</li>
+</ul>
+<p><a href="https://github.com/nekomata-engine/nekomata/blob/main/examples/mouse/main.lua"><code>examples/mouse</code></a>
+shows the mouse&#39;s functions at work.</p>
+<h2 id="steering-by-mouse-movement"><a href="#steering-by-mouse-movement">Steering by mouse movement</a></h2><p><code>input.mouse_delta()</code> returns <code>dx, dy</code>, how far the mouse moved this frame: positive to
+the right and down, with fractions, so slow movement on a big window isn&#39;t lost. Use it
+for a paddle, a dial or a turning view, and <code>input.mouse()</code> to point at something.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { paddle_y = <span class="t-n">90</span> }
+  <span class="t-e">input</span>.set_mouse_grabbed(<span class="t-k">true</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">local</span> _, dy = <span class="t-e">input</span>.mouse_delta()
+  State.paddle_y = <span class="t-e">util</span>.clamp(State.paddle_y + dy, <span class="t-n">0</span>, <span class="t-e">neko</span>.GAME_H)
+<span class="t-k">end</span></code></pre></div><p>Hold the mouse for it, as here: <code>input.mouse()</code> then stops at the sides of the view, but
+<code>input.mouse_delta()</code> goes on. A free mouse has a delta too, until it leaves the window.</p>
+<p>Like <code>input.mouse_scroll()</code>, it&#39;s per frame: don&#39;t multiply it by <code>dt</code>. Movement during
+a hitstop isn&#39;t kept for later. It returns <code>0, 0</code> for what isn&#39;t the player&#39;s hand moving
+the mouse:</p>
+<ul>
+<li>the frame the mouse is taken or let go;</li>
+<li>the pause menu, a script error or another window in front, and the first frame after
+them;</li>
+<li>a finger on the web, the window changing size, and the first move after either;</li>
+<li>always on Android and in <code>nekomata check</code>.</li>
+</ul>
+<h2 id="holding-the-mouse"><a href="#holding-the-mouse">Holding the mouse</a></h2><p><code>input.set_mouse_grabbed(true)</code> keeps the mouse inside the game view, and <code>false</code> lets it
+go. Use it in games that aim with the mouse, where a click outside the window would
+switch to another program. <code>input.mouse_grabbed()</code> is true while the mouse is held, which
+starts on the next frame at the earliest. While it is held:</p>
+<ul>
+<li>the cursor is hidden, whatever <code>set_mouse_visible</code> says, so draw your own;</li>
+<li><code>input.mouse()</code> follows the movement and stops at the sides of the view, so it never
+reports the letterbox bars.</li>
+</ul>
+<p>The engine lets go in the pause menu, on a script error and while another window is in
+front, and takes the mouse again afterwards, where it was. A reset lets go for good.
+There is nothing to hold on Android.</p>
+<p><strong>On the web, the browser decides.</strong> It gives the mouse only on a click or a key press,
+so a call made in <code>_init</code> takes effect at the player&#39;s next one. Esc takes the mouse back
+and opens the pause menu. Some pages that embed a game don&#39;t allow it at all. Show a hint
+while the mouse is free:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">if</span> <span class="t-k">not</span> <span class="t-e">input</span>.mouse_grabbed() <span class="t-k">then</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Click to play"</span>, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><h2 id="touch"><a href="#touch">Touch</a></h2><p>For games where players tap or drag things on the screen. The engine follows up to
+<code>input.MAX_TOUCHES</code> fingers (8), on Android and in browsers. Native desktop reports no
+fingers.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { taps = <span class="t-n">0</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, <span class="t-e">input</span>.MAX_TOUCHES <span class="t-k">do</span>
+    <span class="t-k">if</span> <span class="t-e">input</span>.touch_pressed(i) <span class="t-k">then</span> State.taps = State.taps + <span class="t-n">1</span> <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Taps: "</span> .. State.taps, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-k">for</span> i = <span class="t-n">1</span>, <span class="t-e">input</span>.MAX_TOUCHES <span class="t-k">do</span>
+    <span class="t-k">local</span> x, y = <span class="t-e">input</span>.touch(i)
+    <span class="t-k">if</span> x <span class="t-k">and</span> y <span class="t-k">then</span> <span class="t-e">gfx</span>.circ(x, y, <span class="t-n">12</span>, <span class="t-e">gfx</span>.COLOR_YELLOW) <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span></code></pre></div><ul>
+<li><code>input.touch(i)</code>: the position of finger <code>i</code>, <code>x, y</code>, or <code>nil</code> when there is no such
+finger. In the frame a finger lifts, it still returns where that was. A finger on the
+letterbox bars is outside <code>0..neko.GAME_W</code> and <code>0..neko.GAME_H</code>, as with the mouse.</li>
+<li><code>input.touch_pressed(i)</code>: true in the frame finger <code>i</code> lands.</li>
+<li><code>input.touch_held(i)</code>: true while finger <code>i</code> is down.</li>
+<li><code>input.touch_released(i)</code>: true in the frame finger <code>i</code> lifts.</li>
+<li><code>input.touch_overlay_visible()</code>: true while the player sees the on-screen buttons. See
+below.</li>
+</ul>
+<p><strong>A finger keeps its number until it lifts</strong>, even when another one lifts first. So you
+can store the number when a drag starts, and follow that finger. A new finger takes the
+lowest free number, so the fingers on the screen can be 1 and 3: always loop up to
+<code>input.MAX_TOUCHES</code>, as above. A number outside <code>1..input.MAX_TOUCHES</code> reads as no finger.</p>
+<p><strong>The first finger is the mouse too.</strong> On the web and on Android, <code>input.mouse()</code> follows
+it, and it counts as <code>input.MOUSE_LEFT</code>. A game that only needs one finger can use the
+mouse functions for both. A game that reads both would count a tap twice.</p>
+<p>Fingers are read once per frame, so a tap shorter than a frame is missed.
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/examples/touch/main.lua"><code>examples/touch</code></a>
+draws a ring with its number under each finger.</p>
+<h2 id="on-screen-buttons"><a href="#on-screen-buttons">On-screen buttons</a></h2><p>For a game played with actions, let the engine draw buttons and sticks over it: set
+<a href="game-loop.html#touch-buttons-and-sticks"><code>touch_buttons</code> and <code>touch_stick</code></a> in <code>_config()</code>.
+They fire actions, as a gamepad does. A finger on one of them belongs to it until it lifts:
+<code>input.touch</code> and the mouse don&#39;t see it.</p>
+<p><code>input.touch_overlay_visible()</code> is true while the player sees them. Use it to name them in
+a hint, where <code>input.mapping_for</code> would name a key:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> <span class="t-k">function</span> jump_hint()
+  <span class="t-k">local</span> is_on_gamepad = <span class="t-e">input</span>.last_source() == <span class="t-e">input</span>.SOURCE_GAMEPAD
+  <span class="t-k">if</span> <span class="t-e">input</span>.touch_overlay_visible() <span class="t-k">and</span> <span class="t-k">not</span> is_on_gamepad <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-s">"Tap 1 to jump"</span> <span class="t-k">end</span>
+  <span class="t-k">return</span> <span class="t-s">"Press "</span> .. (<span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN1) <span class="t-k">or</span> <span class="t-s">"?"</span>) .. <span class="t-s">" to jump"</span>
+<span class="t-k">end</span></code></pre></div><p>Check it each frame: in a browser the buttons can appear while the game runs, and in
+<code>_init</code> it&#39;s always false. It stays true when the player picks up a gamepad, so check
+<code>input.last_source()</code> too, as above. It&#39;s false on native desktop, in <code>nekomata check</code>, and
+for the buttons the website adds to a game that asks for none.</p>
+<h2 id="direct-keyboard-if-you-really-need-it"><a href="#direct-keyboard-if-you-really-need-it">Direct keyboard (if you really need it)</a></h2><p>Reads single keys, for keys of your own while developing (a debug view, a level skip) and
+for games that are only for keyboard and mouse:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">if</span> <span class="t-e">neko</span>.IS_DEV <span class="t-k">and</span> <span class="t-e">input</span>.key_pressed(<span class="t-e">input</span>.KEY_F1) <span class="t-k">then</span>
+  State.show_debug = <span class="t-k">not</span> State.show_debug
+<span class="t-k">end</span></code></pre></div><ul>
+<li><code>input.key_pressed(key)</code>: true in the frame <code>key</code> goes down.</li>
+<li><code>input.key_held(key)</code>: true while <code>key</code> is held.</li>
+<li><code>input.key_released(key)</code>: true in the frame <code>key</code> goes up.</li>
+</ul>
+<p><strong>Use <a href="input.html">actions</a> for everything else.</strong> Players can&#39;t remap a single key in the
+pause menu, and a gamepad doesn&#39;t fire it.</p>
+<p>The keys are the constants <code>input.KEY_*</code>:</p>
+<ul>
+<li>letters <code>A</code> to <code>Z</code>, digits <code>0</code> to <code>9</code>, function keys <code>F1</code> to <code>F12</code>;</li>
+<li><code>SPACE</code>, <code>ENTER</code>, <code>ESCAPE</code>, <code>TAB</code>, <code>BACKSPACE</code>, <code>DELETE</code>;</li>
+<li>arrows: <code>LEFT</code>, <code>RIGHT</code>, <code>UP</code>, <code>DOWN</code>;</li>
+<li>modifiers: <code>LSHIFT</code>, <code>RSHIFT</code>, <code>LCTRL</code>, <code>RCTRL</code>, <code>LALT</code>, <code>RALT</code>;</li>
+<li>punctuation: <code>BACKTICK</code>, <code>MINUS</code>, <code>EQUAL</code>, <code>LBRACKET</code>, <code>RBRACKET</code>, <code>BACKSLASH</code>,
+<code>SEMICOLON</code>, <code>APOSTROPHE</code>, <code>COMMA</code>, <code>PERIOD</code>, <code>SLASH</code>.</li>
+</ul>
+<p>The numpad and Insert, Home, End, Page Up and Page Down aren&#39;t there.
+<a href="https://github.com/nekomata-engine/nekomata/issues/new">Open an issue</a> or send a pull
+request if you need them.</p>
+<p>There is no function for single gamepad buttons, on purpose: actions cover them, and
+<code>input.stick</code> and <code>input.trigger</code> <a href="input.html#analog-sticks-and-triggers">the sticks and triggers</a>.
+A game that needs more control than that needs a fork of the engine, or another one, such
+as Love2D.</p></div>
+    <p class="next"><a class="button" href="util.html">Next: Helpers (util)</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

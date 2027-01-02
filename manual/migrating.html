@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Migrating old projects · Nekomata</title>
+<meta name="description" content="Bringing files from older versions up to date.">
+<meta property="og:title" content="Migrating old projects · Nekomata">
+<meta property="og:description" content="Bringing files from older versions up to date.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html" aria-current="page">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="migrating-old-projects">Migrating old projects</h1>
+    <p class="lead">Bringing files from older versions up to date.</p>
+    <nav class="toc" aria-label="On this page"><a href="#migrating-from-patches">Migrating from patches</a><a href="#migrating-from-the-step-slide">Migrating from the step slide</a><a href="#migrating-from-patterns">Migrating from patterns</a><a href="#migrating-from-the-in-phrase-hop">Migrating from the in-phrase HOP</a><a href="#migrating-from-loop">Migrating from loop</a><a href="#migrating-from-file-sound-effects">Migrating from file sound effects</a><a href="#migrating-from-the-short-form-in-instrument-files">Migrating from the short form in instrument files</a></nav>
+    
+    
+    <div class="prose"><p>Some versions of Nekomata changed what a project&#39;s files look like. <code>nekomata migrate</code>
+brings the files of an older project up to date, from any version, in one run.</p>
+<ol>
+<li>Commit your project, or copy it. Migrate changes files in place.</li>
+<li><a href="getting-started.html#updating-nekomata">Update Nekomata</a>, and run <code>nekomata refresh</code> in
+the project.</li>
+<li>Run <code>nekomata migrate</code> there, or <code>nekomata migrate path/to/game</code>. It prints each file
+it changed.</li>
+<li>Read the rest of what it prints. Those are the files it couldn&#39;t change, with the
+reason, and the places you have to look at yourself.</li>
+<li>Change by hand the sounds, patterns and songs that are written in your game&#39;s code.
+Migrate only rewrites files, <code>require</code>s and calls, not such tables.</li>
+<li>Run <code>nekomata check</code>, then play the game and listen.</li>
+</ol>
+<p>You can run migrate as often as you like: it changes nothing twice. It repeats its
+warnings until you change what they are about.</p>
+<p>The sections below are in the order of the versions. Read those for versions newer than
+the one your project was made with:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Your project is from before</th>
+<th>Read</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>3.0.0</td>
+<td>all of them</td>
+</tr>
+<tr>
+<td>4.0.0</td>
+<td>from <a href="migrating.html#migrating-from-the-in-phrase-hop">the in-phrase HOP</a> on</td>
+</tr>
+<tr>
+<td>4.5.0</td>
+<td><a href="migrating.html#migrating-from-the-short-form-in-instrument-files">the short form in instrument files</a></td>
+</tr>
+</tbody></table>
+</div><p>They are only about files that migrate knows. Each major version&#39;s &quot;Breaking changes&quot; in
+the <a href="https://github.com/nekomata-engine/nekomata/blob/main/CHANGELOG.md">changelog</a> list
+what else changed.</p>
+<p>A <code>gfx.text_ex</code> call from before 2.0.0 fails with an &quot;argument #8&quot; error, which doesn&#39;t say
+what to do: put a <code>0</code> at the end, for the letter spacing.</p>
+<h2 id="migrating-from-patches"><a href="#migrating-from-patches">Migrating from patches</a></h2><p><em>Changed in 3.0.0.</em></p>
+<p>Before instruments, a part played one of five <strong>waveforms</strong> (<code>wave = synth.SINE</code>, <code>SAW</code>,
+<code>SQUARE</code>, <code>NOISE</code> or <code>TRIANGLE</code>, shaped by <code>param</code>), and the tools window kept <strong>patch
+files</strong> in <code>patches/</code>. Both are gone. Every part plays a <a href="models.html">model</a>, and
+instrument files are in <code>instruments/</code>, loaded with <code>require(&quot;instruments.&lt;name&gt;&quot;)</code>.</p>
+<p>Old sounds give an error that says how to migrate, so that they don&#39;t just stay silent.
+These are errors now:</p>
+<ul>
+<li>Reading <code>synth.SAW</code> or another waveform.</li>
+<li>A part with <code>wave</code> or <code>param</code>.</li>
+<li>A pattern&#39;s <code>opts.patches</code>, which became <code>opts.instruments</code>, or a one-track pattern&#39;s
+<code>opts.patch</code>, which became <code>opts.instrument</code>.</li>
+<li><code>require(&quot;patches.&lt;name&gt;&quot;)</code> in a pattern file.</li>
+</ul>
+<p><strong>What migrate does.</strong> It moves every <code>patches/*.lua</code> to <code>instruments/</code>. Each waveform part
+becomes the model below, with <a href="synth.html#modulators">modulators</a> for its envelope, aimed at
+the level, and its slide, aimed at the pitch. In every <code>.lua</code> file it rewrites
+<code>require(&quot;patches.&lt;name&gt;&quot;)</code> to <code>require(&quot;instruments.&lt;name&gt;&quot;)</code>, and in pattern files
+<code>patches =</code> to <code>instruments =</code>. A file it can&#39;t read, or whose <code>instruments/</code> file already
+exists, stays where it is.</p>
+<p><strong>What you do.</strong> Change the sounds in your game&#39;s code (<code>synth.sfx</code> and <code>pattern.compile</code>
+tables) by the same table:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Waveform</th>
+<th>Model</th>
+<th><code>amp</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>SINE</code></td>
+<td><code>synth.FM2</code>, <code>timbre = 0</code></td>
+<td>1.67</td>
+</tr>
+<tr>
+<td><code>SAW</code></td>
+<td><code>synth.VA</code>, <code>timbre = 0</code>, <code>morph = 0.48</code></td>
+<td>3.0</td>
+</tr>
+<tr>
+<td><code>SQUARE</code></td>
+<td><code>synth.VA</code>, <code>morph = 1</code> (<code>param</code> of <code>d</code>: <code>timbre = (min(d, 1-d) + 0.15) / 1.3</code>)</td>
+<td>4.1</td>
+</tr>
+<tr>
+<td><code>NOISE</code></td>
+<td><code>synth.PARTICLE</code>, <code>harmonics = 0</code>, <code>timbre = 1</code>, <code>pin = 20000 × 2^(-2.4 × param)</code></td>
+<td>about 3</td>
+</tr>
+<tr>
+<td><code>TRIANGLE</code></td>
+<td><code>synth.VA</code>, <code>timbre = 0</code>, <code>morph = 0</code>, <code>aux = 1</code></td>
+<td>1.76</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>Other controls stay at <code>0.5</code>.</li>
+<li>A model is quieter than the waveform it replaces. So set the part&#39;s <code>amp</code> to the last
+column and keep the <code>volume</code>, as migrate does. <code>amp</code> goes up to <code>8</code>, unlike <code>volume</code>.</li>
+<li>Noise never followed the note, so its part has a <code>pin</code> and loses its <code>slide</code>.</li>
+</ul>
+<p><code>pattern.compile</code> itself is gone too. Once its tables are changed, turn them into songs, as
+in <a href="migrating.html#migrating-from-patterns">Migrating from patterns</a>.</p>
+<h2 id="migrating-from-the-step-slide"><a href="#migrating-from-the-step-slide">Migrating from the step slide</a></h2><p><em>Changed in 3.0.0.</em></p>
+<p>A pattern&#39;s step used to glide with <code>slide = true</code>. On a note, that was a glide with a new
+attack, over the instrument&#39;s <code>slide_ms</code>, set beside <code>parts</code>. On a tie, it was a glide
+without a new attack to the next note, over one step. The
+<a href="step-commands.html#psl-glide"><code>PSL</code> step command</a> does both now.</p>
+<p>A step with <code>slide</code>, in a song or a pattern file, is an error that says to run
+<code>nekomata migrate</code>. So is a <code>slide_ms</code> beside <code>parts</code>.</p>
+<p><strong>What migrate does</strong>, in pattern files:</p>
+<ul>
+<li>A note with <code>slide</code> gets <code>PSL</code> with its instrument&#39;s slide time, in ticks at the file&#39;s
+<code>bpm</code> and <code>steps_per_beat</code>. It is rounded, from <code>01</code> to <code>FF</code>. A tick is a sixth of a
+step.</li>
+<li>A tie with <code>slide</code> becomes <code>PSL06</code> on the track&#39;s next note, even when that note had a
+<code>slide</code> too: the tie&#39;s glide over one step is what played.</li>
+<li>A note that already has a step command keeps it and loses the glide, with a message.</li>
+</ul>
+<p>Then it removes the <code>slide_ms</code> beside <code>parts</code> from instrument files. An instrument with one
+part and no <code>parts</code> keeps its <code>slide_ms</code>, which is the time of its own <code>slide</code>.</p>
+<p><strong>What you do.</strong> Change the patterns in your game&#39;s code (<code>pattern.compile</code> tables) the same
+way, before they become songs as in <a href="migrating.html#migrating-from-patterns">Migrating from patterns</a>:</p>
+<ul>
+<li>Replace <code>{ note = &quot;E4&quot;, slide = true }</code> with <code>{ note = &quot;E4&quot;, cmd = &quot;PSL03&quot; }</code>, with the
+ticks your glide took.</li>
+<li>Move the glide of a tie to the note after it, as <code>PSL06</code>.</li>
+</ul>
+<p>One thing sounds different. <code>PSL</code> glides without a new attack while the track&#39;s note still
+sounds, and with one once it has ended. So a sliding note after a note that still sounds now
+has no new attack.</p>
+<h2 id="migrating-from-patterns"><a href="#migrating-from-patterns">Migrating from patterns</a></h2><p><em>Changed in 3.0.0.</em></p>
+<p><a href="songs.html">Songs</a> replace patterns. Calling any <code>pattern</code> function is an error, which names
+<code>song</code> and <code>nekomata migrate</code>.</p>
+<p><strong>What migrate does.</strong> For each pattern file <code>patterns/&lt;name&gt;.lua</code> it writes a song file
+<code>songs/&lt;name&gt;.lua</code>, which plays exactly as the pattern did:</p>
+<ul>
+<li>The song has one row and the pattern&#39;s <code>bpm</code>. If the pattern looped, the row has a loop
+back (<code>loop_back = true</code>).</li>
+<li>Each track becomes a phrase with the same name, at the pattern&#39;s <code>steps_per_beat</code>, which
+starts on the track&#39;s instrument. A chain with the same name holds just that phrase. The
+row keeps the order of the tracks, so when several set the tempo with <code>TPO</code> on the same
+step, the rightmost still wins.</li>
+<li>Each instrument file the pattern uses is linked once, under its file&#39;s name.</li>
+<li>In a pattern that plays once, the phrases of shorter tracks get rests up to the longest
+track&#39;s length. So they are silent where the track had ended, and don&#39;t repeat.</li>
+</ul>
+<p>Some tracks can&#39;t stay as short as they were. In a looping pattern, every track started over
+when the longest one did, but a phrase starts over at its own end. And a pattern&#39;s <code>HOP</code>
+jumped to a step of its own track, but a phrase&#39;s <code>HOP</code> ends the phrase. No phrase keeps a
+pattern&#39;s <code>HOP</code>:</p>
+<ul>
+<li>In a looping pattern, a track that has a <code>HOP</code>, or that doesn&#39;t fit into the longest track
+a whole number of times, becomes a phrase with all the steps it played written out.</li>
+<li>In a pattern that plays once, a track with a <code>HOP</code> becomes a phrase of the steps it played
+until it ended.</li>
+<li>A <code>HOP</code> on the last step of a pass that never leads back to the first pass, or one that
+keeps a track of a play-once pattern going for ever, can&#39;t be written as a phrase. That
+pattern file gets no song, and migrate says why.</li>
+</ul>
+<p>Migrate deletes nothing. The pattern files stay, and a song file that already exists stays as
+it is. It can&#39;t rewrite your game&#39;s code, so it lists the <code>.lua</code> files, with their lines, that
+still call <code>pattern.*</code>.</p>
+<p><strong>What you do.</strong> Play the song instead:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- Before</span>
+<span class="t-k">local</span> verse = require(<span class="t-s">"patterns.verse"</span>)
+Tune = pattern.compile(verse.tracks, verse.opts)
+pattern.play(Tune)
+<span class="t-k">local</span> step = pattern.step(Tune)
+
+<span class="t-c">-- After</span>
+Tune = <span class="t-e">song</span>.compile(require(<span class="t-s">"songs.verse"</span>))
+<span class="t-e">song</span>.play(Tune)
+<span class="t-k">local</span> _, _, step = <span class="t-e">song</span>.position(Tune, <span class="t-n">0</span>) <span class="t-c">-- the first track's step</span></code></pre></div><ul>
+<li><code>pattern.stop</code> and <code>pattern.stop_all</code> become <code>song.stop</code> and <code>song.stop_all</code>.</li>
+<li>A pattern in your game&#39;s code (a <code>pattern.compile</code> table) becomes a song the way migrate
+writes one: one row, and for each track a phrase and a chain with that one phrase.</li>
+<li>Once nothing calls <code>pattern.*</code>, delete <code>patterns/</code>.</li>
+</ul>
+<h2 id="migrating-from-the-in-phrase-hop"><a href="#migrating-from-the-in-phrase-hop">Migrating from the in-phrase HOP</a></h2><p><em>Changed in 4.0.0.</em></p>
+<p>A <code>HOP</code> used to jump within its own phrase: <code>HOP02</code> sent the track back to step 2 of the same
+phrase, and a track that looped that way stayed in it. Now it ends the phrase. <code>HOPxx</code> plays
+the next phrase from its step xx, and <code>HOPFF</code> silences the track until its row ends. See
+<a href="step-commands.html">Step commands</a>. An older song file plays differently wherever a phrase has
+a <code>HOP</code>.</p>
+<p><strong>What migrate does.</strong> It lists each song file whose phrases use <code>HOP</code>, with those phrases,
+and changes nothing in them. It can&#39;t rewrite them, because nothing writes a loop within a
+phrase now.</p>
+<p><strong>What you do.</strong> Listen to each one. To repeat part of a phrase, split the phrase at the step
+the <code>HOP</code> jumped to, and repeat that part in the chain. Or let a looping song repeat it.</p>
+<h2 id="migrating-from-loop"><a href="#migrating-from-loop">Migrating from <code>loop</code></a></h2><p><em>Changed in 4.0.0.</em></p>
+<p>A song used to say whether it looped with one field, <code>loop</code>. Each track moved down its own
+column at its own speed, and started over on its own. Now rows line up in time, and carry
+<a href="songs.html#row-markers">row markers</a>. The <code>loop</code> field is gone: <code>song.compile</code> refuses a song
+that has it, naming <code>nekomata migrate</code>, and the song editor opens such a file read-only.</p>
+<p><strong>What migrate does.</strong> In each song file in <code>songs/</code> that has <code>loop</code>:</p>
+<ul>
+<li><code>loop = true</code> becomes <code>loop_back = true</code> on the last row. The file is then written as the
+song editor writes it.</li>
+<li><code>loop = false</code> just goes, since a song with no markers stops after its last row.</li>
+</ul>
+<p><strong>What you do.</strong> Migrate lists three kinds of song files for you to look at, and leaves them
+as they are:</p>
+<ul>
+<li><strong>Files with no <code>loop</code> and no row marker.</strong> They used to loop, because <code>loop</code> was true
+unless you set it. Now they stop after their last row. Migrate can&#39;t tell whether you want
+that. In each one that should loop, put <code>loop_back = true</code> in the row to loop back from.</li>
+<li><strong>Rows whose chains differ in length.</strong> The shorter chains now repeat, and are cut off
+where the longest one ends. Before, each track started over at its own end. Migrate lists
+the song, the row (from 0, as in the song grid) and the tracks with the shorter chains (<code>T1</code>
+to <code>T8</code> as 1 to 8). Listen to each one.</li>
+<li><strong>Files that don&#39;t open or compile</strong>, with the reason. Their rows weren&#39;t checked.</li>
+</ul>
+<p>A song in your game&#39;s code (a <code>song.compile</code> table) isn&#39;t migrated. Delete its <code>loop = true</code>
+and add <code>loop_back = true</code> to its last row:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- Before</span>
+rows = { { <span class="t-s">"bass"</span>, <span class="t-s">"lead"</span> } }, loop = <span class="t-k">true</span>,
+
+<span class="t-c">-- After</span>
+rows = { { <span class="t-s">"bass"</span>, <span class="t-s">"lead"</span>, loop_back = <span class="t-k">true</span> } },</code></pre></div><h2 id="migrating-from-file-sound-effects"><a href="#migrating-from-file-sound-effects">Migrating from file sound effects</a></h2><p><em>Changed in 4.0.0.</em></p>
+<p>The <code>sfx</code> table is gone. A <code>.wav</code> file in <code>sfx/</code> is a <a href="samples.html">sample</a>, which an
+instrument plays. Every <code>sfx.*</code> call raises an error that names <code>synth.sfx</code> and
+<code>nekomata migrate</code>.</p>
+<p><strong>What migrate does.</strong> For each <code>sfx/&lt;name&gt;.wav</code> without one, it writes
+<code>instruments/&lt;name&gt;.lua</code>: one part that plays the sample once, with <code>freq = 261.63</code> (C4), so
+that <code>synth.sfx</code> plays it at its recorded speed. Then, in every <code>.lua</code> file:</p>
+<ul>
+<li><p><code>sfx.play(&quot;jump&quot;)</code> becomes <code>synth.sfx(require(&quot;instruments.jump&quot;))</code>.</p>
+</li>
+<li><p><code>sfx.play_ex(&quot;jump&quot;, volume, pitch, pan)</code> becomes the same call with the volume, pan and
+pitch laid over the instrument. The pitch becomes a <code>transpose</code> in semitones
+(<code>12 * math.log(pitch, 2)</code>, worked out when the pitch is a number). The defaults (1, 1, 0)
+are left out:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">synth</span>.sfx(setmetatable({ volume = <span class="t-n">0.5</span>, transpose = <span class="t-n">12</span> },
+  { __index = require(<span class="t-s">"instruments.jump"</span>) }))</code></pre></div></li>
+</ul>
+<p><strong>What you do.</strong></p>
+<ul>
+<li>Rename the <code>.wav</code> files that migrate lists, and run it again. They got no instrument because
+<code>require</code> can&#39;t find their name: it has a <code>.</code>, a space or a letter outside ASCII, as in
+<code>hit.big.wav</code>. Use letters, digits, <code>_</code> and <code>-</code>.</li>
+<li>Change by hand the uses of <code>sfx</code> that migrate lists with their file and line: <code>sfx.stop</code>,
+<code>sfx.stop_all</code>, <code>sfx.is_playing</code>, a <code>sfx.play</code> whose name is computed or has no instrument
+file, and any other use of the table (<code>sfx[&quot;play&quot;]</code>, <code>local s = sfx</code>). Keep the id that
+<code>synth.sfx</code> returns, and pass it to <code>synth.stop(id)</code> or <code>synth.is_playing(id)</code>.</li>
+</ul>
+<h2 id="migrating-from-the-short-form-in-instrument-files"><a href="#migrating-from-the-short-form-in-instrument-files">Migrating from the short form in instrument files</a></h2><p><em>Changed in 4.5.0.</em></p>
+<p>An instrument file could set a part&#39;s envelope and slide in the short form, as plain fields
+(<code>shape</code>, <code>attack</code>, <code>decay</code>, <code>slide</code> and so on), or list <a href="synth.html#modulators">modulators</a> in
+<code>mods</code>. Now every part of an instrument file has a <code>mods</code> list, and its first modulator is the
+part&#39;s <strong>level envelope</strong>: the envelope on <code>synth.LEVEL</code> that opens and closes its sound.</p>
+<p>The engine still reads the short form, so a game you don&#39;t migrate plays as it did, and
+<code>synth.sfx({ freq = 440, decay = 80 })</code> in your game&#39;s code is still right. The
+<a href="instrument-editor.html#modulators">instrument editor</a> opens an older file converted as migrate
+would, and saves it that way once you edit it.</p>
+<p><strong>What migrate does.</strong> In each file in <code>instruments/</code>, for each part:</p>
+<ul>
+<li>The short form becomes an envelope on <code>LEVEL</code> and, if the part slides, one on <code>PITCH</code>.</li>
+<li>A part with no envelope, because its <a href="models.html#struck-models">struck model</a>, its low-pass
+gate or its sample shapes the sound, gets the envelope it played by default written out:
+<code>ADSR</code>, with an <code>attack</code> and <code>decay</code> of <code>0</code>, a <code>sustain</code> of <code>1</code>, a <code>release</code> of <code>1000</code> and a
+<code>model_gate</code> of <code>1000</code>, which releases the model after a second, as before.</li>
+<li>A level envelope further down the list moves to the first place.</li>
+<li>A list with no level envelope gets one that is open while the note is held, with the 5 ms
+<code>release</code> such a part always had. An LFO on <code>LEVEL</code> doesn&#39;t count as an envelope.</li>
+</ul>
+<p>Nothing sounds different. The file is then written as the instrument editor writes it, so
+comments in it are lost. A file whose parts all start with a level envelope stays as it is.</p>
+<p><strong>What you do.</strong></p>
+<ul>
+<li><p>A part with four modulators and no level envelope has no room for one. Migrate leaves that
+file alone and names it. Remove a modulator, or aim an envelope at <code>synth.LEVEL</code>, and run
+migrate again.</p>
+</li>
+<li><p>Migrate also names the files in <code>instruments/</code> that it can&#39;t read as plain data, and leaves
+them alone. They play as before.</p>
+</li>
+<li><p>Look for code that changes an instrument it loads from a file. A table with both <code>mods</code> and a
+short-form field is an error, so <code>decay = 50</code> laid over a migrated instrument fails. Change
+the modulator instead:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> Blip = require(<span class="t-s">"instruments.blip"</span>)
+
+<span class="t-c">-- Before</span>
+Blip.decay = <span class="t-n">50</span>
+
+<span class="t-c">-- After</span>
+Blip.mods[<span class="t-n">1</span>].decay = <span class="t-n">50</span></code></pre></div></li>
+</ul></div>
+    
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

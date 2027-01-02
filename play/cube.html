@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Cube · Nekomata</title>
+<meta name="description" content="A textured 3D cube, drawn with a triangle batch.">
+<meta property="og:title" content="Cube · Nekomata">
+<meta property="og:description" content="A textured 3D cube, drawn with a triangle batch.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Cube</h1>
+  <p class="lead">A textured 3D cube, drawn with a triangle batch. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.5.0/examples/cube">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/cube.neko" data-player="../engine/player.html" data-title="Cube">
+    <img src="../shots/cube.png" alt="Cube, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- A textured 3D cube, without a library. The engine only draws triangles:</span>
+<span class="t-c">-- this file turns the cube's corners, works out where each one lands on</span>
+<span class="t-c">-- screen, and hands all the sides to `gfx.tri_batch` in one call.</span>
+<span class="t-c">-- The texture is `sprites.png`, drawn once on every side.</span>
+
+<span class="t-k">local</span> TEXTURE_SIZE = <span class="t-n">32</span>
+<span class="t-k">local</span> VIEW_DISTANCE = <span class="t-n">4</span> <span class="t-c">-- from the viewer to the cube's middle</span>
+<span class="t-k">local</span> ZOOM = <span class="t-n">180</span>        <span class="t-c">-- pixels per unit, at a distance of 1</span>
+
+<span class="t-c">-- x goes right, y goes down as on screen, and z goes away from the viewer.</span>
+<span class="t-k">local</span> CORNERS = {
+  { -<span class="t-n">1</span>, -<span class="t-n">1</span>, -<span class="t-n">1</span> }, { <span class="t-n">1</span>, -<span class="t-n">1</span>, -<span class="t-n">1</span> }, { <span class="t-n">1</span>, <span class="t-n">1</span>, -<span class="t-n">1</span> }, { -<span class="t-n">1</span>, <span class="t-n">1</span>, -<span class="t-n">1</span> },
+  { -<span class="t-n">1</span>, -<span class="t-n">1</span>, <span class="t-n">1</span> }, { <span class="t-n">1</span>, -<span class="t-n">1</span>, <span class="t-n">1</span> }, { <span class="t-n">1</span>, <span class="t-n">1</span>, <span class="t-n">1</span> }, { -<span class="t-n">1</span>, <span class="t-n">1</span>, <span class="t-n">1</span> },
+}
+
+<span class="t-c">-- Each side's corners, from the texture's top-left corner clockwise.</span>
+<span class="t-k">local</span> SIDES = {
+  { <span class="t-n">1</span>, <span class="t-n">2</span>, <span class="t-n">3</span>, <span class="t-n">4</span> }, <span class="t-c">-- front</span>
+  { <span class="t-n">6</span>, <span class="t-n">5</span>, <span class="t-n">8</span>, <span class="t-n">7</span> }, <span class="t-c">-- back</span>
+  { <span class="t-n">5</span>, <span class="t-n">1</span>, <span class="t-n">4</span>, <span class="t-n">8</span> }, <span class="t-c">-- left</span>
+  { <span class="t-n">2</span>, <span class="t-n">6</span>, <span class="t-n">7</span>, <span class="t-n">3</span> }, <span class="t-c">-- right</span>
+  { <span class="t-n">5</span>, <span class="t-n">6</span>, <span class="t-n">2</span>, <span class="t-n">1</span> }, <span class="t-c">-- top</span>
+  { <span class="t-n">4</span>, <span class="t-n">3</span>, <span class="t-n">7</span>, <span class="t-n">8</span> }, <span class="t-c">-- bottom</span>
+}
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Cube"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { time = <span class="t-n">0</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  State.time = State.time + dt
+<span class="t-k">end</span>
+
+<span class="t-c">-- Turns a corner around the y axis, then tilts it around the x axis.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> rotated(corner, turn, tilt)
+  <span class="t-k">local</span> x, y, z = corner[<span class="t-n">1</span>], corner[<span class="t-n">2</span>], corner[<span class="t-n">3</span>]
+  <span class="t-k">local</span> s, c = math.sin(turn), math.cos(turn)
+  x, z = c * x + s * z, c * z - s * x
+  s, c = math.sin(tilt), math.cos(tilt)
+  y, z = c * y - s * z, s * y + c * z
+  <span class="t-k">return</span> x, y, z
+<span class="t-k">end</span>
+
+<span class="t-c">-- The light comes from above. `y` is the height of a side's middle, and</span>
+<span class="t-c">-- the color it returns is multiplied over the texture.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> shade(y)
+  <span class="t-k">if</span> y &lt; -<span class="t-n">0.3</span> <span class="t-k">then</span>
+    <span class="t-k">return</span> <span class="t-e">gfx</span>.COLOR_TRUE_WHITE
+  <span class="t-k">elseif</span> y &lt; <span class="t-n">0.5</span> <span class="t-k">then</span>
+    <span class="t-k">return</span> <span class="t-e">gfx</span>.COLOR_LIGHT_GRAY
+  <span class="t-k">end</span>
+  <span class="t-k">return</span> <span class="t-e">gfx</span>.COLOR_INDIGO
+<span class="t-k">end</span>
+
+<span class="t-c">-- Kept between frames, so that `_draw` makes no new tables.</span>
+<span class="t-k">local</span> triangles = {}
+<span class="t-k">local</span> options = { sheet = <span class="t-k">true</span> }
+<span class="t-k">local</span> points = {} <span class="t-c">-- where each corner lands on screen</span>
+<span class="t-k">for</span> i = <span class="t-n">1</span>, #CORNERS <span class="t-k">do</span>
+  points[i] = {}
+<span class="t-k">end</span>
+
+<span class="t-c">-- Adds one corner's five numbers after the first `n`.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> add_corner(n, point, u, v)
+  triangles[n + <span class="t-n">1</span>] = point.x
+  triangles[n + <span class="t-n">2</span>] = point.y
+  triangles[n + <span class="t-n">3</span>] = point.distance
+  triangles[n + <span class="t-n">4</span>] = u
+  triangles[n + <span class="t-n">5</span>] = v
+  <span class="t-k">return</span> n + <span class="t-n">5</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>(_dt)
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+
+  <span class="t-k">local</span> turn = State.time * <span class="t-n">0.9</span> - <span class="t-n">2</span>
+  <span class="t-k">local</span> tilt = <span class="t-n">0.6</span> * math.sin(State.time * <span class="t-n">0.6</span>) <span class="t-c">-- the top shows, then the bottom</span>
+  <span class="t-k">for</span> i, corner <span class="t-k">in</span> ipairs(CORNERS) <span class="t-k">do</span>
+    <span class="t-k">local</span> x, y, z = rotated(corner, turn, tilt)
+    <span class="t-k">local</span> distance = z + VIEW_DISTANCE
+    <span class="t-c">-- What is twice as far away looks half as big.</span>
+    <span class="t-k">local</span> point = points[i]
+    point.x = <span class="t-e">neko</span>.GAME_W / <span class="t-n">2</span> + x * ZOOM / distance
+    point.y = <span class="t-e">neko</span>.GAME_H / <span class="t-n">2</span> + y * ZOOM / distance
+    point.distance = distance
+    point.height = y
+  <span class="t-k">end</span>
+
+  <span class="t-c">-- Two triangles per side. The engine hides the sides behind.</span>
+  <span class="t-k">local</span> n = <span class="t-n">0</span>
+  <span class="t-k">local</span> size = TEXTURE_SIZE
+  <span class="t-k">for</span> _, side <span class="t-k">in</span> ipairs(SIDES) <span class="t-k">do</span>
+    <span class="t-k">local</span> a, b, c, d = points[side[<span class="t-n">1</span>]], points[side[<span class="t-n">2</span>]], points[side[<span class="t-n">3</span>]], points[side[<span class="t-n">4</span>]]
+    <span class="t-k">local</span> color = shade((a.height + c.height) / <span class="t-n">2</span>)
+
+    n = add_corner(n, a, <span class="t-n">0</span>, <span class="t-n">0</span>)
+    n = add_corner(n, b, size, <span class="t-n">0</span>)
+    n = add_corner(n, c, size, size)
+    triangles[n + <span class="t-n">1</span>] = color
+    n = n + <span class="t-n">1</span>
+
+    n = add_corner(n, a, <span class="t-n">0</span>, <span class="t-n">0</span>)
+    n = add_corner(n, c, size, size)
+    n = add_corner(n, d, <span class="t-n">0</span>, size)
+    triangles[n + <span class="t-n">1</span>] = color
+    n = n + <span class="t-n">1</span>
+  <span class="t-k">end</span>
+  <span class="t-e">gfx</span>.tri_batch(triangles, options)
+
+  <span class="t-c">-- 2D drawing goes on top, as always.</span>
+  <span class="t-e">gfx</span>.text(<span class="t-s">"gfx.tri_batch"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

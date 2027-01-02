@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Manual · Nekomata</title>
+<meta name="description" content="The Nekomata manual, with examples you can play in the browser.">
+<meta property="og:title" content="Manual · Nekomata">
+<meta property="og:description" content="The Nekomata manual, with examples you can play in the browser.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <h1>Manual</h1>
+  <p class="lead">This is the manual for Nekomata 4.5.0. Chapters with a picture have examples you can play. The <a href="cheatsheet.html">cheatsheet</a> lists all the functions.</p>
+  <section><h2>Start</h2><ul class="cards chapters">
+    <li><a class="card" href="getting-started.html"><img src="../shots/hello_nekomata.png" alt="" loading="lazy" width="320" height="180">
+      <b>Getting started</b><span>How to install Nekomata, create a project and update it.</span></a></li><li><a class="card" href="project-layout.html"><img src="../shots/multifile.png" alt="" loading="lazy" width="320" height="180">
+      <b>Project layout</b><span>The files and folders of a project, and the commands.</span></a></li><li><a class="card" href="game-loop.html"><img src="../shots/operators.png" alt="" loading="lazy" width="320" height="180">
+      <b>The game loop and _config</b><span>The callbacks, the game&#39;s settings, the window, and Nekomata&#39;s additions to Lua.</span></a></li><li><a class="card" href="live-reload.html"><img src="../shots/scene_switching.png" alt="" loading="lazy" width="320" height="180">
+      <b>Live reload</b><span>How to write scripts that reload without breaking, and what a reset does.</span></a></li><li><a class="card" href="code-editors.html"><span class="blank" aria-hidden="true">Code editors</span>
+      <b>Code editors</b><span>Script errors, asset names and pictures in Zed, VS Code, Neovim and others.</span></a></li><li><a class="card" href="coding-agents.html"><span class="blank" aria-hidden="true">Coding agents</span>
+      <b>Coding agents</b><span>Using coding agents as a coach or to write code.</span></a></li><li><a class="card" href="github.html"><span class="blank" aria-hidden="true">A game on GitHub</span>
+      <b>A game on GitHub</b><span>Checking a game on each pull request, and releasing its new versions.</span></a></li><li><a class="card" href="from-pico-8.html"><img src="../shots/pico8.png" alt="" loading="lazy" width="320" height="180">
+      <b>Coming from Pico-8</b><span>Pico-8&#39;s functions in Nekomata, and what is different.</span></a></li>
+  </ul></section><section><h2>Draw</h2><ul class="cards chapters">
+    <li><a class="card" href="graphics.html"><img src="../shots/shapes.png" alt="" loading="lazy" width="320" height="180">
+      <b>Graphics</b><span>Shapes, sprites, images, text and the camera, with gfx.</span></a></li><li><a class="card" href="palettes.html"><img src="../shots/palette_swap.png" alt="" loading="lazy" width="320" height="180">
+      <b>Palettes</b><span>Your own colors, and recoloring the art.</span></a></li><li><a class="card" href="fonts.html"><span class="blank" aria-hidden="true">Fonts</span>
+      <b>Fonts</b><span>Using your own font for the game&#39;s text.</span></a></li><li><a class="card" href="3d.html"><img src="../shots/cube.png" alt="" loading="lazy" width="320" height="180">
+      <b>3D</b><span>Drawing simple 3D with gfx.tri_batch.</span></a></li><li><a class="card" href="animation.html"><img src="../shots/animation.png" alt="" loading="lazy" width="320" height="180">
+      <b>Animation</b><span>Playing sprite animations, with anim.</span></a></li><li><a class="card" href="effects.html"><img src="../shots/effect.png" alt="" loading="lazy" width="320" height="180">
+      <b>Effects</b><span>Hitstop, screen shake, flash and slow-mo, with effect.</span></a></li><li><a class="card" href="shaders.html"><img src="../shots/shader.png" alt="" loading="lazy" width="320" height="180">
+      <b>Shaders</b><span>Changing the finished picture with GLSL.</span></a></li>
+  </ul></section><section><h2>Sound</h2><ul class="cards chapters">
+    <li><a class="card" href="synth.html"><img src="../shots/presets.png" alt="" loading="lazy" width="320" height="180">
+      <b>Synth</b><span>Playing sounds with synth: instruments, modulators and tone.</span></a></li><li><a class="card" href="models.html"><span class="blank" aria-hidden="true">Models</span>
+      <b>Models</b><span>The sound sources of the synth, one by one.</span></a></li><li><a class="card" href="speech-and-dx7.html"><span class="blank" aria-hidden="true">Speech and DX7 voices</span>
+      <b>Speech and DX7 voices</b><span>Speaking words, and playing and writing DX7 voices.</span></a></li><li><a class="card" href="samples.html"><img src="../shots/sound.png" alt="" loading="lazy" width="320" height="180">
+      <b>Samples</b><span>Playing .wav files from sfx/.</span></a></li><li><a class="card" href="reverb-delay-pan.html"><span class="blank" aria-hidden="true">Reverb, delay and pan</span>
+      <b>Reverb, delay and pan</b><span>Placing sounds in a room, and the settings of the reverb and the delay.</span></a></li><li><a class="card" href="songs.html"><img src="../shots/band.png" alt="" loading="lazy" width="320" height="180">
+      <b>Songs</b><span>Writing and playing music with song: rows, chains and phrases.</span></a></li><li><a class="card" href="step-commands.html"><span class="blank" aria-hidden="true">Step commands</span>
+      <b>Step commands</b><span>Slides, arpeggios, repeats and other changes to a song&#39;s steps.</span></a></li><li><a class="card" href="sound-files.html"><img src="../shots/music.png" alt="" loading="lazy" width="320" height="180">
+      <b>Music files</b><span>Playing music files from music/, with music.</span></a></li>
+  </ul></section><section><h2>Play</h2><ul class="cards chapters">
+    <li><a class="card" href="input.html"><img src="../shots/input.png" alt="" loading="lazy" width="320" height="180">
+      <b>Input</b><span>Actions, sticks, several players and key bindings, with input.</span></a></li><li><a class="card" href="mouse-touch-keyboard.html"><img src="../shots/mouse.png" alt="" loading="lazy" width="320" height="180">
+      <b>Mouse, touch and keyboard</b><span>Reading the mouse, fingers on the screen and single keys.</span></a></li><li><a class="card" href="util.html"><img src="../shots/util.png" alt="" loading="lazy" width="320" height="180">
+      <b>Helpers (util)</b><span>Math, easing, vectors, collisions, menus, timers and state machines.</span></a></li><li><a class="card" href="saves-and-menu.html"><img src="../shots/save.png" alt="" loading="lazy" width="320" height="180">
+      <b>Saves and menu</b><span>Save data, pause menu rows, fullscreen and platform info, with neko.</span></a></li><li><a class="card" href="game-data.html"><img src="../shots/level_from_json.png" alt="" loading="lazy" width="320" height="180">
+      <b>Game data</b><span>Loading levels and dialogs from JSON and text files.</span></a></li><li><a class="card" href="connections.html"><span class="blank" aria-hidden="true">Connections</span>
+      <b>Connections</b><span>Talking to a server over WebSocket, with net.</span></a></li>
+  </ul></section><section><h2>Tools</h2><ul class="cards chapters">
+    <li><a class="card" href="tools.html"><span class="blank" aria-hidden="true">Tools window</span>
+      <b>Tools window</b><span>Opening the tools window, its keys and encoders, the saves and sends tabs, and other tools to use.</span></a></li><li><a class="card" href="instrument-editor.html"><span class="blank" aria-hidden="true">Instrument editor</span>
+      <b>Instrument editor</b><span>Making instruments by ear, and bouncing them to .wav files.</span></a></li><li><a class="card" href="song-editor.html"><span class="blank" aria-hidden="true">Song editor</span>
+      <b>Song editor</b><span>Writing songs, and bouncing them to .wav files.</span></a></li><li><a class="card" href="art-editors.html"><span class="blank" aria-hidden="true">Art editors</span>
+      <b>Art editors</b><span>The palette, sheet and animation editors.</span></a></li>
+  </ul></section><section><h2>Ship</h2><ul class="cards chapters">
+    <li><a class="card" href="debugging.html"><img src="../shots/debug.png" alt="" loading="lazy" width="320" height="180">
+      <b>Debugging and shortcuts</b><span>Finding errors, measuring speed, and the keys that work in every game.</span></a></li><li><a class="card" href="export.html"><span class="blank" aria-hidden="true">Export</span>
+      <b>Export</b><span>Making the builds players download, for desktop and the web.</span></a></li><li><a class="card" href="android.html"><span class="blank" aria-hidden="true">Android</span>
+      <b>Android</b><span>Exporting an APK, trying it on a phone and signing it.</span></a></li><li><a class="card" href="credits-and-license.html"><span class="blank" aria-hidden="true">Credits and license</span>
+      <b>Credits and license</b><span>You can sell your games. What to include with them.</span></a></li>
+  </ul></section><section><h2>Look up</h2><ul class="cards chapters">
+    <li><a class="card" href="cheatsheet.html"><span class="blank" aria-hidden="true">Cheatsheet</span>
+      <b>Cheatsheet</b><span>Every function, constant and option in one list.</span></a></li><li><a class="card" href="migrating.html"><span class="blank" aria-hidden="true">Migrating old projects</span>
+      <b>Migrating old projects</b><span>Bringing files from older versions up to date.</span></a></li>
+  </ul></section>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

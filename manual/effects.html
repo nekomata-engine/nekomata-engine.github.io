@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Effects · Nekomata</title>
+<meta name="description" content="Hitstop, screen shake, flash and slow-mo, with effect.">
+<meta property="og:title" content="Effects · Nekomata">
+<meta property="og:description" content="Hitstop, screen shake, flash and slow-mo, with effect.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html" aria-current="page">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="effects">Effects</h1>
+    <p class="lead">Hitstop, screen shake, flash and slow-mo, with effect.</p>
+    <nav class="toc" aria-label="On this page"><a href="#calling-an-effect-again">Calling an effect again</a><a href="#effects-and-the-pause-menu">Effects and the pause menu</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/effect.html">
+  <img src="../shots/effect.png" alt="" loading="lazy" width="320" height="180"><b>Effects</b><span>Hitstop, shake, flash and slow-mo.</span></a></li></ul></aside>
+    <div class="prose"><p>The <code>effect</code> table gives hits and explosions more weight: it freezes the game for a
+moment, shakes the screen, flashes a color or slows time down. One call starts an effect,
+and it ends by itself.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    <span class="t-e">effect</span>.hitstop(<span class="t-n">0.06</span>)               <span class="t-c">-- freeze for 60 ms</span>
+    <span class="t-e">effect</span>.screen_shake(<span class="t-n">0.3</span>, <span class="t-n">4</span>)        <span class="t-c">-- shake for 0.3 s, up to 4 pixels</span>
+    <span class="t-e">effect</span>.flash(<span class="t-n">0.1</span>, <span class="t-e">gfx</span>.COLOR_WHITE) <span class="t-c">-- a white flash that fades in 100 ms</span>
+    <span class="t-e">effect</span>.slow_mo(<span class="t-n">1.5</span>, <span class="t-n">0.3</span>)           <span class="t-c">-- 1.5 s at 30% speed</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_DARK_BLUE)
+  <span class="t-e">gfx</span>.circ_fill(<span class="t-n">160</span>, <span class="t-n">90</span>, <span class="t-n">20</span>, <span class="t-e">gfx</span>.COLOR_ORANGE)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Press J"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><p>You can call them from <code>_init</code>, <code>_update</code> and <code>_draw</code>. All times are in seconds.</p>
+<ul>
+<li><code>effect.hitstop(time)</code>: doesn&#39;t call <code>_update</code> for <code>time</code> seconds. <code>_draw</code> still runs, so
+the picture stays.</li>
+<li><code>effect.screen_shake(time, intensity)</code>: shakes the picture. <code>intensity</code> is how far it
+moves at most, in game pixels: try 2 to 6. It gets weaker until it ends. The last color
+you gave <code>gfx.clear</code> fills the edges. What Nekomata shows over the game, such as the
+error overlay, doesn&#39;t shake.</li>
+<li><code>effect.flash(time, color)</code>: covers everything <code>_draw</code> drew with a color, which fades
+from opaque to transparent. Try white for hits and red for damage.</li>
+<li><code>effect.slow_mo(time, scale)</code>: multiplies the <code>dt</code> that <code>_update</code> gets by <code>scale</code>. <code>0.5</code> is
+half speed and <code>2</code> is double speed. <code>0</code> stops time, but <code>_update</code> still runs: to freeze
+the game, use <code>effect.hitstop</code>. <code>time</code> is real time, so the slow motion itself doesn&#39;t
+make it last longer.</li>
+<li><code>effect.stop()</code>: ends every effect that is running, for example when you change scenes.
+A <a href="live-reload.html#reset">reset</a> does this too.</li>
+</ul>
+<h2 id="calling-an-effect-again"><a href="#calling-an-effect-again">Calling an effect again</a></h2><p>You can call an effect that is still running. The longer time counts, and the last
+<code>intensity</code>, <code>color</code> or <code>scale</code>. After <code>effect.screen_shake(0.1, 2)</code> and
+<code>effect.screen_shake(0.5, 4)</code>, the screen shakes for 0.5 s with intensity 4.</p>
+<h2 id="effects-and-the-pause-menu"><a href="#effects-and-the-pause-menu">Effects and the pause menu</a></h2><p>While the pause menu is open, the effects wait: their time doesn&#39;t pass, and the picture
+doesn&#39;t shake.</p>
+<p><a href="https://github.com/nekomata-engine/nekomata/blob/main/examples/effect.lua"><code>examples/effect.lua</code></a>
+has a key for each effect and one for all of them together.</p></div>
+    <p class="next"><a class="button" href="shaders.html">Next: Shaders</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

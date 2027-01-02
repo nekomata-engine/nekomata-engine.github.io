@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Code editors · Nekomata</title>
+<meta name="description" content="Script errors, asset names and pictures in Zed, VS Code, Neovim and others.">
+<meta property="og:title" content="Code editors · Nekomata">
+<meta property="og:description" content="Script errors, asset names and pictures in Zed, VS Code, Neovim and others.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html" aria-current="page">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="code-editors">Code editors</h1>
+    <p class="lead">Script errors, asset names and pictures in Zed, VS Code, Neovim and others.</p>
+    <nav class="toc" aria-label="On this page"><a href="#zed">Zed</a><a href="#vs-code">VS Code</a><a href="#neovim">Neovim</a><a href="#connecting-another-code-editor">Connecting another code editor</a><a href="#script-errors-when-you-save">Script errors when you save</a><a href="#errors-of-a-running-game">Errors of a running game</a><a href="#asset-names">Asset names</a><a href="#pictures-of-images">Pictures of images</a><a href="#colors-beside-gfxcolor_">Colors beside gfx.COLOR_*</a><a href="#opening-a-file-in-the-tools-window">Opening a file in the tools window</a><a href="#completion-snippets">Completion snippets</a><a href="#zed-tasks">Zed tasks</a></nav>
+    
+    
+    <div class="prose"><p>Nekomata can help you while you write a game in your own code editor. It marks script
+errors in the code, completes the names of your files, and shows your images and
+colors.</p>
+<ol>
+<li>Make your project with <code>nekomata init</code>. The help works in projects that have both
+<code>main.lua</code> and <code>meta/nekomata.lua</code>. A file belongs to the nearest folder above it
+that has the two. Other files, such as a LÖVE project&#39;s or a single-file game, are
+left alone.</li>
+<li>Install the plug-in for <a href="code-editors.html#zed">Zed</a>, <a href="code-editors.html#vs-code">VS Code</a> or <a href="code-editors.html#neovim">Neovim</a>, or
+<a href="code-editors.html#connecting-another-code-editor">connect another code editor</a>.</li>
+<li>To see it work, write <code>local x = nil + 1</code> in <code>_update</code> and save. The line is marked.
+Delete it and save again, and the mark goes away.</li>
+</ol>
+<p>All of this comes from <code>nekomata lsp</code>, a language server: a program that your code
+editor starts and talks to while you work. It runs beside lua-language-server, which
+gives completion and docs for Nekomata&#39;s API, and doesn&#39;t replace it.</p>
+<h2 id="zed"><a href="#zed">Zed</a></h2><p>Nekomata&#39;s plug-in for Zed starts <code>nekomata lsp</code> for you and adds the
+<a href="code-editors.html#completion-snippets">completion snippets</a>.
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/editors/zed/README.md">Its README</a>
+says how to install it. To start nekomata&#39;s commands from Zed, see
+<a href="code-editors.html#zed-tasks">Zed tasks</a>.</p>
+<h2 id="vs-code"><a href="#vs-code">VS Code</a></h2><p>Nekomata&#39;s plug-in for VS Code starts <code>nekomata lsp</code> for you and adds the
+<a href="code-editors.html#completion-snippets">completion snippets</a> and commands. Type <code>Nekomata</code> in the
+command palette to start <code>dev</code>, <code>run</code>, <code>check</code>, <code>tools</code>, <code>export</code>, <code>refresh</code> or <code>init</code>
+in VS Code&#39;s terminal. In a folder you haven&#39;t trusted, nothing is checked when you
+save.</p>
+<p>Install it from the
+<a href="https://marketplace.visualstudio.com/items?itemName=nekomata-engine.nekomata">VS Code Marketplace</a>.
+For VSCodium and other code editors built on VS Code, install it from
+<a href="https://open-vsx.org/extension/nekomata-engine/nekomata">Open VSX</a>.
+<a href="https://github.com/nekomata-engine/nekomata/blob/main/editors/vscode/README.md">Its README</a>
+has the steps and the settings.</p>
+<h2 id="neovim"><a href="#neovim">Neovim</a></h2><p>Nekomata&#39;s plug-in needs Neovim 0.11 or newer. It starts <code>nekomata lsp</code> for you, adds
+the <a href="code-editors.html#completion-snippets">completion snippets</a>, and has a command for each of <code>dev</code>,
+<code>run</code>, <code>check</code>, <code>tools</code>, <code>export</code>, <code>refresh</code> and <code>init</code>, such as <code>:NekomataDev</code>. They
+run in a terminal inside Neovim, on the project of the open file. For a single-file
+game, use <code>:NekomataRun %</code> and <code>:NekomataCheck %</code>. Its repository,
+<a href="https://github.com/nekomata-engine/nekomata.nvim">nekomata.nvim</a>, says how to install
+it.</p>
+<h2 id="connecting-another-code-editor"><a href="#connecting-another-code-editor">Connecting another code editor</a></h2><p>Any code editor that can run a language server works. Give it:</p>
+<ul>
+<li>The command <code>nekomata lsp</code>, for Lua files, with the project&#39;s folder as the root. It
+talks over standard input and output.</li>
+<li>To turn the check on save off, <code>{ &quot;checkOnSave&quot;: false }</code> as the initialization
+options. A code editor that sends changed settings to a running server
+(<code>workspace/didChangeConfiguration</code>) can also set <code>nekomata.checkOnSave</code> there,
+without a restart.</li>
+<li>To get <a href="code-editors.html#pictures-of-images">pictures of images</a>, <code>&quot;pictures&quot;: true</code> in the
+initialization options. Ask only if your code editor draws images in Markdown whose
+address is a <code>data:</code> URL. Another one shows the data as text.</li>
+</ul>
+<p>In Neovim 0.11 or newer, without the <a href="code-editors.html#neovim">plug-in</a>, that is this in your
+<code>init.lua</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>vim.lsp.config(<span class="t-s">"nekomata"</span>, {
+  cmd = { <span class="t-s">"nekomata"</span>, <span class="t-s">"lsp"</span> },
+  filetypes = { <span class="t-s">"lua"</span> },
+  root_markers = { <span class="t-s">"meta/nekomata.lua"</span> },
+  <span class="t-c">-- init_options = { checkOnSave = false },</span>
+})
+vim.lsp.enable(<span class="t-s">"nekomata"</span>)</code></pre></div><h2 id="script-errors-when-you-save"><a href="#script-errors-when-you-save">Script errors when you save</a></h2><p>When you save one of a project&#39;s Lua files, <code>nekomata lsp</code> runs
+<a href="project-layout.html#checking-for-script-errors"><code>nekomata check</code></a> on the project. It
+marks the script error on its line, in the file it comes from. The mark says in which
+phase the error happened, such as <code>_update: attempt to index a nil value</code>, and goes
+away once a check passes. A game that hangs is marked at the top of <code>main.lua</code>.</p>
+<ul>
+<li>A check runs your game&#39;s code on every save. It stops at the first error, so one
+error is marked at a time.</li>
+<li>Saving again replaces a check that is still running.</li>
+<li>The setting <code>checkOnSave</code> turns the check on save off. It&#39;s on by default.</li>
+</ul>
+<h2 id="errors-of-a-running-game"><a href="#errors-of-a-running-game">Errors of a running game</a></h2><p>A check never presses a button, so it misses errors that need one. While
+<code>nekomata dev</code> runs on the project, the script error of the running game is marked too,
+as soon as it happens and without saving a file. It doesn&#39;t matter where you started
+the game: a terminal of its own works.</p>
+<ul>
+<li>The mark goes away when a save or a reset (F5) fixes the error, and when the game
+closes or crashes.</li>
+<li>Several games on the same project each have their error marked. An error that a
+check finds too is marked once.</li>
+<li>Like the error the game shows on its screen, the mark stays while the code is
+unchanged, even if the error happened only once.</li>
+<li>It works with <code>checkOnSave</code> off too. Games started with <code>nekomata run</code> and exported
+games are never marked.</li>
+</ul>
+<h2 id="asset-names"><a href="#asset-names">Asset names</a></h2><p><code>nekomata lsp</code> completes the names of a project&#39;s files while you type them. The list
+opens when you type the quote, or when you ask your code editor for completion inside
+the string:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>What is offered</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>the image name in <code>gfx.img</code>, <code>gfx.img_ex</code>, <code>gfx.img_sspr</code>, <code>gfx.img_sspr_ex</code>, <code>gfx.img_size</code> and <code>gfx.has_img</code></td>
+<td>the images in <code>images/</code></td>
+</tr>
+<tr>
+<td>the <code>image</code> field in the options of <code>gfx.tri_batch</code></td>
+<td>the images in <code>images/</code></td>
+</tr>
+<tr>
+<td>the track in <code>music.play</code>, <code>music.loop</code> and <code>music.play_ex</code></td>
+<td>the tracks in <code>music/</code></td>
+</tr>
+<tr>
+<td>a <code>sample</code> field, as in <code>{ sample = &quot;jump&quot; }</code></td>
+<td>the sounds in <code>sfx/</code></td>
+</tr>
+</tbody></table>
+</div><p>Each name is listed with its file, such as <code>images/title.png</code>. A file you add is in the
+list the next time it opens, without restarting anything. Only a name written right
+there is completed, not one inside a longer expression such as
+<code>gfx.img(hurt and &quot;hero_hurt&quot; or &quot;hero&quot;)</code>.</p>
+<p>The name of an instrument file in <code>require &quot;instruments.jump&quot;</code> comes from
+lua-language-server, which completes every module of the project. Without it, nothing
+completes there.</p>
+<p>If words from your code are listed among the names, the project&#39;s <code>.luarc.json</code> is from
+an older engine. <code>nekomata refresh</code> updates it, and lua-language-server then stops
+offering them.</p>
+<h2 id="pictures-of-images"><a href="#pictures-of-images">Pictures of images</a></h2><p>In VS Code and Zed, an image name shows the image itself:</p>
+<ul>
+<li><strong>While you pick it</strong>, beside the completion list. In VS Code, press <strong>Ctrl+Space</strong>
+once while the list is open. It keeps that panel closed until you do, and then
+remembers it.</li>
+<li><strong>When you hover</strong> over a name already written in one of the image calls above, as in
+<code>gfx.img(&quot;title&quot;, 0, 0)</code>.</li>
+</ul>
+<p>It is the image as your game draws it, with your
+<a href="palettes.html#palette-edits-paletteeditslua">palette edits</a>. Small images are drawn
+larger, with whole pixels, and large ones smaller, to fit in 320x180. A photo or a
+noisy image can be smaller still. After you change the image or the palette, the next
+picture is the new one.</p>
+<p>An image that can&#39;t be read, or with a side over 4096 pixels, has no picture. Its name
+still completes.</p>
+<p>Neovim shows no pictures: its completion and hover windows hold only text.</p>
+<h2 id="colors-beside-gfxcolor_"><a href="#colors-beside-gfxcolor_">Colors beside <code>gfx.COLOR_*</code></a></h2><p><code>nekomata lsp</code> gives your code editor the color of each <code>gfx.COLOR_*</code> in the code, to
+show beside it. It is the color your game draws: the constant&#39;s place in your
+<a href="palettes.html#custom-palettes-palettepng"><code>palette.png</code></a> with its
+<a href="palettes.html#palette-edits-paletteeditslua">palette edits</a>, or in Pico-8&#39;s palette
+without one.</p>
+<ul>
+<li>A constant whose place your palette doesn&#39;t have shows no color.
+<code>gfx.COLOR_TRUE_WHITE</code> is always white.</li>
+<li>The color is only shown. Picking another one in your code editor doesn&#39;t change the
+code or the palette.</li>
+<li>After you change the palette, the new colors come the next time your code editor asks
+for them, usually at your next edit.</li>
+<li>Neovim shows them from version 0.12.</li>
+</ul>
+<h2 id="opening-a-file-in-the-tools-window"><a href="#opening-a-file-in-the-tools-window">Opening a file in the tools window</a></h2><p>In a file right in <code>instruments/</code>, <code>songs/</code> or <code>animations/</code>, <code>nekomata lsp</code> offers the
+code action <strong>Open in the tools window</strong>. It opens the file in its tab, in a new window
+even when one is already open. It opens the file as it&#39;s saved, so save your changes
+first.</p>
+<p>Code editors list code actions in their &quot;quick fix&quot; or &quot;code actions&quot; menu: <strong>Ctrl+.</strong>
+(<strong>Cmd+.</strong> on macOS) in VS Code and Zed, and your own key for code actions in Neovim,
+often <code>&lt;leader&gt;ca</code>.</p>
+<h2 id="completion-snippets"><a href="#completion-snippets">Completion snippets</a></h2><p>Nekomata&#39;s plug-ins offer short pieces of Lua as you type. Type <code>neko</code> in a Lua file,
+pick one, and press Tab to go through its blanks. Each one runs as it is inserted, and
+keeps working through <a href="live-reload.html">live reload</a>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>To insert</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>nekoconfig</code>, <code>nekoinit</code>, <code>nekoupdate</code>, <code>nekodraw</code></td>
+<td>a <a href="game-loop.html">callback</a></td>
+<td>the top level of <code>main.lua</code></td>
+</tr>
+<tr>
+<td><code>nekomodule</code></td>
+<td>a module for one kind of object, with <code>new</code> and <code>update</code></td>
+<td>a new file</td>
+</tr>
+<tr>
+<td><code>nekotimer</code></td>
+<td>something that happens every 2 seconds (<a href="util.html">timer</a>)</td>
+<td><code>_update</code></td>
+</tr>
+<tr>
+<td><code>nekocooldown</code></td>
+<td>an action on a held button, with a <a href="util.html">cooldown</a></td>
+<td><code>_update</code></td>
+</tr>
+<tr>
+<td><code>nekomachine</code></td>
+<td>a <a href="util.html">state machine</a> with one state</td>
+<td>the top level of a file</td>
+</tr>
+<tr>
+<td><code>nekostate</code></td>
+<td>one more state</td>
+<td>the table of a state machine</td>
+</tr>
+<tr>
+<td><code>nekomenu</code></td>
+<td>a <a href="saves-and-menu.html">pause menu item</a></td>
+<td>the top level of a file</td>
+</tr>
+<tr>
+<td><code>nekosave</code></td>
+<td><code>neko.save</code> with one value from <code>State</code></td>
+<td>where there is something new to keep</td>
+</tr>
+<tr>
+<td><code>nekoload</code></td>
+<td>the saved value, or a default on the first run</td>
+<td><code>_init</code>, after <code>State</code> is set</td>
+</tr>
+<tr>
+<td><code>nekosfx</code></td>
+<td>a <a href="synth.html">synth</a> sound effect</td>
+<td>where it happens</td>
+</tr>
+<tr>
+<td><code>nekomusic</code></td>
+<td>a <a href="sound-files.html">music</a> file on a loop</td>
+<td><code>_init</code></td>
+</tr>
+<tr>
+<td><code>nekosong</code></td>
+<td>a synth <a href="songs.html">song</a> on a loop</td>
+<td><code>_update</code></td>
+</tr>
+</tbody></table>
+</div><p>Your code editor offers them in every Lua file, in a Nekomata project or not. That is
+why their names all start with <code>neko</code>. They come with the plug-ins, not with
+<code>nekomata lsp</code>, so a code editor you
+<a href="code-editors.html#connecting-another-code-editor">connect by hand</a> doesn&#39;t have them. In Neovim they
+need your snippet plug-in.</p>
+<h2 id="zed-tasks"><a href="#zed-tasks">Zed tasks</a></h2><p><code>nekomata init --editor zed</code> also writes <code>.zed/tasks.json</code>, so that you can start
+nekomata&#39;s commands from the <a href="https://zed.dev">Zed</a> code editor. In a project you
+already have, run it in the project&#39;s folder. It adds the tasks file, and anything else
+<code>init</code> writes that is missing, and changes no existing file.</p>
+<p>In Zed, run <strong>task: spawn</strong> from the command palette and pick one:</p>
+<ul>
+<li><code>nekomata dev</code>, <code>nekomata run</code>, <code>nekomata check</code>, <code>nekomata tools</code>,
+<code>nekomata export</code> and <code>nekomata refresh</code> work on the project. They run in the folder
+that is open in Zed, not in the project of the file you are editing. So open the
+project&#39;s own folder: from a folder above it, they find no game.</li>
+<li><code>nekomata run (open file)</code> and <code>nekomata check (open file)</code> take the file you are
+editing as a single-file game. Zed lists them only while a file is open. They read
+the file from disk, so save it first.</li>
+</ul>
+<p>The tasks use the <code>nekomata</code> on your <code>PATH</code>, even when the <a href="code-editors.html#zed">plug-in</a>&#39;s <code>path</code>
+setting names another one. To use that one here too, write its full path as each task&#39;s
+<code>command</code>.</p>
+<p>The file is yours to edit: <code>nekomata refresh</code> never adds or changes it. If the project
+already has a <code>.zed/tasks.json</code>, <code>init</code> leaves it alone and says that it skipped it.
+Delete it and run the command again to get nekomata&#39;s.</p></div>
+    <p class="next"><a class="button" href="coding-agents.html">Next: Coding agents</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

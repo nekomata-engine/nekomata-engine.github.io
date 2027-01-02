@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Samples · Nekomata</title>
+<meta name="description" content="Playing .wav files from sfx/.">
+<meta property="og:title" content="Samples · Nekomata">
+<meta property="og:description" content="Playing .wav files from sfx/.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html" aria-current="page">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="samples">Samples</h1>
+    <p class="lead">Playing .wav files from sfx/.</p>
+    <nav class="toc" aria-label="On this page"><a href="#files">Files</a><a href="#pitch-and-speed">Pitch and speed</a><a href="#which-part-plays-and-how">Which part plays, and how</a><a href="#slices">Slices</a><a href="#lo-fi-samples">Lo-fi samples</a><a href="#limits">Limits</a></nav>
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/sound.html">
+  <img src="../shots/sound.png" alt="" loading="lazy" width="320" height="180"><b>Sound effects</b><span>Playing sound effects with different pitch and volume.</span></a></li></ul></aside>
+    <div class="prose"><p>A <strong>sample</strong> is a recording that the <a href="synth.html">synth</a> plays. Use it for sound
+effects made in another program, for drums in a <a href="songs.html">song</a>, or for
+anything you recorded.</p>
+<p>Put a <code>.wav</code> file in the project&#39;s <code>sfx/</code> folder, such as <code>sfx/jump.wav</code>, and
+name it without the folder and <code>.wav</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    <span class="t-e">synth</span>.sfx({ sample = <span class="t-s">"jump"</span>, freq = <span class="t-n">261.63</span> })
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"BTN1: play sfx/jump.wav"</span>, <span class="t-n">10</span>, <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><p><a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/sound"><code>examples/sound</code></a>
+is a small game with two of them.</p>
+<p><code>sample</code> takes the place of <code>model</code> in a part. The part plays in the synth&#39;s
+mixer like any other, so in a song it starts exactly on its step, and it can
+have <a href="reverb-delay-pan.html">reverb and delay</a>. You can also layer it with a
+model:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- A snare under a burst of noise.</span>
+<span class="t-e">synth</span>.sfx({ freq = <span class="t-n">261.63</span>, parts = {
+  { sample = <span class="t-s">"snare"</span>, filter = <span class="t-e">synth</span>.HIGHPASS, cutoff = <span class="t-n">0.4</span> },
+  { model = <span class="t-e">synth</span>.PARTICLE, harmonics = <span class="t-n">0</span>, timbre = <span class="t-n">1</span>, decay = <span class="t-n">40</span>, amp = <span class="t-n">0.3</span> },
+} })</code></pre></div><p><strong>What works on a sample.</strong> The envelope, the filter, <code>amp</code>, <code>degrade</code>, the
+<a href="synth.html#modulators">modulators</a>, <code>delay</code>, <code>pan</code> and the reverb and delay
+levels work as on a model. <code>harmonics</code>, <code>timbre</code>, <code>morph</code>, <code>aux</code> and the
+low-pass gate do nothing.</p>
+<p><strong>Errors.</strong> Each of these is an error where the instrument plays (<code>synth.sfx</code>,
+<code>synth.music</code>) or compiles (<code>song.compile</code>): a part with both a <code>model</code> and a
+<code>sample</code>, a file that isn&#39;t in the project, and a file that isn&#39;t a sample. The
+last two name the file.</p>
+<p><strong>Live reload.</strong> In dev mode, saving a sample reloads it. Notes played after
+that play the new file, and those already playing finish on the old one.</p>
+<h2 id="files"><a href="#files">Files</a></h2><p>A sample is a mono or stereo <code>.wav</code> file under <code>sfx/</code>: 8, 16, 24 or 32-bit PCM,
+or 32 or 64-bit float. A stereo file stays stereo: <code>pan</code> changes the balance of
+its sides, and the filter runs on each side.</p>
+<h2 id="pitch-and-speed"><a href="#pitch-and-speed">Pitch and speed</a></h2><p>C4 (261.63 Hz, <code>util.note(&quot;C4&quot;)</code>) plays the sample at the speed it was recorded.
+Other notes play it faster or slower, which changes its pitch and its length
+together. So do the part&#39;s <code>transpose</code>, <code>detune</code> and <code>pin</code>.</p>
+<p>Always give a sound effect its <code>freq</code>. The default is 440 Hz (A4), nine
+semitones higher than recorded.</p>
+<h2 id="which-part-plays-and-how"><a href="#which-part-plays-and-how">Which part plays, and how</a></h2><ul>
+<li><code>start</code> (number): where to start, <code>0..1</code> of the whole sample (default <code>0</code>).</li>
+<li><code>length</code> (number): how much to play from there, <code>0..1</code> of the whole sample
+(default <code>1</code>). It stops at the sample&#39;s end.</li>
+<li><code>loop_start</code> (number): where a loop starts, <code>0..1</code> of the whole sample
+(default <code>0</code>). One before <code>start</code> counts as <code>start</code>.</li>
+<li><code>play_mode</code> (integer), one of:<ul>
+<li><code>synth.FORWARD</code> (the default): from the start to the end, once.</li>
+<li><code>synth.REVERSE</code>: from the end back to the start, once.</li>
+<li><code>synth.FORWARD_LOOP</code>: from the start to the end, then from <code>loop_start</code> to
+the end over and over.</li>
+<li><code>synth.REVERSE_LOOP</code>: from the end back to <code>loop_start</code>, over and over.</li>
+<li><code>synth.PING_PONG</code>: from the start to the end, then back and forth between
+the end and <code>loop_start</code>.</li>
+<li><code>synth.REVERSE_PING_PONG</code>: from the end back to <code>loop_start</code>, then back and
+forth.</li>
+</ul>
+</li>
+</ul>
+<p>&quot;The end&quot; is where <code>length</code> stops. A number outside <code>0..1</code>, or an unknown
+<code>play_mode</code>, is an error.</p>
+<p>A mode that plays once ends the part at the end, even while its envelope holds.
+A looping mode repeats until its level envelope lets it go: give it an <code>ADSR</code>
+and call <code>synth.stop</code>, or let an <code>AHD</code> run out. Without an envelope the part
+plays at full level while the note is held, and fades over a second after
+<code>synth.stop</code> or the end of its note in a song.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- A held pad from a vocal: one pass, then the last third looping.</span>
+<span class="t-k">local</span> id = <span class="t-e">synth</span>.music({ sample = <span class="t-s">"aah"</span>, freq = <span class="t-n">261.63</span>, shape = <span class="t-e">synth</span>.ADSR,
+  release = <span class="t-n">300</span>, play_mode = <span class="t-e">synth</span>.FORWARD_LOOP, loop_start = <span class="t-n">0.66</span> })</code></pre></div><p><a href="synth.html#modulators">Modulators</a> can move <code>synth.START</code>, <code>synth.LOOP_START</code> and
+<code>synth.LENGTH</code>, each by up to the whole sample. An LFO on <code>LOOP_START</code> sweeps
+the loop through the sample while it plays.</p>
+<p>In a song, the <a href="step-commands.html">step commands</a> <code>STA</code>, <code>LOP</code>, <code>LEN</code>, <code>DEG</code>,
+<code>SLI</code> and <code>PLY</code> set a sample&#39;s controls from a step.</p>
+<h2 id="slices"><a href="#slices">Slices</a></h2><p><code>slices</code> (a whole number, <code>1..128</code>, default <code>1</code>, off) cuts the sample into that
+many equal <strong>slices</strong>, and the note picks one: C0 the first, C#0 the second, and
+so on up. Any other number is an error.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-c">-- A drum loop of four hits: C0 to D#0 play them in turn.</span>
+<span class="t-e">synth</span>.sfx({ sample = <span class="t-s">"break"</span>, slices = <span class="t-n">4</span>, freq = <span class="t-e">util</span>.note(<span class="t-s">"C0"</span>) })</code></pre></div><ul>
+<li>A slice plays at the speed it was recorded, whatever the note. <code>transpose</code>,
+<code>detune</code> and <code>pin</code> still change its pitch.</li>
+<li>A note above the last slice, or below C0, plays nothing.</li>
+<li><code>start</code>, <code>loop_start</code> and <code>length</code> are fractions of the slice, and it plays in
+the part&#39;s <code>play_mode</code>.</li>
+</ul>
+<h2 id="lo-fi-samples"><a href="#lo-fi-samples">Lo-fi samples</a></h2><p><a href="synth.html#tone"><code>degrade</code></a> works on a sample as on a model. On a sample, any
+<code>degrade</code> above <code>0</code> also stops the smoothing between the file&#39;s frames, for a
+rougher sound.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">synth</span>.sfx({ sample = <span class="t-s">"voice"</span>, freq = <span class="t-n">261.63</span>, degrade = <span class="t-n">0.6</span> })</code></pre></div><h2 id="limits"><a href="#limits">Limits</a></h2><p>A game can name up to 4,096 different samples in one run.</p></div>
+    <p class="next"><a class="button" href="reverb-delay-pan.html">Next: Reverb, delay and pan</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

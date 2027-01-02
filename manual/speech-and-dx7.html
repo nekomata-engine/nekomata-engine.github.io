@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Speech and DX7 voices · Nekomata</title>
+<meta name="description" content="Speaking words, and playing and writing DX7 voices.">
+<meta property="og:title" content="Speech and DX7 voices · Nekomata">
+<meta property="og:description" content="Speaking words, and playing and writing DX7 voices.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html" aria-current="page">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="speech-and-dx7-voices">Speech and DX7 voices</h1>
+    <p class="lead">Speaking words, and playing and writing DX7 voices.</p>
+    <nav class="toc" aria-label="On this page"><a href="#speaking-your-own-words">Speaking your own words</a><a href="#factory-words">Factory words</a><a href="#playing-a-dx7-voice">Playing a DX7 voice</a><a href="#writing-a-dx7-voice">Writing a DX7 voice</a></nav>
+    
+    
+    <div class="prose"><p>Two of the synth&#39;s <a href="models.html">models</a> play data: <code>synth.SPEECH</code> speaks words,
+from your own recordings or from the 48 that ship with nekomata, and
+<code>synth.SIX_OP</code> plays the voices of the Yamaha DX7, a synthesizer of the 1980s.</p>
+<p>This plays a DX7 bell each time you press <code>BTN1</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span>
+    <span class="t-e">synth</span>.sfx({ model = <span class="t-e">synth</span>.SIX_OP, dx7 = <span class="t-s">"bell"</span>, freq = <span class="t-n">523</span>, harmonics = <span class="t-n">0.8</span> })
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"BTN1: ring the bell"</span>, <span class="t-n">10</span>, <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><h2 id="speaking-your-own-words"><a href="#speaking-your-own-words">Speaking your own words</a></h2><p>Record each word as a WAV file: 8, 16, 24 or 32-bit, at any common sample rate.
+Mono is best; several channels are mixed down to one. Then turn it into a <strong>word
+file</strong>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">nekomata</span> word hello.wav -o words/hello.lua</code></pre></div><p>Without <code>-o</code> the command prints the file instead. A word file is a Lua module
+that returns the word as hex digits. The word is encoded the way speaking toys
+of the 1980s did it (LPC-10: 25 ms frames of loudness, pitch and ten filter
+coefficients), in about 200 bytes a second.</p>
+<p>List the words in a part&#39;s <code>words</code>, with <code>require</code>, up to 32:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> greet = {
+  model = <span class="t-e">synth</span>.SPEECH, freq = <span class="t-n">100</span>, harmonics = <span class="t-n">0</span>,
+  words = { require(<span class="t-s">"words.hello"</span>), require(<span class="t-s">"words.goodbye"</span>) },
+}
+<span class="t-e">synth</span>.sfx(greet) <span class="t-c">-- "hello"</span>
+greet.harmonics = <span class="t-n">1</span>
+<span class="t-e">synth</span>.sfx(greet) <span class="t-c">-- "goodbye"</span></code></pre></div><p>Each note speaks one word, once, from its start. With <code>words</code>, the model&#39;s
+controls do this:</p>
+<ul>
+<li><code>harmonics</code> picks the word. The words share its range equally: with two words,
+below <code>0.5</code> is the first and above it the second.</li>
+<li><code>morph</code> is how much of your recording&#39;s own intonation plays. At <code>0</code> the word
+stays on the note&#39;s pitch. At <code>1</code> it rises and falls as you said it, and
+<code>freq = 100</code> plays it at the pitch you recorded.</li>
+<li><code>timbre</code> shifts the formants, for a smaller or larger throat. Toward either
+end it also speeds the word up or slows it down.</li>
+</ul>
+<p>A word shapes its own loudness. Without an envelope it plays in full, and the
+voice ends after it (see <a href="models.html#struck-models">Struck models</a>). An empty
+<code>words</code>, or a string in it that isn&#39;t an encoded word, is an error.</p>
+<p>To say several words in a row, play a note per word. Start each one once
+<code>synth.is_playing</code> says that the one before it is over:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>Talk = {
+  model = <span class="t-e">synth</span>.SPEECH, freq = <span class="t-n">100</span>, morph = <span class="t-n">1</span>,
+  words = { require(<span class="t-s">"words.game_over_m"</span>), require(<span class="t-s">"words.you_win_m"</span>) },
+}
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { said = <span class="t-n">0</span>, voice = <span class="t-k">nil</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">local</span> speaking = State.voice <span class="t-k">and</span> <span class="t-e">synth</span>.is_playing(State.voice)
+  <span class="t-k">if</span> <span class="t-k">not</span> speaking <span class="t-k">and</span> State.said &lt; #Talk.words <span class="t-k">then</span>
+    State.said = State.said + <span class="t-n">1</span>
+    Talk.harmonics = (State.said - <span class="t-n">0.5</span>) / #Talk.words
+    State.voice = <span class="t-e">synth</span>.sfx(Talk)
+  <span class="t-k">end</span>
+<span class="t-k">end</span></code></pre></div><p><a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/presets"><code>examples/presets</code></a>
+says a whole sentence this way.</p>
+<h2 id="factory-words"><a href="#factory-words">Factory words</a></h2><p>Nekomata ships 48 words, so a game can talk before you record anything. Each
+comes in a male and a female voice, such as <code>ready_m</code> and <code>ready_f</code>:</p>
+<ul>
+<li><code>zero</code> to <code>nine</code></li>
+<li><code>ready</code>, <code>set</code>, <code>go</code>, <code>start</code>, <code>pause</code>, <code>continue</code>, <code>game_over</code>, <code>time_up</code></li>
+<li><code>you_win</code>, <code>you_lose</code>, <code>level</code>, <code>score</code>, <code>bonus</code>, <code>high_score</code>, <code>perfect</code></li>
+<li><code>warning</code>, <code>danger</code>, <code>fire</code>, <code>jump</code>, <code>extra_life</code>, <code>player</code></li>
+<li><code>power</code>, <code>up</code>, <code>down</code>, <code>speed</code>, <code>damage</code>, <code>hurry</code>, <code>laser</code>, <code>shotgun</code>,
+<code>missile</code>, <code>save</code></li>
+<li><code>all</code>, <code>your</code>, <code>base</code>, <code>are</code>, <code>belong</code>, <code>to</code>, <code>us</code></li>
+</ul>
+<p>Pick one from the <strong>WORDS</strong> list of the <a href="instrument-editor.html">instrument
+editor</a>, or copy its file from
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/presets/words"><code>examples/presets/words</code></a>
+into your project&#39;s <code>words/</code>. From then on it is a word file of your own: a
+newer nekomata never changes how it sounds, and the editor never writes over a
+word file you already have.</p>
+<p><a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/presets"><code>examples/presets</code></a>
+plays every one.</p>
+<h2 id="playing-a-dx7-voice"><a href="#playing-a-dx7-voice">Playing a DX7 voice</a></h2><p><code>dx7</code> (string) picks the voice that <code>synth.SIX_OP</code> plays. Nekomata ships four of
+its own: <code>&quot;e_piano&quot;</code> (the default), <code>&quot;bell&quot;</code>, <code>&quot;bass&quot;</code> and <code>&quot;brass&quot;</code>. What
+<code>harmonics</code>, <code>timbre</code> and <code>morph</code> do is in
+<a href="models.html#synthsix_op-a-dx7-voice">Models</a>.</p>
+<p>To play another voice, convert it from a DX7 <code>.syx</code> file, which holds one voice
+or a bank of 32:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-e">nekomata</span> dx7 bank.syx            <span class="t-c"># lists the bank's 32 voices</span>
+<span class="t-e">nekomata</span> dx7 bank.syx --voice 5  <span class="t-c"># prints voice 5 as a dx7 field</span></code></pre></div><p>The printed line, <code>dx7 = &quot;…&quot;, -- NAME</code>, goes straight into the options table, or
+into one of its <code>parts</code>: each part plays its own voice. Its 310 hex digits are
+the voice. For a file with one voice, leave out <code>--voice</code>. A file that isn&#39;t a
+DX7 voice dump, or whose checksum is wrong, is refused with the reason. The
+<a href="instrument-editor.html">instrument editor</a> takes a <code>.syx</code> file dropped on its
+window too.</p>
+<h2 id="writing-a-dx7-voice"><a href="#writing-a-dx7-voice">Writing a DX7 voice</a></h2><p>A DX7 voice has six <strong>operators</strong>, each a sine wave with its own envelope and
+level. An <strong>algorithm</strong> connects them. An operator that you hear is a
+<strong>carrier</strong>. One that bends another&#39;s phase is a <strong>modulator</strong>, and its level
+sets how bright the carrier it feeds is.</p>
+<p>To write a voice, choose a frequency ratio and an envelope for each operator,
+then the algorithm that connects them. The four voices that ship are made this
+way, and you can start from any of them.</p>
+<ul>
+<li><strong>Algorithm</strong> (1 to 32): which operators feed which. A few are enough for most
+sounds:<ul>
+<li><code>1</code>: two stacks, operator 2 into 1, and 6 into 5 into 4 into 3, with
+feedback on 6. For basses and leads.</li>
+<li><code>5</code>: three pairs, 2 into 1, 4 into 3, 6 into 5. For electric pianos, one
+pair per layer of the sound.</li>
+<li><code>22</code>: 2 into 1, and 6 into each of 3, 4 and 5. For brass and strings.</li>
+<li><code>32</code>: all six carriers, no modulation. For organs, each operator a drawbar.</li>
+</ul>
+</li>
+<li><strong>Feedback</strong> (0 to 7): one operator per algorithm modulates itself, from a
+sine at <code>0</code> toward a saw, then noise, at <code>7</code>.</li>
+<li><strong>Ratio</strong>: the operator&#39;s frequency against the note.<ul>
+<li>Coarse <code>0</code> is half the note, and <code>1</code> to <code>31</code> that multiple of it. Fine (0 to
+99) adds a percentage.</li>
+<li>Carriers on whole ratios play in tune. Modulators on whole ratios give
+harmonic tones (<code>1</code> like a saw, <code>2</code> hollow, <code>14</code> a glassy tine). Ratios like
+<code>3.5</code> or <code>1.41</code> give bells and metal.</li>
+<li>Detune (0 to 14, <code>7</code> is none) puts two similar operators a few cents apart,
+for chorus.</li>
+</ul>
+</li>
+<li><strong>Output level</strong> (0 to 99): about 0.75 dB a step. It is loudness on a carrier
+and brightness on a modulator, where above about <code>80</code> it gets harsh.</li>
+<li><strong>Envelope</strong>: four rates and four levels (0 to 99, a rate of <code>99</code> is the
+fastest).<ul>
+<li>When the note starts, the level moves at rate 1 to level 1, then at rate 2
+to level 2, then at rate 3 to level 3. It stays there while the note is
+held. When the note ends, it moves at rate 4 to level 4 (usually <code>0</code>).</li>
+<li>A struck sound has level 3 at <code>0</code>, a held one keeps it high.</li>
+<li>A modulator that decays faster than its carrier gives a bright attack that
+mellows, as in most FM keys and plucks. One that rises slowly gives the
+swell of brass.</li>
+</ul>
+</li>
+<li><strong>Velocity sensitivity</strong> (0 to 7): how much <code>harmonics</code> raises the operator&#39;s
+level.</li>
+<li><strong>Rate scaling</strong> (0 to 7): how much faster the envelope runs on higher notes,
+as a piano&#39;s high notes end sooner.</li>
+</ul>
+<p>Write the voice in any program that saves DX7 <code>.syx</code> files, or write the <code>dx7</code>
+field&#39;s 310 hex digits yourself. They are the voice&#39;s 155 bytes, two digits
+each, in the DX7&#39;s single-voice layout. Operator 6 comes first, then 5 down to
+1, with 21 bytes each:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Byte</th>
+<th>Operator field</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0-3</td>
+<td>envelope rates 1-4</td>
+</tr>
+<tr>
+<td>4-7</td>
+<td>envelope levels 1-4</td>
+</tr>
+<tr>
+<td>8</td>
+<td>keyboard level scaling break point (<code>39</code> is C3)</td>
+</tr>
+<tr>
+<td>9-10</td>
+<td>level scaling left and right depth</td>
+</tr>
+<tr>
+<td>11-12</td>
+<td>level scaling left and right curve</td>
+</tr>
+<tr>
+<td>13</td>
+<td>rate scaling (0-7)</td>
+</tr>
+<tr>
+<td>14</td>
+<td>amplitude modulation sensitivity (0-3)</td>
+</tr>
+<tr>
+<td>15</td>
+<td>velocity sensitivity (0-7)</td>
+</tr>
+<tr>
+<td>16</td>
+<td>output level (0-99)</td>
+</tr>
+<tr>
+<td>17</td>
+<td>oscillator mode (<code>0</code> ratio, <code>1</code> fixed frequency)</td>
+</tr>
+<tr>
+<td>18</td>
+<td>coarse (0-31)</td>
+</tr>
+<tr>
+<td>19</td>
+<td>fine (0-99)</td>
+</tr>
+<tr>
+<td>20</td>
+<td>detune (0-14)</td>
+</tr>
+</tbody></table>
+</div><p>The voice&#39;s own fields follow the six operators:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Byte</th>
+<th>Voice field</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>126-129</td>
+<td>pitch envelope rates 1-4</td>
+</tr>
+<tr>
+<td>130-133</td>
+<td>pitch envelope levels 1-4 (<code>50</code> is no bend)</td>
+</tr>
+<tr>
+<td>134</td>
+<td>algorithm, minus one (0-31)</td>
+</tr>
+<tr>
+<td>135</td>
+<td>feedback (0-7)</td>
+</tr>
+<tr>
+<td>136</td>
+<td>oscillator key sync (<code>1</code> restarts every note in phase)</td>
+</tr>
+<tr>
+<td>137-140</td>
+<td>LFO speed, delay, pitch depth, amplitude depth</td>
+</tr>
+<tr>
+<td>141-142</td>
+<td>LFO key sync, LFO wave</td>
+</tr>
+<tr>
+<td>143</td>
+<td>pitch modulation sensitivity (0-7)</td>
+</tr>
+<tr>
+<td>144</td>
+<td>transpose (<code>24</code> is none)</td>
+</tr>
+<tr>
+<td>145-154</td>
+<td>the name, ten ASCII characters</td>
+</tr>
+</tbody></table>
+</div></div>
+    <p class="next"><a class="button" href="samples.html">Next: Samples</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

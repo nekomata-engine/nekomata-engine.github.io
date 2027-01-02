@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Connections · Nekomata</title>
+<meta name="description" content="Talking to a server over WebSocket, with net.">
+<meta property="og:title" content="Connections · Nekomata">
+<meta property="og:description" content="Talking to a server over WebSocket, with net.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html" aria-current="page">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details><script>{
+  const to = null, sections = {"connections":"connections.html#connecting-and-sending"};
+  const go = () => {
+    const id = location.hash.slice(1);
+    const url = Object.hasOwn(sections, id) ? sections[id] : to;
+    if (url) location.replace(url);
+  };
+  go();
+  addEventListener("hashchange", go);
+}</script>
+  <article>
+    <h1 id="connections">Connections</h1>
+    <p class="lead">Talking to a server over WebSocket, with net.</p>
+    <nav class="toc" aria-label="On this page"><a href="#connecting-and-sending">Connecting and sending</a><a href="#events">Events</a><a href="#network-access">Network access</a><a href="#lua-errors-and-network-failures">Lua errors and network failures</a><a href="#what-closes-a-connection">What closes a connection</a><a href="#ws-or-wss">ws:// or wss://</a><a href="#passing-an-auth-token">Passing an auth token</a><a href="#nekomata-check">nekomata check</a><a href="#limits">Limits</a></nav>
+    
+    
+    <div class="prose"><p>Links your game to a server over WebSocket, to send and receive text and bytes, with the
+<code>net</code> table. Use it for online scores or for playing together. The same code works on every
+platform. A game only connects out: it can&#39;t accept connections, so two copies of a game
+talk through a server you run.</p>
+<p>This game says hello to a server, and shows the answer:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { network = <span class="t-k">true</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { conn = net.connect(<span class="t-s">"ws://localhost:8080"</span>), reply = <span class="t-s">""</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">for</span> e <span class="t-k">in</span> State.conn:events() <span class="t-k">do</span>
+    <span class="t-k">if</span> e.type == <span class="t-s">"open"</span> <span class="t-k">then</span>
+      State.conn:send(<span class="t-s">"hello"</span>)
+    <span class="t-k">elseif</span> e.type == <span class="t-s">"message"</span> <span class="t-k">then</span>
+      State.reply = e.data
+    <span class="t-k">elseif</span> e.type == <span class="t-s">"error"</span> <span class="t-k">then</span>
+      print(<span class="t-s">"connection failed: "</span> .. e.message)
+    <span class="t-k">elseif</span> e.type == <span class="t-s">"close"</span> <span class="t-k">then</span>
+      State.is_offline = <span class="t-k">true</span>
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.text(State.is_offline <span class="t-k">and</span> <span class="t-s">"Offline"</span> <span class="t-k">or</span> State.reply, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><p><a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/echo"><code>examples/echo</code></a>
+is a runnable demo with its own small server: it shows the status, sends
+messages, and offers to try again when the server can&#39;t be reached.</p>
+<h2 id="connecting-and-sending"><a href="#connecting-and-sending">Connecting and sending</a></h2><ul>
+<li><code>net.connect(url, opts?)</code>: starts connecting, and returns the connection at once. The URL
+starts with <code>ws://</code> or, encrypted, <code>wss://</code> (<a href="connections.html#ws-or-wss">which one?</a>). <code>opts.protocols</code>
+is a list of subprotocols to offer the server, the most wanted first, for a server that
+needs one.</li>
+<li><code>conn.status</code>: <code>&quot;connecting&quot;</code>, <code>&quot;open&quot;</code>, <code>&quot;closing&quot;</code> or <code>&quot;closed&quot;</code>. It&#39;s the status right
+now, so it can be <code>&quot;closed&quot;</code> while the last events still wait to be read.</li>
+<li><code>conn:events()</code>: goes over the <a href="connections.html#events">events</a> that arrived since the last time, oldest
+first. Call it every frame.</li>
+<li><code>conn:send(s)</code>: sends text. <code>conn:send_binary(s)</code>: sends bytes. Neither waits. They return
+<code>true</code> when the message was queued, which doesn&#39;t mean that it arrived. They return <code>false</code>
+when the connection isn&#39;t open, and drop the message, so wait for the <code>open</code> event first.</li>
+<li><code>conn:close(code?, reason?)</code>: sends what is queued, then closes the connection. The code
+is <code>1000</code> (a normal close, the default with a reason) or <code>3000</code> to <code>4999</code>, and the
+reason at most 123 bytes of UTF-8. The <code>close</code> event comes once the server answers, and
+messages that arrive until then are dropped. A connection that is still connecting closes
+at once.</li>
+</ul>
+<p>A connection that closed never opens again, and the engine doesn&#39;t reconnect for
+you: call <code>net.connect</code> for a new one. Do that on a button press or after a
+delay, not every frame.</p>
+<p>Messages are plain Lua strings. <a href="game-data.html#encoding-a-lua-table-as-json"><code>neko.to_json</code></a>
+turns a table into one, but the engine has no function that reads JSON from a
+string: use a JSON library in Lua, or a simpler text format your game splits
+itself. For compact binary messages, Lua 5.5 has <code>string.pack</code> and
+<code>string.unpack</code>; LuaJIT doesn&#39;t.</p>
+<h2 id="events"><a href="#events">Events</a></h2><p>Each event is a table with a <code>type</code>:</p>
+<ul>
+<li><code>{ type = &quot;open&quot; }</code>: the connection is ready to send.</li>
+<li><code>{ type = &quot;message&quot;, data = &quot;...&quot;, binary = false }</code>: a message from the
+server. <code>binary</code> is <code>true</code> for a binary message and <code>false</code> for text.</li>
+<li><code>{ type = &quot;error&quot;, message = &quot;...&quot; }</code>: the connection failed, and <code>message</code>
+says why. A <code>close</code> always follows. In a browser the message is vague about a
+failed connection, because browsers hide the cause from the page. The
+browser&#39;s console often says more.</li>
+<li><code>{ type = &quot;close&quot;, code = 1000, reason = &quot;...&quot;, clean = true }</code>: the connection
+ended, and this is its last event. <code>code</code> and <code>reason</code> are what the server
+sent; without them, <code>code</code> is <code>nil</code> and <code>reason</code> is <code>&quot;&quot;</code>. <code>clean</code> is <code>true</code> when
+both sides closed it, and <code>false</code> when it failed, was lost or never opened.
+On desktop and Android, a code that the WebSocket protocol doesn&#39;t allow, such
+as <code>2000</code>, arrives as <code>1002</code> with the reason <code>&quot;Protocol violation&quot;</code>: have your
+server use <code>1000</code> or <code>3000</code> to <code>4999</code>.</li>
+</ul>
+<p>So handle every ending in <code>close</code>, and use <code>error</code> for logging.</p>
+<h2 id="network-access"><a href="#network-access">Network access</a></h2><p><code>network = true</code> in <a href="game-loop.html#_config"><code>_config</code></a> declares that the game talks to the
+network. Without it, <code>net.connect</code> raises an error. A change to it applies when
+you restart the game, not on a reset.</p>
+<p>It also decides what an Android export asks for: the APK has the internet
+permission only when the game sets <code>network = true</code>. Android grants that
+permission at install, without asking the player.</p>
+<p>It doesn&#39;t protect a computer. A game there has Lua&#39;s full standard library, <code>os.execute</code>
+and <code>io</code> included, so it can run programs, read files and reach the network whatever
+<code>_config</code> says. Run, check or export someone else&#39;s
+project only when you trust it.</p>
+<p>Games on the nekomata website can connect to one server only, the project&#39;s own
+<a href="https://github.com/nekomata-engine/leaderboard">leaderboard server</a>, which keeps
+scores for the games it lists. For any other address, <code>net.connect</code> gives
+<code>error</code>, then <code>close</code> there.</p>
+<p>To give your game an online top 10 on that server, copy the
+<a href="https://nekomata-engine.github.io/community/libraries/leaderboard.html">leaderboard library</a>
+into it: one Lua file that connects, posts the scores and reads the answers.</p>
+<h2 id="lua-errors-and-network-failures"><a href="#lua-errors-and-network-failures">Lua errors and network failures</a></h2><p>A mistake in the code raises a Lua error. A problem with the network never does:
+it arrives as an <code>error</code> event, then <code>close</code>. These raise:</p>
+<ul>
+<li><code>net.connect</code> with an invalid URL (anything but <code>ws://</code> or <code>wss://</code>, or one with
+spaces, a <code>#</code> fragment or a user name), or with a malformed or repeated
+subprotocol.</li>
+<li><code>net.connect</code> with a URL and subprotocols over 8192 bytes together.</li>
+<li><code>net.connect</code> in a game without network access.</li>
+<li><code>net.connect</code> with 8 connections open already, or 64 running in the background.</li>
+<li><code>conn:send</code> with text that isn&#39;t valid UTF-8. <code>send_binary</code> takes any bytes.</li>
+<li><code>conn:close</code> with another code, or a reason that is too long or isn&#39;t UTF-8.</li>
+</ul>
+<h2 id="what-closes-a-connection"><a href="#what-closes-a-connection">What closes a connection</a></h2><ul>
+<li><code>conn:close()</code>, the server, or a failure.</li>
+<li>A <a href="live-reload.html#reset">reset</a>, which closes every connection before <code>_init</code> runs again.
+Quitting does too.</li>
+<li>Lua collecting a connection your game no longer refers to. That can take a
+while, so call <code>conn:close()</code> when you want it closed right away.</li>
+</ul>
+<p>These leave it open:</p>
+<ul>
+<li>A <a href="live-reload.html">live reload</a>. A connection kept in <code>State</code>
+carries on where it was.</li>
+<li>Any pause: the pause menu, the window losing focus, an Android app in the
+background, or a web build in a hidden browser tab. <code>_update</code> doesn&#39;t run
+then, so events wait until the game resumes, and a server that sends a lot
+can go over the limit meanwhile. Android may also drop the connection of an app
+in the background: the game reads its <code>close</code> when it resumes, and can connect
+again.</li>
+</ul>
+<h2 id="ws-or-wss"><a href="#ws-or-wss"><code>ws://</code> or <code>wss://</code></a></h2><p>Use <code>wss://</code> for a server on the internet. A web build on an HTTPS page, such as
+on itch.io, needs it: browsers block <code>ws://</code> from there, and the connection gives
+<code>error</code>, then <code>close</code>.</p>
+<p>Use <code>ws://</code> for a server on your own machine or network. On desktop and Android,
+<code>wss://</code> trusts a fixed list of public certificate authorities that ships with
+the engine, not the operating system&#39;s, so a self-signed certificate fails. In a
+web build the browser decides which certificates it trusts.</p>
+<p>To try a web build with a server on your computer, open the page from
+<code>localhost</code> too. A browser can block a page from
+anywhere else, such as itch.io or your computer&#39;s network address, from
+connecting to <code>localhost</code>, and Chromium does: the game gets <code>error</code>, then
+<code>close</code>, and the browser&#39;s console says it was blocked.</p>
+<p>On a phone, <code>localhost</code> is the phone itself. To reach a server on your computer
+over a USB cable, run <code>adb reverse tcp:8080 tcp:8080</code> first.</p>
+<h2 id="passing-an-auth-token"><a href="#passing-an-auth-token">Passing an auth token</a></h2><p>Custom headers aren&#39;t supported, because browsers don&#39;t let a page set them. Send
+a token as the first message instead, and have the server ignore everything else
+until it gets one it accepts:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_config</span>() <span class="t-k">return</span> { network = <span class="t-k">true</span> } <span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { conn = net.connect(<span class="t-s">"wss://example.com/play"</span>), token = <span class="t-s">"a1b2c3"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>()
+  <span class="t-k">for</span> e <span class="t-k">in</span> State.conn:events() <span class="t-k">do</span>
+    <span class="t-k">if</span> e.type == <span class="t-s">"open"</span> <span class="t-k">then</span>
+      State.conn:send(<span class="t-e">neko</span>.to_json({ type = <span class="t-s">"auth"</span>, token = State.token }))
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span></code></pre></div><p>Or put it in the URL, if the server must know who connects before it accepts.
+Servers often log URLs, so prefer a token that expires soon:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_config</span>() <span class="t-k">return</span> { network = <span class="t-k">true</span> } <span class="t-k">end</span>
+
+<span class="t-c">-- Percent-encodes what a URL can't hold as it is.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> url_encode(s)
+  <span class="t-k">return</span> (s:gsub(<span class="t-s">"[^%w%-_.~]"</span>, <span class="t-k">function</span>(c)
+    <span class="t-k">return</span> string.format(<span class="t-s">"%%%02X"</span>, c:byte())
+  <span class="t-k">end</span>))
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  <span class="t-k">local</span> token = <span class="t-s">"a1b2c3"</span>
+  State = { conn = net.connect(<span class="t-s">"wss://example.com/play?token="</span> .. url_encode(token)) }
+<span class="t-k">end</span></code></pre></div><p>Either way, use <code>wss://</code>, so nobody on the way can read the token.</p>
+<h2 id="nekomata-check"><a href="#nekomata-check"><code>nekomata check</code></a></h2><p><a href="coding-agents.html#how-agents-check-their-work"><code>nekomata check</code></a> never connects: every connection
+there gives <code>error</code>, then <code>close</code>. So a check passes with no server running, and
+it runs your game&#39;s offline path.</p>
+<h2 id="limits"><a href="#limits">Limits</a></h2><p>The limits are the same on every platform, and fixed:</p>
+<ul>
+<li><strong>8 connections at once</strong>, counting those still connecting or closing. A closed
+one frees its place. Close a connection you&#39;re done with: one you only stop
+referencing keeps its place until Lua collects it.</li>
+<li><strong>64 connections running in the background.</strong> On desktop and Android, one you
+close while it still looks up its server&#39;s name goes on until the lookup is
+over, which can take most of a minute without a working network. Only a game
+that keeps connecting and closing many times a second gets there.</li>
+<li><strong>30 seconds to connect.</strong> A connection that hasn&#39;t opened by then fails.</li>
+<li><strong>2 seconds to answer <code>conn:close()</code>.</strong> They start over as long as the server
+still takes what you sent before the close, so a slow network doesn&#39;t cut it
+off. A server that hasn&#39;t answered by then gives an unclean <code>close</code>.</li>
+<li><strong>1024 events, or 16 MiB of messages, waiting to be read.</strong> One more and the
+connection fails, so read <code>conn:events()</code> every frame. What was waiting is
+still there to read, before the <code>error</code> and the <code>close</code>. 16 MiB is also the
+largest message a game can receive.</li>
+<li><strong>16 MiB of sent messages waiting for the network</strong>, counting 64 bytes more for
+each. A send that goes over returns <code>false</code>, and the connection fails.</li>
+<li><strong>1 MiB of answers to the server&#39;s pings.</strong> The engine answers pings by itself.
+On desktop and Android, the connection fails when a server keeps sending them
+and doesn&#39;t read the answers.</li>
+</ul></div>
+    <p class="next"><a class="button" href="tools.html">Next: Tools window</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

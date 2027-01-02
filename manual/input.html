@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Input · Nekomata</title>
+<meta name="description" content="Actions, sticks, several players and key bindings, with input.">
+<meta property="og:title" content="Input · Nekomata">
+<meta property="og:description" content="Actions, sticks, several players and key bindings, with input.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html">Music files</a><h2>Play</h2><a href="input.html" aria-current="page">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details><script>{
+  const to = null, sections = {"mouse":"mouse-touch-keyboard.html#mouse","direct-keyboard-if-you-really-need-it":"mouse-touch-keyboard.html#direct-keyboard-if-you-really-need-it"};
+  const go = () => {
+    const id = location.hash.slice(1);
+    const url = Object.hasOwn(sections, id) ? sections[id] : to;
+    if (url) location.replace(url);
+  };
+  go();
+  addEventListener("hashchange", go);
+}</script>
+  <article>
+    <h1 id="input">Input</h1>
+    <p class="lead">Actions, sticks, several players and key bindings, with input.</p>
+    <nav class="toc" aria-label="On this page"><a href="#actions">Actions</a><a href="#control-glyphs-source-aware">Control glyphs (source-aware)</a><a href="#analog-sticks-and-triggers">Analog sticks and triggers</a><a href="#several-players">Several players</a><a href="#default-bindings">Default bindings</a><a href="#action-names">Action names</a><a href="#when-a-gamepad-does-nothing">When a gamepad does nothing</a></nav>
+    <figure class="visual">
+    <div class="keys" role="img" aria-label="Keyboard: W A S D are the directions, J K L and semicolon are BTN1 to BTN4, U and O are L1 and R1, 7 and 9 are L2 and R2, Tab is SELECT">
+      <div><span class="key"><b>1</b></span><span class="key"><b>2</b></span><span class="key"><b>3</b></span><span class="key"><b>4</b></span><span class="key"><b>5</b></span><span class="key"><b>6</b></span><span class="key on"><b>7</b><i>L2</i></span><span class="key"><b>8</b></span><span class="key on"><b>9</b><i>R2</i></span><span class="key"><b>0</b></span></div><div><span class="key on"><b>Tab</b><i>SELECT</i></span><span class="key"><b>Q</b></span><span class="key on"><b>W</b><i>UP</i></span><span class="key"><b>E</b></span><span class="key"><b>R</b></span><span class="key"><b>T</b></span><span class="key"><b>Y</b></span><span class="key on"><b>U</b><i>L1</i></span><span class="key"><b>I</b></span><span class="key on"><b>O</b><i>R1</i></span><span class="key"><b>P</b></span></div><div><span class="key on"><b>A</b><i>LEFT</i></span><span class="key on"><b>S</b><i>DOWN</i></span><span class="key on"><b>D</b><i>RIGHT</i></span><span class="key"><b>F</b></span><span class="key"><b>G</b></span><span class="key"><b>H</b></span><span class="key on"><b>J</b><i>BTN1</i></span><span class="key on"><b>K</b><i>BTN2</i></span><span class="key on"><b>L</b><i>BTN3</i></span><span class="key on"><b>;</b><i>BTN4</i></span></div>
+    </div>
+    <figcaption>The default keys. On a gamepad, BTN1 to BTN4 are the face buttons and BTN1 is the bottom one. Players can remap them in the pause menu.</figcaption>
+  </figure>
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/input.html">
+  <img src="../shots/input.png" alt="" loading="lazy" width="320" height="180"><b>Actions</b><span>Moving with the keyboard or a gamepad.</span></a></li></ul></aside>
+    <div class="prose"><p>Reads <strong>actions</strong>, such as <code>input.LEFT</code> or <code>input.BTN1</code>, instead of single keys.
+Each action has a key, a gamepad button and, for the directions, the left stick, so
+one line of code covers them all, and players can remap them in the pause menu.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { x = <span class="t-n">160</span>, y = <span class="t-n">90</span>, shots = <span class="t-n">0</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT) <span class="t-k">then</span> State.x = State.x - <span class="t-n">80</span> * dt <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT) <span class="t-k">then</span> State.x = State.x + <span class="t-n">80</span> * dt <span class="t-k">end</span>
+  <span class="t-k">if</span> <span class="t-e">input</span>.pressed(<span class="t-e">input</span>.BTN1) <span class="t-k">then</span> State.shots = State.shots + <span class="t-n">1</span> <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.circ_fill(State.x, State.y, <span class="t-n">6</span>, <span class="t-e">gfx</span>.COLOR_GREEN)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"Shots: "</span> .. State.shots, <span class="t-n">8</span>, <span class="t-n">8</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><ul>
+<li><code>input.pressed(action)</code>: true only in the frame the action goes down. Use it for
+one-shot actions: fire, jump, a menu choice.</li>
+<li><code>input.held(action)</code>: true while the action is held. Use it for movement, for
+charging, or for &quot;hold to skip&quot;.</li>
+<li><code>input.released(action)</code>: true only in the frame the action goes up. Use it to
+charge and release, as in a slingshot.</li>
+<li><code>input.mapping_for(action)</code> and <code>input.last_source()</code>: what to call an action&#39;s
+button in a hint. See <a href="input.html#control-glyphs-source-aware">Control glyphs</a>.</li>
+</ul>
+<h2 id="actions"><a href="#actions">Actions</a></h2><div class="scroll"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Keyboard</th>
+<th>Gamepad</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>LEFT</code></td>
+<td>A</td>
+<td>dpad left / left stick left</td>
+</tr>
+<tr>
+<td><code>RIGHT</code></td>
+<td>D</td>
+<td>dpad right / left stick right</td>
+</tr>
+<tr>
+<td><code>UP</code></td>
+<td>W</td>
+<td>dpad up / left stick up</td>
+</tr>
+<tr>
+<td><code>DOWN</code></td>
+<td>S</td>
+<td>dpad down / left stick down</td>
+</tr>
+<tr>
+<td><code>BTN1</code></td>
+<td>J</td>
+<td>south face (Xbox A, PS Cross)</td>
+</tr>
+<tr>
+<td><code>BTN2</code></td>
+<td>K</td>
+<td>east face (Xbox B, PS Circle)</td>
+</tr>
+<tr>
+<td><code>BTN3</code></td>
+<td>L</td>
+<td>north face (Xbox Y, PS Triangle, Switch X)</td>
+</tr>
+<tr>
+<td><code>BTN4</code></td>
+<td>;</td>
+<td>west face (Xbox X, PS Square, Switch Y)</td>
+</tr>
+<tr>
+<td><code>L1</code></td>
+<td>U</td>
+<td>left bumper (Xbox LB, PS L1, Switch L)</td>
+</tr>
+<tr>
+<td><code>L2</code></td>
+<td>7</td>
+<td>left trigger (Xbox LT, PS L2, Switch ZL)</td>
+</tr>
+<tr>
+<td><code>R1</code></td>
+<td>O</td>
+<td>right bumper (Xbox RB, PS R1, Switch R)</td>
+</tr>
+<tr>
+<td><code>R2</code></td>
+<td>9</td>
+<td>right trigger (Xbox RT, PS R2, Switch ZR)</td>
+</tr>
+<tr>
+<td><code>SELECT</code></td>
+<td>Tab</td>
+<td>Select (Xbox View, PS Share, Switch -)</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li><code>BTN1</code> confirms and <code>BTN2</code> cancels on every kind of gamepad.</li>
+<li>Each key and each gamepad button fires exactly one action, and each action has one
+default key. To change them, see <a href="input.html#default-bindings">Default bindings</a>.</li>
+<li>Any connected gamepad fires every action, also one connected while the game runs.
+A Steam Deck&#39;s own controls and an external gamepad both work.</li>
+<li>Start opens the pause menu and is never an action. Guide and the stick clicks fire
+nothing.</li>
+<li>The arrow keys fire no action: on a keyboard they are
+<a href="input.html#analog-sticks-and-triggers">stick 2</a>. They also move through the pause menu.</li>
+<li>A stick fires a direction once, in the frame it is tilted past the deadzone, and
+releases it in the frame it falls back inside.</li>
+<li><code>L2</code> and <code>R2</code> go down once an analog trigger is pulled halfway (0.5), and up when it
+falls back under. Where a platform reports no analog trigger, they follow the
+platform&#39;s own press point.</li>
+</ul>
+<p><strong>Nintendo Switch gamepads swap two buttons.</strong> <code>BTN1</code> fires from the A button (east)
+and <code>BTN2</code> from the B button (south), so A confirms and B cancels, as in Nintendo&#39;s
+own games. <code>BTN3</code>, <code>BTN4</code> and the shoulder buttons stay in place, and so do actions
+bound in <a href="input.html#default-bindings"><code>default_pad</code></a> or remapped by the player. The gamepad&#39;s
+name tells the engine when to swap. Your code doesn&#39;t change.</p>
+<h2 id="control-glyphs-source-aware"><a href="#control-glyphs-source-aware">Control glyphs (source-aware)</a></h2><p>For hints that fit the device the player is using:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">local</span> btn = <span class="t-e">input</span>.mapping_for(<span class="t-e">input</span>.BTN1) <span class="t-k">or</span> <span class="t-s">"?"</span>
+<span class="t-e">gfx</span>.text(<span class="t-s">"Press "</span> .. btn .. <span class="t-s">" to jump"</span>, <span class="t-n">10</span>, <span class="t-n">10</span>, <span class="t-e">gfx</span>.COLOR_WHITE)</code></pre></div><ul>
+<li><code>input.mapping_for(action)</code>: the name of the action&#39;s key or button on the device
+used last, as text. For <code>BTN1</code> that is <code>&quot;J&quot;</code> on a keyboard, <code>&quot;A&quot;</code> on an Xbox gamepad,
+<code>&quot;Cross&quot;</code> on a PlayStation one and <code>&quot;A&quot;</code> on a Switch one. It follows your
+<a href="input.html#default-bindings">default bindings</a> and the player&#39;s remaps. It returns <code>nil</code> for
+an unknown action, and for one without a key or button there, which is rare: another
+action has taken its key.</li>
+<li><code>input.last_source()</code>: the kind of device that fired an action last,
+<code>input.SOURCE_KEYBOARD</code> (<code>&quot;keyboard&quot;</code>) or <code>input.SOURCE_GAMEPAD</code> (<code>&quot;gamepad&quot;</code>). Keys
+that fire no action, such as Esc and Enter, don&#39;t change it. Holding an arrow key
+(stick 2) counts as keyboard input.</li>
+</ul>
+<p>For players on a touch screen, see
+<a href="mouse-touch-keyboard.html#touch"><code>input.touch_overlay_visible</code></a>.</p>
+<h2 id="analog-sticks-and-triggers"><a href="#analog-sticks-and-triggers">Analog sticks and triggers</a></h2><div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { x = <span class="t-n">160</span>, y = <span class="t-n">90</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">local</span> x, y = <span class="t-e">input</span>.stick(<span class="t-n">1</span>)
+  <span class="t-k">local</span> speed = <span class="t-n">60</span> + <span class="t-n">60</span> * <span class="t-e">input</span>.trigger(<span class="t-n">2</span>) <span class="t-c">-- R2 is the accelerator</span>
+  State.x = State.x + x * speed * dt
+  State.y = State.y + y * speed * dt
+<span class="t-k">end</span></code></pre></div><ul>
+<li><code>input.stick(n)</code>: stick <code>n</code> as <code>x, y</code>, each in <code>-1..1</code>. 1 is the left stick, 2 the
+right one, and y grows down. A stick at rest reads exactly <code>0, 0</code>: the engine leaves
+out a round deadzone in the middle and rescales the rest, so small tilts start from
+zero.</li>
+<li><code>input.trigger(n)</code>: trigger <code>n</code>, from <code>0</code> (released) to <code>1</code> (fully pulled). 1 is the
+left trigger (L2), 2 the right one (R2). A game that only wants buttons never needs
+it: use <code>input.held(input.L2)</code>.</li>
+</ul>
+<p>Any other <code>n</code> is an argument error. With several gamepads, both read the one used
+last, which is also the one that names the glyphs.</p>
+<p><strong>Without a gamepad.</strong> When the last source isn&#39;t a gamepad:</p>
+<ul>
+<li>Stick 1 reads the held direction actions (WASD or the touch d-pad), and stick 2 the
+held arrow keys. Each axis is 0 or ±1, and a diagonal has length 1. An arrow key
+bound to an action, by <code>default_keys</code> or by the player, stops feeding stick 2.</li>
+<li>A trigger reads <code>1</code> while its action, <code>L2</code> or <code>R2</code>, is held, and <code>0</code> otherwise.</li>
+</ul>
+<p>To tell a real gamepad apart, check <code>input.last_source() == input.SOURCE_GAMEPAD</code>.</p>
+<p><strong>On a touch screen</strong>, <a href="game-loop.html#touch-buttons-and-sticks"><code>touch_stick</code></a> in
+<code>_config()</code> adds a left stick, a right stick or both. A finger on the left one drives
+stick 1, and one on the right one stick 2, whatever the last source is. Without the
+right one, stick 2 reads <code>0, 0</code> on touch.</p>
+<p><strong>Triggers on a gamepad</strong> read the physical trigger, whatever <code>L2</code> and <code>R2</code> are bound
+to. Some gamepads report their triggers as buttons: those read <code>0</code> or <code>1</code>. So does
+every gamepad where the platform reports no analog trigger: in web browsers, and on
+Android until the gamepad&#39;s first motion event.</p>
+<h2 id="several-players"><a href="#several-players">Several players</a></h2><p><code>pressed</code>, <code>held</code>, <code>released</code>, <code>mapping_for</code>, <code>last_source</code>, <code>stick</code> and <code>trigger</code> take
+an optional <strong>player</strong> as their last argument, 1 to 4. With it they read only that
+player&#39;s device. Without it, or with <code>nil</code>, they read anyone&#39;s.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { fighters = { { x = <span class="t-n">100</span> }, { x = <span class="t-n">220</span> } } }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">for</span> player, fighter <span class="t-k">in</span> ipairs(State.fighters) <span class="t-k">do</span>
+    <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.LEFT, player) <span class="t-k">then</span> fighter.x = fighter.x - <span class="t-n">80</span> * dt <span class="t-k">end</span>
+    <span class="t-k">if</span> <span class="t-e">input</span>.held(<span class="t-e">input</span>.RIGHT, player) <span class="t-k">then</span> fighter.x = fighter.x + <span class="t-n">80</span> * dt <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span></code></pre></div><p>The keyboard, the touch overlay and each gamepad are one device each. A device that
+belongs to nobody <strong>joins</strong> the first time it presses an action. It becomes the lowest
+free player number, and that press already counts as the player&#39;s. A gamepad nobody
+touches never takes a number.</p>
+<ul>
+<li><code>input.joined(player)</code>: true while that player has a device.</li>
+<li><code>input.clear_players()</code>: frees every number. Call it as a join screen opens, or
+whoever worked your title screen keeps a number the match needs. Each device joins
+again on its next press. A button already held doesn&#39;t count.</li>
+</ul>
+<p>For a player who hasn&#39;t joined, buttons read <code>false</code>, sticks and triggers <code>0</code>, and
+<code>mapping_for</code> and <code>last_source</code> <code>nil</code>. A player number that isn&#39;t a whole number from
+1 to 4 is an argument error.</p>
+<ul>
+<li><strong>Leave the player out in single-player code.</strong> Otherwise someone who starts on the
+keyboard and picks up a gamepad becomes player 2. A character that keeps its number
+in a field can serve both: <code>input.held(input.LEFT, self.player)</code> reads anyone while
+<code>self.player</code> is <code>nil</code>.</li>
+<li><strong>A gamepad that disconnects frees its number.</strong> The next device to join takes the
+lowest free one, so a player who reconnects gets their number back on their first
+press. If several drop at once, they get numbers in the order they press. The game
+keeps running: check <code>input.joined</code> to pause it.</li>
+<li>Presses in the pause menu join nobody. A reset frees every number, and live reload
+keeps them.</li>
+<li>All players share the key and gamepad remaps.</li>
+<li>The arrow keys, the right stick and the right touch stick fire no action, so a
+device can&#39;t join with them.</li>
+<li>A player on the touch overlay reads as <code>input.SOURCE_KEYBOARD</code>.</li>
+<li>Two people on one keyboard need
+<a href="mouse-touch-keyboard.html#direct-keyboard-if-you-really-need-it">raw keys</a>.</li>
+</ul>
+<p><a href="https://github.com/nekomata-engine/nekomata/blob/main/examples/versus.lua"><code>examples/versus.lua</code></a>
+is a two-player game with a join screen.</p>
+<h2 id="default-bindings"><a href="#default-bindings">Default bindings</a></h2><p>If another layout than <a href="input.html#actions">the table above</a> suits your game better, set it in
+<code>_config()</code>. A twin-stick shooter might move with WASD and fire with I, J, K and L:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> {
+    default_keys = { BTN1 = <span class="t-s">"K"</span>, BTN2 = <span class="t-s">"L"</span>, BTN3 = <span class="t-s">"I"</span>, BTN4 = <span class="t-s">"J"</span> },
+    default_pad = { L2 = <span class="t-s">"R2"</span>, R2 = <span class="t-s">"L2"</span> },
+  }
+<span class="t-k">end</span></code></pre></div><p>Each field is a table from an action&#39;s name (<code>LEFT</code> to <code>SELECT</code>, as in the table) to
+the name of a key or a gamepad button:</p>
+<ul>
+<li><strong>Keys:</strong> <code>&quot;A&quot;</code> to <code>&quot;Z&quot;</code>, <code>&quot;0&quot;</code> to <code>&quot;9&quot;</code>, <code>&quot;Left&quot;</code>, <code>&quot;Right&quot;</code>, <code>&quot;Up&quot;</code>,
+<code>&quot;Down&quot;</code>, <code>&quot;Space&quot;</code>, <code>&quot;Tab&quot;</code>, <code>&quot;Period&quot;</code>, <code>&quot;Comma&quot;</code>, <code>&quot;Slash&quot;</code>,
+<code>&quot;Apostrophe&quot;</code>, <code>&quot;Semicolon&quot;</code>, <code>&quot;Minus&quot;</code>, <code>&quot;Equal&quot;</code>, <code>&quot;LeftBracket&quot;</code>,
+<code>&quot;RightBracket&quot;</code>, <code>&quot;Backslash&quot;</code>, <code>&quot;Backtick&quot;</code>, <code>&quot;Insert&quot;</code>, <code>&quot;Home&quot;</code>, <code>&quot;End&quot;</code>,
+<code>&quot;PageUp&quot;</code>, <code>&quot;PageDown&quot;</code>.</li>
+<li><strong>Buttons:</strong> <code>&quot;FaceDown&quot;</code>, <code>&quot;FaceRight&quot;</code>, <code>&quot;FaceUp&quot;</code>, <code>&quot;FaceLeft&quot;</code>,
+<code>&quot;DpadLeft&quot;</code>, <code>&quot;DpadRight&quot;</code>, <code>&quot;DpadUp&quot;</code>, <code>&quot;DpadDown&quot;</code>, <code>&quot;L1&quot;</code>, <code>&quot;L2&quot;</code>,
+<code>&quot;R1&quot;</code>, <code>&quot;R2&quot;</code>, <code>&quot;Select&quot;</code>.</li>
+</ul>
+<p>How they combine with the rest:</p>
+<ul>
+<li><strong>The player&#39;s choice comes first.</strong> For each action, the player&#39;s remap is used,
+then your default, then the engine&#39;s. Resetting the remaps in the pause menu returns
+to your defaults. Your defaults are never saved with the player&#39;s remaps, so a new
+version of the game can change them.</li>
+<li><strong>One key fires one action.</strong> With <code>BTN1 = &quot;K&quot;</code>, K no longer fires <code>BTN2</code>. An
+action that loses its key this way has none until you give it another. Gamepad
+buttons work the same way.</li>
+<li><strong>Buttons are places on the gamepad.</strong> An action in <code>default_pad</code> fires from the
+same place on every gamepad. <code>BTN1</code> and <code>BTN2</code> keep their Nintendo swap only if you
+leave them out.</li>
+<li><strong>An arrow key in <code>default_keys</code></strong> fires its action, and stops feeding stick 2
+and moving through the pause menu.</li>
+<li><strong>P also opens the pause menu</strong>, so an action on P opens the menu too, unless
+you set <code>pause_menu = false</code>.</li>
+</ul>
+<p>A mistake is reported and skipped:</p>
+<ul>
+<li>a name that doesn&#39;t exist;</li>
+<li>a key or button players can&#39;t bind (F-keys, Enter, Start, stick clicks);</li>
+<li>one key given to two actions, where the first action in the table keeps it.</li>
+</ul>
+<p>A layout that leaves <code>BTN1</code> or <code>BTN2</code> without a key or a button is reported too, because
+the pause menu confirms and goes back with them.
+<a href="coding-agents.html#how-agents-check-their-work"><code>nekomata check</code></a> fails on all of these.</p>
+<h2 id="action-names"><a href="#action-names">Action names</a></h2><p>Configure Keys, Configure Gamepad and Test Input in the pause menu call the
+actions <code>LEFT</code>, <code>BTN1</code> or <code>L1</code>, and list all 13. Tell players what the actions do
+in your game with <code>action_names</code> in <code>_config()</code>, a table from an action&#39;s name to
+yours:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> {
+    default_keys = { L1 = <span class="t-s">"D"</span>, L2 = <span class="t-s">"F"</span>, R2 = <span class="t-s">"J"</span>, R1 = <span class="t-s">"K"</span>, BTN1 = <span class="t-s">"Space"</span>, BTN2 = <span class="t-s">"X"</span> },
+    action_names = {
+      L1 = <span class="t-s">"Left arm"</span>,
+      L2 = <span class="t-s">"Left leg"</span>,
+      R1 = <span class="t-s">"Right arm"</span>,
+      R2 = <span class="t-s">"Right leg"</span>,
+      BTN1 = <span class="t-s">"Start"</span>,
+    },
+  }
+<span class="t-k">end</span></code></pre></div><p>Configure Keys now asks &quot;Press key for: Left arm&quot;, and is done after the actions
+you named.</p>
+<ul>
+<li><strong>An action you leave out is hidden</strong> from the three screens. To keep one under
+its own name, list it: <code>SELECT = &quot;SELECT&quot;</code>. <code>BTN1</code> and <code>BTN2</code> always show,
+because the pause menu needs them.</li>
+<li><strong>Only the screens change.</strong> A hidden action still works, and your code still
+reads <code>input.L1</code>. The player&#39;s remaps are saved under the actions&#39; own names, so
+you can rename or hide an action in a new version without losing them. A hidden
+action&#39;s remap gives up its key or button when the player binds it to an action
+they can see.</li>
+<li><strong>Keep names short.</strong> At the default 320x180, names of up to about 12 characters
+fit when all 13 actions show. A name too long for the screen ends in &quot;…&quot;.</li>
+</ul>
+<p>A mistake is reported and skipped: an action that doesn&#39;t exist, or a name that
+isn&#39;t a line of text, in which case the action shows under its own name.
+<code>nekomata check</code> fails on both.</p>
+<h2 id="when-a-gamepad-does-nothing"><a href="#when-a-gamepad-does-nothing">When a gamepad does nothing</a></h2><p><strong>On desktop</strong>, nekomata needs a button mapping for each gamepad model. When a connected
+one has none, the terminal shows <code>gamepad 0 (&#39;…&#39;) has no button mapping</code>, with a GUID.
+<a href="https://github.com/nekomata-engine/nekomata/issues/new">Open an issue</a> with that line
+to get the gamepad added.</p>
+<p><strong>In a browser</strong>, press any button once the page is open: browsers hide a gamepad until
+it is used. If the game still gets no input and the browser is a Flatpak, the browser
+may not be allowed to look for gamepads. For Chromium, run this, then quit it and open
+it again:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>flatpak --user override --filesystem=/run/udev:ro org.chromium.Chromium</code></pre></div><p><strong>Steam Deck in Desktop Mode.</strong> The Deck&#39;s controls act as a mouse and keyboard.
+Hold its menu button (≡) for about a second to switch them to gamepad mode, before
+you start the game: ≡ is also Start, which opens the pause menu. Hold it again to
+switch back. A custom desktop layout in Steam can stop the switch from working.</p>
+<p><strong>Steam Controller (2026) on Linux without Steam.</strong> It starts as a keyboard and
+mouse. Hold its menu button (≡) for about half a second to switch it to gamepad
+mode, before you launch the game: the hold also sends Escape and Start, which open
+the pause menu. L2 and R2 are on or off, with no half pull.</p></div>
+    <p class="next"><a class="button" href="mouse-touch-keyboard.html">Next: Mouse, touch and keyboard</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

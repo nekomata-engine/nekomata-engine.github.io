@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Stress test · Nekomata</title>
+<meta name="description" content="Finds how much a game can do at 60 fps, scene by scene.">
+<meta property="og:title" content="Stress test · Nekomata">
+<meta property="og:description" content="Finds how much a game can do at 60 fps, scene by scene.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html">Manual</a><a href="../play/index.html" aria-current="page">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <p class="crumb"><a href="index.html">Examples</a></p>
+  <h1>Stress test</h1>
+  <p class="lead">Finds how much a game can do at 60 fps, scene by scene. <a href="https://github.com/nekomata-engine/nekomata/tree/v4.5.0/examples/stress_test">See it on GitHub</a></p>
+  <div class="playground">
+    <div class="stage">
+      <div class="screen" data-bundle="../games/stress_test.neko" data-player="../engine/player.html" data-title="Stress test">
+    <img src="../shots/stress_test.png" alt="Stress test, a screenshot" width="640" height="360">
+    <button type="button" class="start">Play</button>
+    <div class="pad" role="group" aria-label="Touch buttons">
+    <div class="arrows"><button type="button" tabindex="-1" class="key-left" data-key="65">◀</button><button type="button" tabindex="-1" class="key-up" data-key="87">▲</button><button type="button" tabindex="-1" class="key-down" data-key="83">▼</button><button type="button" tabindex="-1" class="key-right" data-key="68">▶</button></div>
+    <button type="button" tabindex="-1" class="pause" data-key="27"><svg viewBox="0 0 10 10" width="20" height="20" role="img" aria-label="Pause menu"><path d="M1 0h3v10H1zM6 0h3v10H6z" fill="currentColor"/></svg></button>
+    <div class="letters"><button type="button" tabindex="-1" class="key-btn1" data-key="74">J</button><button type="button" tabindex="-1" class="key-btn2" data-key="75">K</button><button type="button" tabindex="-1" class="key-btn3" data-key="76">L</button></div>
+  </div>
+  </div>
+      <div class="bar">
+        <button type="button" data-do="run">Run</button>
+        <button type="button" data-do="stop">Stop</button>
+        <button type="button" data-do="full">Full screen</button>
+        <button type="button" data-do="reset">Undo edits</button>
+        <button type="button" data-do="link">Copy link</button>
+      </div>
+      <p class="hint">Press Run or Ctrl+Enter to run your changes. Click the game to use the keyboard. Esc opens the pause menu.</p>
+      <pre class="log" hidden></pre>
+    </div>
+    <div class="editor">
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">main.lua</button></div>
+      <div class="edit"><pre aria-hidden="true"><code><span class="t-c">-- Stress test: finds how much a game can do at 60 frames per second. Each</span>
+<span class="t-c">-- scene pushes one limit: it gets heavier until the game no longer averages</span>
+<span class="t-c">-- 60 frames per second, and the last load that did is the scene's limit. Pick</span>
+<span class="t-c">-- all scenes or one on the start screen: it then runs by itself and shows every</span>
+<span class="t-c">-- limit on one screen. The same lines are in the log.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- limit.lua has the rule that finds a limit, scenes.lua the scenes and what</span>
+<span class="t-c">-- one is made of, scenes/ each scene with its exact load, and run.lua takes</span>
+<span class="t-c">-- the scenes one by one. start_screen.lua and buttons.lua are the controls.</span>
+<span class="t-c">--</span>
+<span class="t-c">-- Start it with `just stress-test`, or `just stress-test luajit` for that Lua</span>
+<span class="t-c">-- VM. docs/stress-test.md says how to run it on the web and Android and what a</span>
+<span class="t-c">-- limit means, and keeps the results of real machines.</span>
+<span class="t-c">-- `just example stress_test` runs it in dev mode, on a debug build: good for</span>
+<span class="t-c">-- working on a scene, not for its limit. The results say so.</span>
+
+<span class="t-k">local</span> Buttons = require(<span class="t-s">"buttons"</span>)
+<span class="t-k">local</span> Layout = require(<span class="t-s">"layout"</span>)
+<span class="t-k">local</span> Run = require(<span class="t-s">"run"</span>)
+<span class="t-k">local</span> StartScreen = require(<span class="t-s">"start_screen"</span>)
+
+<span class="t-k">local</span> MARGIN = Layout.MARGIN
+<span class="t-k">local</span> LINE_HEIGHT = Layout.LINE_HEIGHT
+<span class="t-k">local</span> MIN_LINE_HEIGHT = <span class="t-n">9</span> <span class="t-c">-- the font's letters are this high</span>
+<span class="t-k">local</span> INDENT = <span class="t-n">12</span> <span class="t-c">-- of the rest of a result too long for the screen</span>
+<span class="t-k">local</span> READOUT_W = <span class="t-n">130</span>
+
+<span class="t-k">local</span> BUTTON_W = <span class="t-n">80</span>
+<span class="t-k">local</span> BUTTON_H = <span class="t-n">27</span>
+<span class="t-k">local</span> BUTTON_Y = <span class="t-e">neko</span>.GAME_H - BUTTON_H - <span class="t-n">2</span>
+<span class="t-k">local</span> LEFT_X = MARGIN
+<span class="t-k">local</span> MIDDLE_X = math.floor((<span class="t-e">neko</span>.GAME_W - BUTTON_W) / <span class="t-n">2</span>)
+<span class="t-k">local</span> RIGHT_X = <span class="t-e">neko</span>.GAME_W - MARGIN - BUTTON_W
+
+<span class="t-k">local</span> RUN_BUTTONS = {
+  { name = <span class="t-s">"skip"</span>, label = <span class="t-s">"Skip"</span>, action = <span class="t-e">input</span>.BTN3, x = LEFT_X, y = BUTTON_Y, w = BUTTON_W, h = BUTTON_H },
+  { name = <span class="t-s">"end"</span>, label = <span class="t-s">"End"</span>, action = <span class="t-e">input</span>.BTN2, x = RIGHT_X, y = BUTTON_Y, w = BUTTON_W, h = BUTTON_H },
+}
+<span class="t-c">-- Between where "Skip" and "End" were, so that a second tap on one of them</span>
+<span class="t-c">-- doesn't close the results.</span>
+<span class="t-k">local</span> RESULTS_BUTTONS = {
+  { name = <span class="t-s">"back"</span>, label = <span class="t-s">"Back"</span>, action = <span class="t-e">input</span>.BTN1, x = MIDDLE_X, y = BUTTON_Y, w = BUTTON_W, h = BUTTON_H },
+}
+
+<span class="t-k">function</span> <span class="t-f">_config</span>()
+  <span class="t-k">return</span> { name = <span class="t-s">"Stress test"</span>, game_id = <span class="t-s">"com.neko.stresstest"</span> }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_init</span>()
+  <span class="t-c">-- A reset leaves a scene without its `exit`. The engine stops the sound,</span>
+  <span class="t-c">-- but keeps the shader.</span>
+  <span class="t-e">gfx</span>.shader_set(<span class="t-k">nil</span>)
+  State = {
+    picked = <span class="t-n">1</span>, <span class="t-c">-- the button the start screen is on</span>
+    pointer = Buttons.new_pointer(),
+    run = <span class="t-k">nil</span>, <span class="t-c">-- the run, its results included; nil on the start screen</span>
+  }
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">local</span> run = State.run
+  <span class="t-k">if</span> <span class="t-k">not</span> run <span class="t-k">then</span>
+    <span class="t-k">local</span> scenes
+    State.picked, scenes = StartScreen.update(State.picked, State.pointer)
+    <span class="t-k">if</span> scenes <span class="t-k">then</span> State.run = Run.new(scenes) <span class="t-k">end</span>
+    <span class="t-k">return</span>
+  <span class="t-k">end</span>
+
+  <span class="t-k">local</span> used = Buttons.used(run.finished <span class="t-k">and</span> RESULTS_BUTTONS <span class="t-k">or</span> RUN_BUTTONS, State.pointer)
+  <span class="t-k">if</span> used == <span class="t-s">"back"</span> <span class="t-k">then</span>
+    State.run = <span class="t-k">nil</span>
+    <span class="t-k">return</span>
+  <span class="t-k">elseif</span> used == <span class="t-s">"skip"</span> <span class="t-k">then</span>
+    Run.skip(run)
+  <span class="t-k">elseif</span> used == <span class="t-s">"end"</span> <span class="t-k">then</span>
+    Run.stop(run)
+  <span class="t-k">end</span>
+  Run.update(run, dt)
+<span class="t-k">end</span>
+
+<span class="t-c">-- Breaks `text` between words where the screen ends. Adds the pieces to</span>
+<span class="t-c">-- `rows`, each with its color and indent.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> add_wrapped(rows, text, color)
+  <span class="t-k">local</span> indent = <span class="t-n">0</span>
+  <span class="t-k">local</span> fitting = <span class="t-s">""</span>
+  <span class="t-k">for</span> word <span class="t-k">in</span> text:gmatch(<span class="t-s">"%S+"</span>) <span class="t-k">do</span>
+    <span class="t-k">local</span> longer = fitting == <span class="t-s">""</span> <span class="t-k">and</span> word <span class="t-k">or</span> fitting .. <span class="t-s">" "</span> .. word
+    <span class="t-k">if</span> fitting ~= <span class="t-s">""</span> <span class="t-k">and</span> <span class="t-e">neko</span>.measure_text(longer) &gt; <span class="t-e">neko</span>.GAME_W - <span class="t-n">2</span> * MARGIN - indent <span class="t-k">then</span>
+      rows[#rows + <span class="t-n">1</span>] = { text = fitting, color = color, indent = indent }
+      indent = INDENT
+      longer = word
+    <span class="t-k">end</span>
+    fitting = longer
+  <span class="t-k">end</span>
+  rows[#rows + <span class="t-n">1</span>] = { text = fitting, color = color, indent = indent }
+<span class="t-k">end</span>
+
+<span class="t-k">local</span> <span class="t-k">function</span> draw_readout(run)
+  <span class="t-k">local</span> name, load = Run.describe(run)
+  <span class="t-e">gfx</span>.rect_fill(<span class="t-n">0</span>, <span class="t-n">0</span>, READOUT_W, <span class="t-n">2</span> * MARGIN + <span class="t-n">3</span> * LINE_HEIGHT, <span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.text(name, MARGIN, MARGIN, <span class="t-e">gfx</span>.COLOR_YELLOW)
+  <span class="t-e">gfx</span>.text(load, MARGIN, MARGIN + LINE_HEIGHT, <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-e">gfx</span>.text(string.format(<span class="t-s">"%.1f ms per frame"</span>, run.frame_ms), MARGIN, MARGIN + <span class="t-n">2</span> * LINE_HEIGHT, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span>
+
+<span class="t-c">-- Every line has to be on this one screen, so many of them move closer.</span>
+<span class="t-k">local</span> <span class="t-k">function</span> draw_results(run)
+  <span class="t-k">local</span> rows = {}
+  <span class="t-k">for</span> i, line <span class="t-k">in</span> ipairs(run.lines) <span class="t-k">do</span>
+    add_wrapped(rows, line, run.warnings[i] <span class="t-k">and</span> <span class="t-e">gfx</span>.COLOR_ORANGE <span class="t-k">or</span> <span class="t-e">gfx</span>.COLOR_WHITE)
+  <span class="t-k">end</span>
+  <span class="t-k">local</span> fitting_height = math.floor((BUTTON_Y - MARGIN) / #rows)
+  <span class="t-k">local</span> line_height = math.max(MIN_LINE_HEIGHT, math.min(LINE_HEIGHT, fitting_height))
+  <span class="t-k">for</span> i, row <span class="t-k">in</span> ipairs(rows) <span class="t-k">do</span>
+    <span class="t-e">gfx</span>.text(row.text, MARGIN + row.indent, MARGIN + (i - <span class="t-n">1</span>) * line_height, row.color)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-k">local</span> run = State.run
+  <span class="t-k">if</span> <span class="t-k">not</span> run <span class="t-k">then</span>
+    StartScreen.draw(State.picked, State.pointer)
+  <span class="t-k">elseif</span> run.finished <span class="t-k">then</span>
+    draw_results(run)
+    Buttons.draw(RESULTS_BUTTONS, State.pointer)
+  <span class="t-k">else</span>
+    Run.draw_scene(run)
+    draw_readout(run)
+    Buttons.draw(RUN_BUTTONS, State.pointer)
+  <span class="t-k">end</span>
+<span class="t-k">end</span>
+</code></pre></div>
+    </div>
+  </div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

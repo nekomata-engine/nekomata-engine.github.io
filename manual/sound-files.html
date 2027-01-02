@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Music files · Nekomata</title>
+<meta name="description" content="Playing music files from music/, with music.">
+<meta property="og:title" content="Music files · Nekomata">
+<meta property="og:description" content="Playing music files from music/, with music.">
+<link rel="icon" href="../images/cat-ginger.png">
+<link rel="preload" href="../fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="../manual/index.html" aria-current="page">Manual</a><a href="../play/index.html">Examples</a><a href="../community/index.html#games">Games</a><a href="../community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap manual">
+  <details class="contents" open><summary>Contents</summary><nav aria-label="Manual">
+  <h2>Start</h2><a href="getting-started.html">Getting started</a><a href="project-layout.html">Project layout</a><a href="game-loop.html">The game loop and _config</a><a href="live-reload.html">Live reload</a><a href="code-editors.html">Code editors</a><a href="coding-agents.html">Coding agents</a><a href="github.html">A game on GitHub</a><a href="from-pico-8.html">Coming from Pico-8</a><h2>Draw</h2><a href="graphics.html">Graphics</a><a href="palettes.html">Palettes</a><a href="fonts.html">Fonts</a><a href="3d.html">3D</a><a href="animation.html">Animation</a><a href="effects.html">Effects</a><a href="shaders.html">Shaders</a><h2>Sound</h2><a href="synth.html">Synth</a><a href="models.html">Models</a><a href="speech-and-dx7.html">Speech and DX7 voices</a><a href="samples.html">Samples</a><a href="reverb-delay-pan.html">Reverb, delay and pan</a><a href="songs.html">Songs</a><a href="step-commands.html">Step commands</a><a href="sound-files.html" aria-current="page">Music files</a><h2>Play</h2><a href="input.html">Input</a><a href="mouse-touch-keyboard.html">Mouse, touch and keyboard</a><a href="util.html">Helpers (util)</a><a href="saves-and-menu.html">Saves and menu</a><a href="game-data.html">Game data</a><a href="connections.html">Connections</a><h2>Tools</h2><a href="tools.html">Tools window</a><a href="instrument-editor.html">Instrument editor</a><a href="song-editor.html">Song editor</a><a href="art-editors.html">Art editors</a><h2>Ship</h2><a href="debugging.html">Debugging and shortcuts</a><a href="export.html">Export</a><a href="android.html">Android</a><a href="credits-and-license.html">Credits and license</a><h2>Look up</h2><a href="cheatsheet.html">Cheatsheet</a><a href="migrating.html">Migrating old projects</a>
+</nav></details>
+  <article>
+    <h1 id="music-files">Music files</h1>
+    <p class="lead">Playing music files from music/, with music.</p>
+    
+    
+    <aside class="try"><h2>Examples</h2><ul class="cards small"><li><a class="card" href="../play/music.html">
+  <img src="../shots/music.png" alt="" loading="lazy" width="320" height="180"><b>Music</b><span>Playing, looping and fading music files.</span></a></li></ul></aside>
+    <div class="prose"><p><code>music</code> plays music from the audio files in the project&#39;s <code>music/</code> folder. One
+track plays at a time. For music made of notes and instruments, see
+<a href="songs.html">Songs</a>.</p>
+<p>This plays <code>music/theme.ogg</code> in a loop, and makes it quieter while a button is
+held:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="t-k">function</span> <span class="t-f">_init</span>()
+  State = { volume = <span class="t-n">1</span> }
+  <span class="t-e">music</span>.loop(<span class="t-s">"theme"</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_update</span>(dt)
+  <span class="t-k">local</span> target = <span class="t-e">input</span>.held(<span class="t-e">input</span>.BTN1) <span class="t-k">and</span> <span class="t-n">0.3</span> <span class="t-k">or</span> <span class="t-n">1</span>
+  State.volume = <span class="t-e">util</span>.approach(State.volume, target, dt * <span class="t-n">2</span>)
+  <span class="t-e">music</span>.mutate(State.volume, <span class="t-n">1</span>, <span class="t-n">0</span>)
+<span class="t-k">end</span>
+
+<span class="t-k">function</span> <span class="t-f">_draw</span>()
+  <span class="t-e">gfx</span>.clear(<span class="t-e">gfx</span>.COLOR_BLACK)
+  <span class="t-e">gfx</span>.text(<span class="t-s">"hold BTN1: quieter"</span>, <span class="t-n">4</span>, <span class="t-n">4</span>, <span class="t-e">gfx</span>.COLOR_WHITE)
+<span class="t-k">end</span></code></pre></div><p>A track&#39;s name is its file&#39;s name without the extension: <code>music/intro.ogg</code> is
+<code>&quot;intro&quot;</code>. Starting a track stops the one that plays, also when it is the same
+one. A name that has no file does nothing. You can start a track in <code>_init</code>, so
+that it plays from the moment the window opens.</p>
+<ul>
+<li><code>music.play(name)</code> plays a track once and stops at its end.</li>
+<li><code>music.loop(name)</code> plays a track over and over.</li>
+<li><code>music.stop()</code> stops the music. It does nothing when no music plays.</li>
+<li><code>music.play_ex(name, volume, pitch, pan, looping)</code> plays a track with these
+values from the start:<ul>
+<li><code>volume</code>: <code>0..1</code>, multiplied with the pause menu&#39;s Music volume.</li>
+<li><code>pitch</code>: a speed multiplier. <code>1</code> is as recorded, <code>2</code> is twice as fast and an
+octave up.</li>
+<li><code>pan</code>: <code>-1..1</code>, from left to right. <code>0</code> is the center.</li>
+<li><code>looping</code>: <code>true</code> to play over and over, <code>false</code> to play once.</li>
+</ul>
+</li>
+<li><code>music.mutate(volume, pitch, pan)</code> changes the track that plays, with the same
+ranges. It does nothing when no music plays. Use it to lower the music under
+dialogue, to bend its pitch during a hitstun, or to fade it out on a death.</li>
+</ul>
+<p>Each call of <code>music.mutate</code> sets all three values. They replace the ones from
+<code>music.play_ex</code> or the call before, and don&#39;t add up with them. No function reads
+them back, so keep them in your own <code>State</code> when you change them over time. The
+<a href="https://github.com/nekomata-engine/nekomata/tree/main/examples/music"><code>music</code> example</a>
+does this for all three.</p>
+<p>The pause menu pauses the music. A <a href="live-reload.html#reset">reset</a> doesn&#39;t stop
+it. Saving, adding or removing a file in <code>music/</code> while <code>nekomata dev</code> runs loads
+the files again and stops the music.</p>
+<h2 id="file-formats"><a href="#file-formats">File formats</a></h2><p>The formats are <code>.ogg</code>, <code>.mp3</code>, <code>.wav</code> and <code>.flac</code>. Use <code>.ogg</code> when you can: its
+files are small, and it works on every platform.</p>
+<p>Music is decoded little by little while it plays. A <a href="samples.html">sample</a> from
+<code>sfx/</code> is decoded as a whole and played by the synth, which suits short sounds.
+That&#39;s why the two have a folder each.</p>
+<p>On the web and on Android, a frame that takes too long can leave a gap in the
+music. On desktop the music plays on.</p></div>
+    <p class="next"><a class="button" href="input.html">Next: Input</a></p>
+  </article>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="../manual/index.html">Manual</a></li>
+      <li><a href="../manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="../changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

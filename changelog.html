@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Changelog · Nekomata</title>
+<meta name="description" content="What changed in Nekomata 4.5.0.">
+<meta property="og:title" content="Changelog · Nekomata">
+<meta property="og:description" content="What changed in Nekomata 4.5.0.">
+<link rel="icon" href="images/cat-ginger.png">
+<link rel="preload" href="fonts/monogram.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="index.html"><img src="images/cat-ginger.png" alt="" width="32" height="32">Nekomata</a>
+  <nav aria-label="Site">
+    <a href="manual/index.html">Manual</a><a href="play/index.html">Examples</a><a href="community/index.html#games">Games</a><a href="community/index.html">Community</a>
+    <a href="https://github.com/nekomata-engine/nekomata">GitHub</a>
+  </nav>
+</header>
+<main id="main"><div class="wrap">
+  <h1>Changelog</h1>
+  <p class="lead">These are the changes in Nekomata 4.5.0, released on <time datetime="2027-01-01">January 1, 2027</time>. The older versions are in <a href="https://github.com/nekomata-engine/nekomata/blob/main/CHANGELOG.md">the full changelog on GitHub</a>.</p>
+  <nav class="toc" aria-label="On this page"><a href="#highlights">Highlights (6)</a><a href="#tools-window">Tools window (6)</a><a href="#sound-and-songs">Sound and songs (4)</a><a href="#input">Input (3)</a><a href="#lua-api">Lua API (2)</a><a href="#command-line-and-export">Command line and export (7)</a><a href="#platforms">Platforms (3)</a><a href="#website">Website (5)</a></nav>
+  <div class="prose"><h2 id="highlights"><a href="#highlights">Highlights</a></h2>
+  <ul><li><b>A new instrument editor:</b> every setting of an instrument is on one page, in named sections. New starts from a preset, you can copy a part into another instrument, and Randomize and Mutate change only the part you selected.</li><li><b>A manual in chapters:</b> the manual is now one short file per subject, most of them starting with an example you can run. Its cheatsheet lists everything in the API. <code>nekomata refresh</code> puts it in your project.</li><li><b>Better on phones:</b> a game can have a touch stick for moving, with <code>touch_stick = &quot;left&quot;</code>. In a phone&#39;s browser, touch buttons show from the first frame. On Android, a game paused while it starts no longer crashes or stays silent.</li><li><b>Aim with the mouse:</b> <code>input.mouse_delta</code> tells how far the mouse moved, for a camera or a paddle that follows it.</li><li><b>poly3d is on the website:</b> the library behind the 3D scenes of 4.4.0 is ready to copy into your game, and you can play its three scenes there.</li><li><b>Music fixes:</b> <code>.flac</code> files play, and a track that ends no longer replays its start.</li></ul><h2 id="tools-window"><a href="#tools-window">Tools window</a></h2>
+  <ul><li>New in the instrument editor picks a preset and creates a file from it</li><li>copy a part of an instrument and paste it over another, in any instrument</li><li>every part in the instrument editor has up to four modulators, its level envelope first, in place of the FLAT / MODS choice</li><li>the instrument editor shows every setting of a part at once, in named sections, with freq, volume, pan and sends in their own strip</li><li>Randomize and Mutate change only the selected part, through its modulators</li><li><b>Fixed:</b> an open level envelope made AHD or DRUM in the instrument editor decays instead of going silent</li></ul><h2 id="sound-and-songs"><a href="#sound-and-songs">Sound and songs</a></h2>
+  <ul><li><code>model_gate</code> on a level envelope releases its part&#39;s model after a set time</li><li><b>Fixed:</b> <code>music.play</code> no longer replays the start of a track when it ends</li><li><b>Fixed:</b> play <code>.flac</code> files</li><li><b>Fixed:</b> a model plays without its constant offset, so an instrument that had one may sound slightly different</li></ul><h2 id="input"><a href="#input">Input</a></h2>
+  <ul><li><code>input.mouse_delta</code> tells how far the mouse moved</li><li><code>touch_stick = &quot;left&quot;</code> or <code>&quot;both&quot;</code> in <code>_config()</code> adds a touch stick for moving</li><li><code>input.touch_overlay_visible()</code> tells a game that its touch buttons show</li></ul><h2 id="lua-api"><a href="#lua-api">Lua API</a></h2>
+  <ul><li>the manual&#39;s cheatsheet lists every function, constant, option and field of the API</li><li><b>Fixed:</b> saving a table that contains itself raises an error instead of crashing the game</li></ul><h2 id="command-line-and-export"><a href="#command-line-and-export">Command line and export</a></h2>
+  <ul><li><code>nekomata refresh</code> asks once about the manual, however many files it has</li><li>the manual in your project is one file per chapter, in <code>manual/</code>, with <code>NEKOMATA_MANUAL.md</code> as the contents page</li><li><code>nekomata templates add</code> keeps a local web build as the web template of a <code>-dev</code> version</li><li><code>nekomata migrate</code> turns the short form in instrument files, such as <code>decay</code>, into <code>mods</code> lists</li><li>one command sets the Neovim plug-in up, without the engine&#39;s repository</li><li><b>Fixed:</b> <code>nekomata dev</code> prints a shader&#39;s compile error once per save</li><li><b>Fixed:</b> a local web build exports from any folder with <code>--template-path</code></li></ul><h2 id="platforms"><a href="#platforms">Platforms</a></h2>
+  <ul><li>show the touch overlay from the first frame in a phone&#39;s browser</li><li><b>Fixed:</b> a game sent to the background while it starts no longer crashes</li><li><b>Fixed:</b> a game paused while it starts has sound when it comes back</li></ul><h2 id="website"><a href="#website">Website</a></h2>
+  <ul><li>poly3d, a library for simple 3D to copy into your game: meshes, floors, walls and sprites in the scene, with your own pictures on them</li><li>poly3d&#39;s demo plays in the browser: a space flight, a kart race and a walk through a temple</li><li>the touch buttons the website adds to a game include L1, R1, L2, R2, Select and one for the pause menu</li><li>a running game fills a phone&#39;s window, and going back pauses it</li><li><b>Fixed:</b> list a game&#39;s code before its instruments and songs in the editor</li></ul></div>
+</div></main>
+<footer class="bottom">
+  <div>
+    <p>Nekomata 4.5.0 is open source (MIT or Apache-2.0). It started as a fork of <a href="https://github.com/brettchalupa/usagi">usagi</a> by Brett Chalupa.</p>
+    <ul>
+      <li><a href="manual/index.html">Manual</a></li>
+      <li><a href="manual/cheatsheet.html">Cheatsheet</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/releases/latest">Downloads</a></li>
+      <li><a href="changelog.html">Changelog</a></li>
+      <li><a href="https://github.com/nekomata-engine/nekomata/issues/new/choose">Report a bug</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
